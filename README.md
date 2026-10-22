@@ -69,7 +69,7 @@ is striped in its two members' colours. Value labels print last, once the limits
 ![](examples/out/20_condition_bars.png)
 
 <sub><b>1B</b> a 2×2 of bars over conditions: left-aligned titles that <code>fit_titles</code> sizes as a set,
-a bar with no interval drawn with no whisker, ticks that stop where the data does (<code>ceiling_ticks</code>,
+ticks that stop where the data does (<code>ceiling_ticks</code>,
 <code>scale_ticks</code>), and brackets for the contrasts that clear. <code>assert_printed</code> checks that the numbers
 on the canvas are the ones formatted from your results table.</sub>
 

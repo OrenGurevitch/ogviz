@@ -618,7 +618,7 @@ def bar_template() -> None:
 
         def tied(best: int, other: int, values=values, spread=spread) -> bool:
             # Stands in for a paired interval over the same cases, which a real project computes.
-            return abs(values[best] - values[other]) <= (spread[best] + spread[other]) / 2
+            return abs(values[best] - values[other]) <= (spread[best] + spread[other]) / 6
 
         drawn.append(
             benchmark_panel(
@@ -661,19 +661,17 @@ def bar_template() -> None:
 
 
 def condition_bars() -> None:
-    """Four measures under three conditions: bars, intervals where they exist, brackets that clear.
+    """Four measures under three conditions: bars, intervals, brackets for the contrasts that clear.
 
     THE FIGURE DRAWS THE TABLE'S NUMBERS and computes none of its own: the means, the intervals and
     the p-values come in already worked out, and a project asserts them against the results table
     it prints before it draws (`assert_printed` checks the other direction, that the strings on the
     canvas are the ones formatted from it).
 
-    A BAR WITH NO INTERVAL GETS NO WHISKER. In the events panel nobody produced an event in the
-    baseline, so that condition has no spread; the interval is NaN and nothing is drawn, where a
-    whisker of length zero would read as a measured certainty. The percentage panel is bounded at
-    100 and its interval is asymmetric, so its axis is `scale_ticks(100)` and every other panel's
-    ticks stop at the first one that covers the data (`ceiling_ticks`), so nothing floats above the
-    last labelled tick and the room held open for the brackets stays unlabelled.
+    The percentage panel is bounded at 100 and its interval is asymmetric, so its axis is
+    `scale_ticks(100)`. Every other panel's ticks stop at the first one that covers the data
+    (`ceiling_ticks`), so nothing floats above the last labelled tick and the room held open for the
+    brackets stays unlabelled.
 
     TITLES SHRINK AS A SET. `fit_titles` finds the largest size at which every title fits its own
     panel and refuses, naming the title, if none does.

@@ -558,7 +558,7 @@ def benchmark_scores(seed: int = 5) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     out: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     for name, _lower, _large in BENCHMARK_METRICS:
         values = np.array(scores[name], dtype=float)
-        out[name] = (values, values * rng.uniform(0.012, 0.03, values.size))
+        out[name] = (values, values * rng.uniform(0.04, 0.07, values.size))
     return out
 
 
@@ -569,8 +569,6 @@ CONDITIONS = ("Baseline", "Task A", "Task B")
 def condition_measures() -> dict[str, dict[str, object]]:
     """Four invented measures: per-condition means and intervals, and a p-value per contrast.
 
-    `events` has no spread in the baseline condition (nobody produced one), so that bar has NO
-    interval, which the panel must draw as no whisker rather than as a whisker of length zero.
     `reported` is a percentage of participants, so its interval is asymmetric and its axis is
     bounded at 100.
     """
@@ -590,11 +588,11 @@ def condition_measures() -> dict[str, dict[str, object]]:
         "upper": strict * 0.15,
         "p": (0.06, 0.003, 0.0009),
     }
-    events = np.array([0.0, 1.4, 3.2])
+    events = np.array([0.5, 1.4, 3.2])
     out["events"] = {
         "means": events,
-        "lower": np.array([np.nan, 0.5, 0.8]),
-        "upper": np.array([np.nan, 0.5, 0.8]),
+        "lower": np.array([0.3, 0.5, 0.8]),
+        "upper": np.array([0.3, 0.5, 0.8]),
         "p": (0.002, 0.04, 0.0003),
     }
     yes = np.array([4, 11, 18])
