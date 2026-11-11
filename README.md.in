@@ -1,51 +1,155 @@
 # ogviz
 
+[![check](https://github.com/OrenGurevitch/ogviz/actions/workflows/check.yml/badge.svg)](https://github.com/OrenGurevitch/ogviz/actions/workflows/check.yml)
+![Python ≥ 3.12](https://img.shields.io/badge/python-%E2%89%A5%203.12-blue)
+![matplotlib ≥ 3.10](https://img.shields.io/badge/matplotlib-%E2%89%A5%203.10-blue)
+[![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 My favourite way to draw a figure, packaged so I stop rebuilding it: one house style, violins,
 significance brackets, bar panels, spectrograms, and the small tricks that keep them working when
 the data changes shape.
 
-The part I actually rely on is that it refuses to save a bad figure. Labels sitting on each other,
-an axis buried behind the bars, a star closer to one bracket than the next, two series that are the
-same colour to a reader with colour-vision deficiency — it checks the rendered pixels and raises
+The part I rely on most is that it refuses to save a bad figure. Labels sitting on each other, an
+axis buried behind the bars, a star closer to one bracket than the next, two series that are the
+same colour to a reader with colour-vision deficiency: it checks the rendered pixels and raises
 instead of writing. Colours, p-values and units stay yours.
 
 ![A bar chart the gate refused, beside the complaints it raised](examples/out/13_the_gate.png)
 
-<sub><b>0</b> a figure it refused, and why — every word on the right comes from <code>audit</code></sub>
+<sub><b>0</b> a figure it refused, and why. Every word on the right comes from <code>audit</code>.</sub>
+
+**On this page:** [Install](#install) · [Quickstart](#quickstart) ·
+[Check figures you already have](#check-figures-you-already-have) ·
+[When the gate refuses](#when-the-gate-refuses) · [Find the helper](#find-the-helper) ·
+[Figures](#figures) · [Every check](#every-check) · [Testing](#testing)
+
+## Install
 
 ```bash
 uv add "ogviz @ git+https://github.com/OrenGurevitch/ogviz"
 ```
 
-```python
-import matplotlib.pyplot as plt
-
-from ogviz import fit_under_header, group_violins, save, titled, use_house_style, value_ticks
-
-use_house_style()
-fig, ax = plt.subplots(figsize=(7, 8))
-group_violins(ax, [(0.0, control, "#E8A838", "#B97C10"),
-                   (1.0, treated, "#7C9A6E", "#4A6136")],
-              comparisons=[(0.0, 1.0, p_value)])
-value_ticks(ax, count=4)
-fit_under_header(fig, titled(fig, "Two groups"))   # titled returns where the header ends
-save(fig, out_dir, "figure")                       # writes AND runs the gate
+```bash
+pip install "ogviz @ git+https://github.com/OrenGurevitch/ogviz"
 ```
 
-Three things the names do not give away:
+Requires Python ≥ 3.12 and matplotlib ≥ 3.10. The package is installed from git and has no tagged
+releases yet, so pin a commit (`...ogviz@<commit>`) in a project whose figures must not move.
+
+## Quickstart
+
+This is `examples/quickstart.py`, pasted here by the README generator and run on every build as
+gallery plate 00. Copy it into a file and run it.
+
+```python
+{{QUICKSTART}}
+```
+
+<img src="examples/out/00_quickstart.png" width="420" alt="Two violins with a significance bracket, the output of the quickstart">
+
+<sub><b>0A</b> what the quickstart writes</sub>
+
+Four things the names do not give away:
 
 - **`save` runs the gate and raises instead of writing.** It also closes the figure. A name may
-  carry a subfolder (`"panels/a"`), `by_format=True` writes `out/png/` beside `out/svg/`, and
-  `metadata=` is merged over the defaults that keep the files diffable.
-- **`titled` returns a float** — where the header ends. `fit_under_header` needs it, or the panels
-  grow into the title.
-- **`use_house_style()` once per process** — a second call resets the font family, so a project
-  that pins its own font after the first call loses the pin; one that pins a font takes
+  carry a subfolder (`"panels/a"`), `by_format=True` writes `out/png/` beside `out/svg/`,
+  `crop=False` keeps the canvas exactly as declared, and `metadata=` is merged over the defaults
+  that keep the files diffable.
+- **`titled` returns a float**: where the header ends. `fit_under_header` needs it, or the panels
+  grow into the title. `finish(fig, title, subtitle=..., note=...)` runs the title, the layout and
+  a source note in the one order that works.
+- **`use_house_style()` once per process.** A second call resets the font family, so a project
+  that pins its own font after the first call loses the pin. A project that pins a font takes
   `use_house_ink()` alone, which is everything but the type. Pass `PAPER_WHITE` for a manuscript;
   the default page is a warm off-white that composites as a grey rectangle on a journal's white.
+- **A bar or violin panel needs a title on the axis its names sit on.** `style_axis_text(ax,
+  "Group")` sets it, and the gate refuses the panel without one.
 
-Everything else is documented where it lives: each function's docstring carries the reasoning and
-the measurement behind it. Requires Python ≥ 3.12 and matplotlib ≥ 3.10.
+Each function's docstring carries the reasoning and the measurement behind it.
+
+## Check figures you already have
+
+The gate reads the RENDERED figure, so it works on any matplotlib figure and needs none of the
+drawing code above. Three ways in, from least to most change:
+
+| You have | Do this | What happens |
+|---|---|---|
+| A script that draws figures | `python -m ogviz.qc scripts/make_figures.py` | Runs the script, lists every complaint per figure, exits 1 if there are any |
+| A build you cannot edit | `OGVIZ_GUARD=1 python make_figures.py` | Every `fig.savefig` is checked; a failing figure raises and is not written |
+| Your own code | `import ogviz; ogviz.guard()` | The same, switched on from Python. `guard(mode="warn")` writes and warns |
+
+```bash
+uv run python -m ogviz.qc mypackage.figures:build_panel   # a callable returning a figure
+uv run python -m ogviz.qc scripts/make_figures.py         # a script; every figure it leaves open
+uv run python -m ogviz.qc scripts/make_figures.py --fix out/
+uv run python -m ogviz.qc --list-checks
+```
+
+A script runs as `python script.py` would (as `__main__`, from its own folder, with only its own
+name in `sys.argv`), except under Agg with `plt.show()` a no-op, so its figures stay open to be read.
+
+Exit 0 when clean, 1 otherwise. `--fix` changes presentation only (a label moved, a knockout added,
+a buried line raised, default tick labels given a thousands separator) and leaves what it cannot
+decide. `save` and `guard()` also refuse a tofu box: text with no glyph in the resolved font.
+
+From Python: `audit(fig)` returns the complaints, `assert_clean(fig)` raises on any, and
+`complaints_by_check(fig)` keys them by the check that raised them. Those three are at the top
+level. `repair(fig)` and `type_too_small(fig, column_width=...)` (does the smallest type still clear
+5 pt at the printed width) are in `ogviz.qc`.
+
+## When the gate refuses
+
+The error lists every complaint, then names the checks that raised them:
+
+```text
+AssertionError: figure QC:
+  - the x axis carries category names and no title; set one with `style_axis_text(ax, "Method")`
+  raised by: category_axis_untitled
+  fix the figure, or waive a check for it by name: skip='category_axis_untitled'
+```
+
+Most complaints name their own fix. When a figure breaks a rule on purpose (a rendered table whose
+text abuts, an axis pinned to an instrument's range), waive that one check and keep the rest:
+
+```python
+save(fig, out_dir, "table", skip="text_overlaps")            # one figure
+audit(fig, skip=["text_overlaps", "unused_value_headroom"])  # several checks
+ogviz.guard(skip="ungrouped_thousands")                      # every figure in the process
+```
+
+```bash
+uv run python -m ogviz.qc scripts/make_figures.py --skip ungrouped_thousands
+```
+
+A name that is no check is refused, so a waiver cannot outlive a renamed check unnoticed.
+`save(check_overlap=False)` still switches the whole gate off; `skip=` is the narrower tool.
+
+## Find the helper
+
+Most of what a figure script needs already has a name here. The ones that are easy to miss:
+
+| I want to | Call |
+|---|---|
+| Title, lay out and caption a figure in one step | `finish(fig, title, subtitle=..., note=...)` |
+| Write `png/` and `svg/` into sibling folders | `save(..., by_format=True)` |
+| Keep every figure on the same canvas size | `save(..., crop=False)`, with `required_margins` to choose the margins |
+| Write with my own `savefig` and keep the layout passes | `settle(fig)`, then `assert_clean(fig)` |
+| See what `save` adjusted | `save(..., settled=print)` |
+| Format a number as the figure prints it (grouped, true minus sign) | `format_value(x, signed=True)`, `typeset(text)` |
+| Pick the decimals a row of numbers needs | `row_decimals(values)` |
+| Group the thousands on matplotlib's default ticks | `grouped_ticks(ax, "y")`, or `value_ticks(ax)` for round ticks too |
+| End a bounded scale's ticks at its ceiling | `scale_ticks(9)`, `ceiling_ticks(high)` |
+| Letter the panels A, B, C (or a, b, c) | `panel_letters(axes, letters="abc...")` |
+| Shrink panel titles as a set until they fit | `fit_titles(fig, axes)` |
+| Draw a dashed reference level, labelled or not | `reference_line(ax, value, "label")`, `reference_line(ax, value)` |
+| Shade a reference range behind the marks | `reference_band(ax, low, high, "label")` |
+| Tell the gate a line or span of mine is a reference or a backdrop | `mark(artist, "reference")`, `mark(artist, "backdrop")` |
+| Check the numbers on the canvas are the ones in my table | `assert_printed(fig, expected_strings)` |
+| Keep my own fonts and take only the colours and rules | `use_house_ink()` |
+| Give SVG ids a per-project salt | `use_house_style(svg_salt="my-project")` |
+| Find a colour that stays distinct under colour-vision deficiency | `separated_from(taken_colours)` |
+| Scatter with a fitted trend and its interval | `scatter_panel(ax, Leg(...))` |
+| A forest-style strip of estimates with intervals | `estimate_strip(ax, [Estimate(...)], limits=...)` |
 
 ## Figures
 
@@ -135,36 +239,18 @@ on the canvas are the ones formatted from your results table.</sub>
 </tr>
 </table>
 
-## The QC gate
+## Every check
 
-Plate 0, at the top of this page, is the gate at work.
-`save` runs it. `guard()` extends it to every `fig.savefig`, whoever called it; `OGVIZ_GUARD=1` does
-the same with no code change. Both also refuse a tofu box — text with no glyph in the resolved font.
+{{CHECK_COUNT}} checks fail a build. One more runs under `--thorough`, and three are advisory and
+never fail anything. This table is generated from the registry, and a check's name is what `skip=`
+takes.
 
-It catches colliding text, labels sitting on the marks, an axis title centred on room the data
-never reaches, an axis run so far past the data that nothing uses the space, clipped ink, buried
-spines and thresholds, stars at uneven distances, dots on the mean line, ungrouped thousands, mixed
-minus signs, a grid with an empty slot, a bar or violin panel whose names have no axis title, and two legend series that merge under colour-vision
-deficiency — among others. `--list-checks` prints the current set.
+<details>
+<summary><b>The checks</b>, by name</summary>
 
-Where a linter reads a chart specification, these read the RENDERED figure — so they work on any
-matplotlib figure, from any project:
+{{CHECKS}}
 
-```bash
-uv run python -m ogviz.qc mypackage.figures:build_panel   # a callable returning a figure
-uv run python -m ogviz.qc scripts/make_figures.py         # a script; every figure it leaves open
-uv run python -m ogviz.qc scripts/make_figures.py --fix out/
-uv run python -m ogviz.qc --list-checks
-```
-
-A script runs as `python script.py` would — as `__main__`, from its own folder, with only its own
-name in `sys.argv` — except under Agg with `plt.show()` a no-op, so its figures stay open to be read.
-
-Exit 0 when clean, 1 otherwise. `--fix` changes presentation only — a label moved, a knockout added,
-a buried line raised — and leaves what it cannot decide. From Python, all in `ogviz.qc`:
-`audit(fig)`, `repair(fig)`, `assert_clean(fig)`, and `type_too_small(fig, column_width=...)` for
-whether the smallest type still clears 5 pt at the width the figure will be printed at. `audit` and
-`assert_clean` are also at the top level.
+</details>
 
 ## Testing
 

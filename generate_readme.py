@@ -15,6 +15,10 @@ from ogviz.require import require
 
 ROOT = Path(__file__).parent
 MARKER = "{{MODULE_TREE}}"
+QUICKSTART = "{{QUICKSTART}}"
+CHECK_COUNT = "{{CHECK_COUNT}}"
+CHECKS = "{{CHECKS}}"
+CUT = "# --8<-- README\n"  # everything after this line of `examples/quickstart.py` is the snippet
 WIDTH = 96  # a signature longer than this is collapsed; the code carries the full one
 BRANCH = re.compile(r"[├└]──")  # what pypatree puts in front of a real entry, and only those
 
@@ -35,8 +39,49 @@ def main() -> None:
     (ROOT / "README.md").write_text(
         "<!-- generated from README.md.in by generate_readme.py — do not edit -->\n"
         + template.replace(MARKER, tree)
+        .replace(QUICKSTART, _quickstart())
+        .replace(CHECK_COUNT, str(_check_count()))
+        .replace(CHECKS, _checks_table())
     )
     print(f"README.md written, {len(tree.splitlines())} lines of module tree")
+
+
+def _quickstart() -> str:
+    """The code a reader copies first, read from the file the gallery RUNS as plate 00.
+
+    It was typed into the template, and went stale without anything failing: a check added later
+    refused the snippet as written. Pasted from a file that is executed, it cannot.
+    """
+    source = (ROOT / "examples" / "quickstart.py").read_text()
+    require(CUT in source, "examples/quickstart.py has lost its README marker")
+    return source.split(CUT, 1)[1].strip()
+
+
+def _check_count() -> int:
+    """How many checks fail a build, counted from the registry so the README never states it."""
+    from ogviz.qc import CHECKS
+
+    return len(CHECKS)
+
+
+def _checks_table() -> str:
+    """Every check, its tier and the first line of its docstring, as a Markdown table.
+
+    The README listed the checks in a sentence, by hand, and a check added since was simply
+    missing from it. This is the same source `--list-checks` prints.
+    """
+    from ogviz.qc import ADVISORY_CHECKS, CHECKS, THOROUGH_CHECKS
+
+    rows = ["| Check | Tier | What it reports |", "|---|---|---|"]
+    for tier, checks in (
+        ("gate", CHECKS),
+        ("`--thorough`", THOROUGH_CHECKS),
+        ("advisory", ADVISORY_CHECKS),
+    ):
+        for check in checks:
+            summary = (check.__doc__ or "").strip().splitlines()[0].replace("|", "\\|")
+            rows.append(f"| `{check.__name__}` | {tier} | {summary} |")
+    return "\n".join(rows)
 
 
 def _collapse(raw: str) -> str:

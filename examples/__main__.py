@@ -7,6 +7,10 @@ Colours, statistics and units are always the caller's.
 
 from __future__ import annotations
 
+import contextlib
+import runpy
+import shutil
+import tempfile
 from pathlib import Path
 
 import matplotlib
@@ -146,6 +150,21 @@ def render(fig, name: str) -> None:
     They cannot drift apart: one call writes both, so a regenerated example regenerates the pair.
     """
     save(fig, OUT, name, formats=("png", "svg"), dpi=200)
+
+
+def quickstart() -> None:
+    """Plate 00: the README's first code block, run exactly as a reader would paste it.
+
+    The file writes `figures/two_groups.*` relative to where it is run, as the README says it does,
+    so it runs in a scratch folder and the pair is copied here under the gallery's numbering.
+    """
+    script = Path(__file__).parent / "quickstart.py"
+    OUT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as scratch:
+        with contextlib.chdir(scratch):
+            runpy.run_path(str(script), run_name="__main__")
+        for written in sorted(Path(scratch, "figures").iterdir()):
+            shutil.copyfile(written, OUT / f"00_quickstart{written.suffix}")
 
 
 def _groups(data: dict[str, np.ndarray]) -> list[tuple[float, np.ndarray, str, str]]:
@@ -1417,6 +1436,8 @@ def violin_grid_tall() -> None:
 
 
 EXAMPLES = (
+    # The README's own first example, so the code a new reader copies is gated like every plate.
+    quickstart,
     # Violins: one panel, then two, then a grid, then a taller grid, then the two special marks.
     # The order is the order a reader builds the idea up in, not the order these were written.
     two_group_violin,
