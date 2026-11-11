@@ -169,3 +169,24 @@ def test_a_note_clears_the_x_label_and_ticks_not_only_the_frame(height) -> None:
     fig.canvas.draw()
     assert audit(fig), "premise: placed by the frame alone, the label lands on the note"
     plt.close(fig)
+
+
+def test_a_caption_after_a_tight_layout_still_reserves_its_row() -> None:
+    """`tight_layout` leaves a placeholder engine that DOES accept `subplots_adjust`.
+
+    `caption` read any engine as a managed layout, so after `fit_under_header` it reserved nothing
+    and said the layout had refused. A constrained layout really does refuse, and still says so.
+    """
+    fig, ax = _figure(8.0)
+    fig.tight_layout()
+    assert fig.get_layout_engine() is not None, "the premise: a placeholder engine is left behind"
+    before = ax.get_position().y0
+    assert caption(fig, "Source: nothing.") == []
+    assert ax.get_position().y0 > before or before >= 0.06, "the note was given no row"
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    assert fig.texts[-1].get_window_extent(renderer).y1 < ax.xaxis.get_tightbbox(renderer).y0
+
+    managed, panel = plt.subplots(figsize=(8.0, 6.0), layout="constrained")
+    panel.plot([0, 1], [0, 1])
+    assert any("refuses subplots_adjust" in line for line in caption(managed, "Source."))

@@ -104,7 +104,12 @@ def caption(
     if note is None and heading is None:
         return []
     unreserved: list[str] = []
-    managed = fig.get_layout_engine() is not None
+    # ASKED OF THE ENGINE, not inferred from there being one. `fig.tight_layout()` leaves a
+    # placeholder engine behind it, and that placeholder accepts `subplots_adjust` — so "an engine
+    # is set" called every figure laid out by `fit_under_header` managed, reserved nothing for its
+    # note, and put the note on the tick labels. `adjust_compatible` is matplotlib's own answer.
+    engine = fig.get_layout_engine()
+    managed = engine is not None and not engine.adjust_compatible
     if managed:
         unreserved.append(
             f"the figure's {type(fig.get_layout_engine()).__name__} refuses subplots_adjust, so "
