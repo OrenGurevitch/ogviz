@@ -490,3 +490,22 @@ def test_a_nan_interval_means_no_interval_and_the_label_still_prints_above_the_b
     assert all(np.isfinite(height) for height in positions.values()), positions
     assert positions["0.50"] > 0.5, "straight above its own bar"
     fig.canvas.draw()
+
+
+def test_a_label_prints_no_more_digits_than_its_interval_supports() -> None:
+    """Half-widths near a tenth support two decimals; with no interval the old rule stands."""
+    import numpy as np
+
+    from ogviz.panels.bars import default_value_format, interval_decimals
+
+    values = np.array([0.478, -0.296, 0.832])
+    assert default_value_format(values) == "{:+,.3f}"
+    assert default_value_format(values, errors=[[0.1, 0.1, 0.1]]) == "{:+,.2f}"
+    assert interval_decimals([None]) is None
+    assert interval_decimals([[0.1, 0.14]]) == 2
+    assert interval_decimals([[4.0, 12.0]]) == 1
+    assert interval_decimals([[40.0, 120.0]]) == 0
+    # It caps and never adds: a wide value with a tiny interval keeps the row's own precision.
+    assert default_value_format(np.array([412.0, 388.0]), errors=[[0.004, 0.004]]) == "{:,.0f}"
+    # NaN means "no interval" on a bar, and does not vote.
+    assert interval_decimals([[np.nan, 0.1]]) == 2

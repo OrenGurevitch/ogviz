@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from matplotlib.axes import Axes
+    from matplotlib.text import Text
     from numpy.typing import NDArray
 
 LINE_WIDTH = 3.4
@@ -266,6 +267,32 @@ def line_panel(
             )
         else:
             legend_pill(ax, loc=legend_loc)
+
+
+def label_line_ends(
+    ax: Axes, lines: Sequence[Line], *, fontsize: float | None = None
+) -> list[Text]:
+    """Name each series at the right-hand edge, in its own colour, in place of a legend.
+
+    A legend makes the reader carry a colour from the key back to the line; a name beside the line
+    needs no carrying. Pass `legend=False` to `line_panel` and call this LAST, once the limits are
+    final: the labels are spread apart in data units, so a later rescale would close the gaps
+    again. Two series that end close together are separated, each with a leader back to its value.
+
+    A muted series is named in the muted ink: its own colour is chosen to recede, and a name in
+    that colour would not be readable. The labels sit outside the axes, so the layout call that
+    follows has to make room for them; the gate reports a label that leaves the page.
+    """
+    from ogviz.layout.stacking import place_end_labels
+
+    require(lines, "label_line_ends needs at least one series")
+    return place_end_labels(
+        ax,
+        [line.label for line in lines],
+        [float(line.y[-1]) for line in lines],
+        colors=[MUTED_INK if line.muted else line.color for line in lines],
+        fontsize=fontsize,
+    )
 
 
 def value_floor(lines: Sequence[Line], *, gap: float = FLOOR_GAP) -> float:

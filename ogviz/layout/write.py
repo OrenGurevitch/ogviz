@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 import matplotlib.pyplot as plt
 
 from ogviz.guard import gate_already_run
-from ogviz.layout.axis import settle_axis_labels
+from ogviz.layout.axis import bound_value_spines, settle_axis_labels
 from ogviz.layout.header import settle_header
 from ogviz.layout.panels import settle_caption
 from ogviz.require import require
@@ -125,7 +125,7 @@ def _name_parts(name: str) -> list[str]:
 
 
 def settle(fig: Figure) -> list[str]:
-    """Run the four post-layout passes `save` runs, in `save`'s order. Returns what each moved.
+    """Run the post-layout passes `save` runs, in `save`'s order. Returns what each moved.
 
     For a figure that is written some other way — a project's own `savefig`, a render into memory
     for a web page — and so never passes through `save`. Three projects copied this sequence out of
@@ -147,6 +147,8 @@ def settle(fig: Figure) -> list[str]:
         moved.append("the caption was pushed below the panels as they finally are")
     moved += settle_bracket_labels(fig)
     moved += settle_axis_labels(fig)
+    # After everything that can still rescale a value axis, since it reads the final ticks.
+    moved += bound_value_spines(fig)
     return moved
 
 

@@ -166,3 +166,27 @@ def test_a_broken_zero_on_data_that_reaches_zero_plots_from_zero() -> None:
     assert ax.get_ylim()[0] == 0.0
     assert len(ax.lines) == drawn, "no stub and no zigzag when there is nothing to cut"
     plt.close(fig)
+
+
+def test_line_ends_are_named_in_the_lines_colour_and_kept_apart() -> None:
+    """`label_line_ends`: one label per series, outside the axes, none on top of another."""
+    import matplotlib.pyplot as plt
+
+    from ogviz import Line, label_line_ends, line_panel
+    from ogviz.theme import MUTED_INK
+
+    lines = [
+        Line("first", [1, 2, 3], [10.0, 11.0, 12.0], "#E8552D"),
+        Line("second", [1, 2, 3], [10.0, 11.0, 12.1], "#2E7CE0"),
+        Line("faint", [1, 2, 3], [5.0, 5.5, 6.0], "#E8E4DC", muted=True),
+    ]
+    fig, ax = plt.subplots(figsize=(8.0, 5.0))
+    line_panel(ax, lines, legend=False)
+    assert ax.get_legend() is None
+    labels = label_line_ends(ax, lines)
+    fig.canvas.draw()
+    assert [text.get_text() for text in labels] == ["first", "second", "faint"]
+    assert [text.get_color() for text in labels] == ["#E8552D", "#2E7CE0", MUTED_INK]
+    boxes = [text.get_window_extent() for text in labels]
+    assert all(box.x0 >= ax.get_window_extent().x1 - 1 for box in boxes), "inside the axes"
+    assert not boxes[0].overlaps(boxes[1]), "two series ending together were printed on each other"

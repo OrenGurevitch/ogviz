@@ -43,11 +43,14 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 POINT_SIZE = 80
+PANEL_TITLE_SHARE = 0.84  # of the house axis title size, for an axis title on a panel in a row
 POINT_ALPHA = 0.5  # translucent on purpose: where the cloud is dense the overlap reads as depth,
 # and a trend line drawn through it stays legible instead of being buried under solid dots
 POINT_EDGE_WIDTH = 1.0
 TREND_WIDTH = 4.4
-POOLED_WIDTH = 4.8
+# Thinner than a group's own trend: the pooled line is context for the two it is drawn across,
+# and at 4.8 pt, dashed in ink, it was the heaviest mark on a panel whose subject is the points.
+POOLED_WIDTH = 3.0
 HALO_WIDTH = 3.0  # added to a trend line's width, in the page colour, so it reads over the cloud
 # matplotlib scales a dash pattern BY the line width, so (5, 4) at width 3.2 is a 29-point cycle —
 # longer than a legend handle, which then shows one fragment of a dash instead of a dashed line.
@@ -249,8 +252,10 @@ def scatter_panel(
         if trend_line(ax, every_x, every_y, color=pooled_color, dashed=True) is None:
             unfitted.append(f"the pooled trend over {len(leg.clouds)} cloud(s) could not be fitted")
 
-    ax.set_xlabel(leg.x_label)
-    ax.set_ylabel(leg.y_label)
+    # Below the house axis title size: these panels come three to a row, and at the size tuned for
+    # one large panel the axis titles outweighed the figure's own subtitle.
+    ax.set_xlabel(leg.x_label, fontsize=AXIS_LABEL_SIZE * PANEL_TITLE_SHARE)
+    ax.set_ylabel(leg.y_label, fontsize=AXIS_LABEL_SIZE * PANEL_TITLE_SHARE)
     ax.margins(y=0.10)
     hairline_grid(ax, axis="y")
     ax.spines["left"].set(linewidth=1.0)

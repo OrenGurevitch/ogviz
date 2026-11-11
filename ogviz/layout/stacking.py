@@ -144,6 +144,11 @@ def place_end_labels(
     assert figure is not None, "the axes must belong to a figure"
     figure.canvas.draw()  # sizes are measured from the render, not guessed from the font size
 
+    # FROZEN, because everything below is placed against the limits as they are now. A leader is
+    # a line, and on an axis still autoscaling a line at the right-hand edge widens the view: the
+    # labels, anchored to the old edge, then sit inside the panel on top of the data.
+    ax.set_xlim(ax.get_xlim())
+    ax.set_ylim(ax.get_ylim())
     anchor_x = float(ax.get_xlim()[1]) if x is None else float(x)
     drawn: list[Text] = []
     for index, label in enumerate(labels):

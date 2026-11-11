@@ -72,13 +72,16 @@ def ticks_over_data(
     which is what passing the data maximum produces and what drops the tick a violin body needs.
     """
     upright = orientation == "vertical"
+    # ASKED ALONG THE VALUE AXIS. Both calls omitted `orientation`, so a horizontal panel was
+    # measured along y, its CATEGORY axis: two groups at 0 and 1 reported a reach of about 1, and
+    # every value tick past the next one was dropped from an axis whose data ran to 5.
     if data_high is None:
-        extent = drawn_value_extent(ax)
+        extent = drawn_value_extent(ax, orientation=orientation)
         if extent is None:
             return
         data_high = extent[1]
     else:
-        drawn = drawn_value_extent(ax)
+        drawn = drawn_value_extent(ax, orientation=orientation)
         if drawn is not None and data_high < drawn[1] - 1e-9:
             import warnings
 
@@ -326,3 +329,54 @@ def settle_axis_labels(fig: Figure, *, drift: float = LABEL_DRIFT_PX) -> list[st
                 f"{at - middle:+.0f} px from where the axes box put it"
             )
     return moved
+
+
+HEADROOM_WORTH_TRIMMING = 0.04  # of the value range; below this the spine already ends at the data
+
+
+def bound_value_spines(fig: Figure) -> list[str]:
+    """End each value spine where the measurement ends, not where the axes box does.
+
+    A panel here grows its value axis to hold a bracket stack, and `ticks_over_data` drops the
+    ticks from that room because nothing can be measured there. The spine kept running through it,
+    so the axis line claimed a range the ticks had just disowned. This is the range frame: the line
+    spans what the scale covers. Rendered on a four-panel violin grid before and after, the brackets
+    stop reading as if they sat at a value.
+
+    THE HIGH END ONLY. The low end stays joined to the category axis: a spine cut at its lowest
+    tick leaves the corner open, and on a bar panel the corner is the baseline the bars stand on.
+    The line ends at the last tick or at the furthest mark, whichever is further, so a body that
+    passes its top tick is never left beside no axis.
+
+    Only panels this package drew (the ones carrying an orientation), only a linear axis, and only
+    a spine nobody has bounded: a caller who called `set_bounds` made a decision, and it stands.
+    That last rule is also what makes a second call move nothing. Returns what it changed.
+    """
+    from ogviz.layout.frame import is_color_scale
+    from ogviz.orientation import is_vertical, read_orientation
+
+    changed: list[str] = []
+    for ax in fig.axes:
+        orientation = read_orientation(ax)
+        if orientation is None or not ax.get_visible() or is_color_scale(ax):
+            continue
+        upright = is_vertical(orientation)
+        axis = ax.yaxis if upright else ax.xaxis
+        spine = ax.spines["left" if upright else "bottom"]
+        if axis.get_scale() != "linear" or not spine.get_visible():
+            continue
+        if spine.get_bounds() is not None:
+            continue
+        low, high = sorted(float(edge) for edge in axis.get_view_interval())
+        ticks = [float(tick) for tick in axis.get_majorticklocs() if low <= tick <= high]
+        if not ticks:
+            continue
+        extent = drawn_value_extent(ax, orientation=orientation)
+        top = max(ticks[-1], extent[1] if extent is not None else ticks[-1])
+        if high - top < HEADROOM_WORTH_TRIMMING * (high - low):
+            continue
+        spine.set_bounds(low, top)
+        changed.append(
+            f"{panel_prefix(fig, ax)}ended the value spine at {top:g}, where the scale ends"
+        )
+    return changed

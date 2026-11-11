@@ -13,6 +13,7 @@ produce a label sitting on top of its own error bar.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, cast
 
@@ -305,17 +306,47 @@ def _format_of(values: NDArray[np.float64], given: str | None) -> str:
     return given if given is not None else default_value_format(values)
 
 
-def default_value_format(values: NDArray[np.float64]) -> str:
+def interval_decimals(errors: Sequence[ArrayLike | None]) -> int | None:
+    """The decimals the narrowest interval on the panel can support, or None with no interval.
+
+    Two significant figures of the smallest half-width: a bar whose interval is a tenth either way
+    is known to the hundredth at best, and a label reading `0.478` beside it prints a digit the
+    whisker next to it says is noise. One figure is too coarse the other way; it would round a
+    half-width of 0.14 and one of 0.06 to the same place.
+    """
+    widths = [
+        float(width)
+        for one in errors
+        if one is not None
+        for width in np.abs(np.asarray(one, dtype=float)).ravel()
+        if math.isfinite(width) and width > 0.0
+    ]
+    if not widths:
+        return None
+    return max(0, 1 - math.floor(math.log10(min(widths))))
+
+
+def default_value_format(
+    values: NDArray[np.float64], *, errors: Sequence[ArrayLike | None] = ()
+) -> str:
     """`+0.30` where the series has negatives, `0.30` where it does not.
 
     A leading plus earns its place only when some other bar carries a minus: the pair then reads as
     two directions. On a series that is positive throughout it is decoration on every label.
+
+    `errors` CAPS THE DECIMALS at what the intervals support (`interval_decimals`), and never adds
+    any: the rule for a bare series is unchanged, and a series with whiskers stops printing more
+    digits than its own whisker allows.
     """
     finite = np.asarray(values, dtype=float)
     signed = "+" if bool(np.any(finite[np.isfinite(finite)] < 0.0)) else ""
     # Grouped from 1000 up, the house default. Below that the comma changes nothing, so it costs a
     # small series nothing and saves a large one from being counted digit by digit.
-    return f"{{:{signed},.{_auto_decimals(values)}f}}"
+    decimals = _auto_decimals(values)
+    supported = interval_decimals(errors)
+    if supported is not None:
+        decimals = min(decimals, supported)
+    return f"{{:{signed},.{decimals}f}}"
 
 
 STROKE_HALO_WIDTH = 2.6  # points of page colour drawn around the glyphs, not around their box
@@ -671,7 +702,8 @@ def bar_panel(
         # Decided across every series, not per series: one panel showing "+0.30" beside "0.30"
         # reads as two different quantities.
         panel_format = value_format or default_value_format(
-            np.concatenate([np.asarray(entry.values, dtype=float) for entry in series])
+            np.concatenate([np.asarray(entry.values, dtype=float) for entry in series]),
+            errors=[entry.errors for entry in series],
         )
         for index, entry in enumerate(series):
             values = np.asarray(entry.values, dtype=float)

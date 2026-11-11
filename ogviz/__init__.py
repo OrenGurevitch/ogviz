@@ -74,7 +74,7 @@ from ogviz.layout import (
 # filenames or facecolour — has to call them itself, and until now could not reach them from here.
 # `value_label_off_its_marks` names `settle_axis_labels` in its own complaint text, which is the
 # best kind of message and was pointing at something `import ogviz` could not produce.
-from ogviz.layout.axis import settle_axis_labels
+from ogviz.layout.axis import bound_value_spines, settle_axis_labels
 from ogviz.layout.finish import finish
 from ogviz.layout.header import settle_header
 from ogviz.layout.panels import settle_caption
@@ -122,6 +122,7 @@ from ogviz.panels import (
     featured_grid,
     group_bands,
     group_violins,
+    label_line_ends,
     label_shared_scale_once,
     leaders,
     line_panel,
@@ -243,6 +244,7 @@ __all__ = [
     "benchmark_panel",
     "benjamini_hochberg_rank",
     "bonferroni_threshold",
+    "bound_value_spines",
     "bracket_stack",
     "broken_zero",
     "caption",
@@ -280,6 +282,7 @@ __all__ = [
     "iqr_box",
     "is_guarded",
     "jitter_x",
+    "label_line_ends",
     "label_rows",
     "label_shared_scale_once",
     "leaders",

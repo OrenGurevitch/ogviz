@@ -38,6 +38,7 @@ from ogviz.panels.heatmap import diverging_map, effect_heatmap
 from ogviz.panels.lines import (
     Line,
     broken_zero,
+    label_line_ends,
     line_panel,
     money_ticks,
     series_colors,
@@ -95,6 +96,7 @@ __all__ = [
     "group_violins",
     "half_marks",
     "half_violin",
+    "label_line_ends",
     "label_shared_scale_once",
     "leaders",
     "line_panel",

@@ -226,3 +226,27 @@ def test_a_span_in_axes_units_does_not_reach_anywhere_on_the_value_axis() -> Non
     ax.axvline(0.7)
     assert drawn_value_extent(ax) == pytest.approx((5.0, 6.0))
     assert drawn_value_extent(ax, orientation="horizontal") == pytest.approx((0.0, 1.0))
+
+
+def test_a_horizontal_panel_keeps_the_value_ticks_its_data_reaches() -> None:
+    """The trim must measure the VALUE axis, whichever way the panel runs.
+
+    It measured y on a horizontal panel, which is the category axis: two groups at 0 and 1 gave a
+    reach near 1, and a value axis whose data ran to 5 kept the ticks 0, 1 and 2.
+    """
+    import numpy as np
+
+    from ogviz import group_violins
+
+    rng = np.random.default_rng(3)
+    groups = [
+        (0.0, rng.normal(3.0, 0.8, 40), "#E8A838", "#B97C10"),
+        (1.0, rng.normal(3.6, 0.8, 40), "#7C9A6E", "#4A6136"),
+    ]
+    reach = max(float(values.max()) for _x, values, _f, _e in groups)
+    fig, ax = plt.subplots(figsize=(9.0, 6.0))
+    group_violins(ax, groups, comparisons=[(0.0, 1.0, 0.01)], orientation="horizontal")
+    fig.canvas.draw()
+    ticks = [float(tick) for tick in ax.get_xticks()]
+    assert max(ticks) >= reach - 1.0, f"the data reaches {reach:.2f} and the ticks stop at {ticks}"
+    assert sum(tick <= reach for tick in ticks) >= 3, ticks
