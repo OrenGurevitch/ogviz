@@ -40,7 +40,7 @@ from typing import TYPE_CHECKING, Literal
 from matplotlib.figure import Figure
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
 
 Mode = Literal["raise", "warn", "repair"]
 ENV_VAR = "OGVIZ_GUARD"
@@ -72,13 +72,15 @@ class FigureRejectedError(AssertionError):
     """A figure failed the checks on its way to disk."""
 
 
-def _complaints(fig: Figure, *, mode: Mode, min_gap: float, advise: bool) -> list[str]:
+def _complaints(
+    fig: Figure, *, mode: Mode, min_gap: float, advise: bool, skip: frozenset[str]
+) -> list[str]:
     from ogviz.qc import audit
     from ogviz.qc.repair import repair
 
     if mode == "repair":
         repair(fig)
-    found = audit(fig, min_gap=min_gap)
+    found = audit(fig, min_gap=min_gap, skip=skip)
     if advise:
         from ogviz.qc import ADVISORY_CHECKS
 
@@ -89,7 +91,9 @@ def _complaints(fig: Figure, *, mode: Mode, min_gap: float, advise: bool) -> lis
         # `type_too_small` is here rather than in `CHECKS` for the same reason and one of its own:
         # the figure it was written for and the densest figure this package ships are 1.3x apart on
         # the measurement, which is not a margin to fail a build on. See its own note.
-        notes = [note for check in ADVISORY_CHECKS for note in check(fig)]
+        notes = [
+            note for check in ADVISORY_CHECKS if check.__name__ not in skip for note in check(fig)
+        ]
         found = found + [f"(advisory) {note}" for note in notes]
     return found
 
@@ -123,12 +127,16 @@ def guard(
     mode: Mode = "raise",
     min_gap: float | None = None,
     advise: bool = False,
+    skip: str | Iterable[str] | None = None,
 ) -> None:
     """Audit every figure on its way to disk, whatever saved it. Idempotent.
 
     `min_gap` is the breathing room two labels on one row must have; leaving it out uses the house
     default, which catches labels that have run together rather than a figure that is merely tight.
-    `advise=True` adds the dead-space notes, which never fail anything.
+    `advise=True` adds the dead-space notes, which never fail anything. `skip` waives checks by
+    name for every figure the guard sees — a project-wide waiver, where `save(skip=...)` is one
+    figure's — and an unknown name is refused here, when the guard is installed, not at the first
+    save.
 
     THE TOFU CHECK IS PART OF THIS, and was not until 2026-08-12. `save` refuses a figure whose text
     has no glyph in the resolved font; the checks in `CHECKS` cannot see it, because a missing glyph
@@ -151,7 +159,10 @@ def guard(
     from ogviz.layout.overlap import DEFAULT_MIN_GAP
 
     global _INSTALLED, _UNDERNEATH
+    from ogviz.qc import skipped_names
+
     floor = DEFAULT_MIN_GAP if min_gap is None else min_gap
+    waived = skipped_names(skip)
     # What is in place NOW, unless it is this module's own wrapper — capturing that would make a
     # second `guard()` audit every figure twice and leave `unguard` restoring a wrapper.
     if not is_guarded():
@@ -164,7 +175,7 @@ def guard(
         token = _AUDITING.set(True)
         try:
             found = _missing_glyphs(self) + _complaints(
-                self, mode=mode, min_gap=floor, advise=advise
+                self, mode=mode, min_gap=floor, advise=advise, skip=waived
             )
             hard = [note for note in found if not note.startswith("(advisory)")]
             if hard and mode == "raise":

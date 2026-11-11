@@ -11,6 +11,7 @@ import re
 from typing import TYPE_CHECKING
 
 from matplotlib.text import Text
+from matplotlib.ticker import ScalarFormatter
 
 from ogviz.layout.bounds import figure_text
 from ogviz.layout.collision import quoted
@@ -208,9 +209,16 @@ def ungrouped_thousands(fig: Figure) -> list[str]:
     one would produce `sub-1,007`, which is not the participant's name. The rule is about numbers a
     reader counts, and an identifier is read as a label. Found blocking a real figure build: a
     slice panel captioned with its subject id could not be written at all.
+
+    A TICK LABEL matplotlib generated is reported like any other, because the reader counts its
+    digits the same way, and the complaint then names the call that groups it. On a figure this
+    package did not draw those are most of what the check finds — a plain `ax.plot` to 50,000 —
+    and "prints 20000 without a separator" alone leaves the caller hunting for a formatter.
+    `repair` applies the same call.
     """
     ensure_rendered(fig)
     complaints: list[str] = []
+    generated = _default_tick_labels(fig)
     for text, _owner in figure_text(fig, ticks=True):
         content = text.get_text()
         for match in UNGROUPED.finditer(content):
@@ -219,7 +227,23 @@ def ungrouped_thousands(fig: Figure) -> list[str]:
                 continue
             if IDENTIFIER_TAIL.search(content[: match.start()]):
                 continue
+            axis = generated.get(id(text))
+            fix = f"; `grouped_ticks(ax, {axis!r})` groups this axis" if axis else ""
             complaints.append(
-                f"{quoted(text.get_text())!r} prints {run} without a thousands separator"
+                f"{quoted(text.get_text())!r} prints {run} without a thousands separator{fix}"
             )
     return complaints
+
+
+def _default_tick_labels(fig: Figure) -> dict[int, str]:
+    """The id of every tick label on an axis still using matplotlib's default formatter, by axis.
+
+    Those are the labels `grouped_ticks` can group, so they are the ones whose complaint may
+    promise it. An axis with a caller's own formatter is the caller's to fix and gets no hint.
+    """
+    found: dict[int, str] = {}
+    for ax in fig.axes:
+        for name, axis in (("x", ax.xaxis), ("y", ax.yaxis)):
+            if type(axis.get_major_formatter()) is ScalarFormatter:
+                found.update((id(label), name) for label in axis.get_ticklabels())
+    return found

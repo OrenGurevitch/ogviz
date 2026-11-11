@@ -44,6 +44,7 @@ from ogviz.layout.collision import (
 )
 from ogviz.layout.density import Margins, dead_space, figure_margins, required_margins, trim_margins
 from ogviz.layout.density import measure as measure_density
+from ogviz.layout.finish import finish
 from ogviz.layout.frame import (
     baseline,
     hairline_grid,
@@ -72,7 +73,7 @@ from ogviz.layout.panels import (
 from ogviz.layout.stacking import place_end_labels, stack_without_overlap
 from ogviz.layout.ticks import auto_decimals, format_value, round_ticks, value_ticks
 from ogviz.layout.titles import fit_titles
-from ogviz.layout.write import reproducible_metadata, save
+from ogviz.layout.write import reproducible_metadata, save, settle
 
 __all__ = [
     "LARGE_AXIS_TEXT",
@@ -92,6 +93,7 @@ __all__ = [
     "dead_space",
     "drawn_value_extent",
     "figure_margins",
+    "finish",
     "fit_titles",
     "fit_under_header",
     "format_value",
@@ -115,6 +117,7 @@ __all__ = [
     "rows_that_fit",
     "save",
     "scale_ticks",
+    "settle",
     "settle_header",
     "stack_without_overlap",
     "style_axis_text",

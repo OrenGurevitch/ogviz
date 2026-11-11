@@ -76,12 +76,23 @@ def test_the_layout_facade_defines_nothing() -> None:
 def test_the_qc_facade_holds_only_the_registry_and_the_runner() -> None:
     """`ogviz.qc` was 725 lines: every check body plus fourteen private helpers between them.
 
-    What it may still define is the list of checks and the two functions that run it — everything
-    else belongs beside the question it answers.
+    What it may still define is the list of checks and the functions that run it — everything
+    else belongs beside the question it answers. The runner grew when checks became waivable by
+    name: naming the checks, resolving a `skip`, keying complaints by check and wording the
+    refusal all read the registry, so they live with it. A check body is still not allowed here.
     """
     import ogviz.qc
 
-    assert set(_definitions(ogviz.qc)) <= {"_run", "audit", "assert_clean"}, _definitions(ogviz.qc)
+    runner = {
+        "_run",
+        "audit",
+        "assert_clean",
+        "check_names",
+        "skipped_names",
+        "complaints_by_check",
+        "refusal",
+    }
+    assert set(_definitions(ogviz.qc)) <= runner, _definitions(ogviz.qc)
 
 
 def _definitions(module) -> list[str]:

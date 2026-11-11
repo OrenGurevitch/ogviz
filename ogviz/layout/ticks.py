@@ -77,8 +77,9 @@ def round_ticks(low: float, high: float, count: int) -> list[float]:
 # refused at the whole run by the decimal lookahead and then matched at "1200", so the check
 # reported a number the text does not contain.
 UNGROUPED = re.compile(r"(?<![\d,.])\d{4,}(?!\d)(?![\d,]*\.?\d*%)(?!\.\d)")
-# ...unless it closes a hyphenated token, which is an identifier: sub-1007, acq-1200...
-IDENTIFIER_TAIL = re.compile(r"[A-Za-z]\w*-$")
+# ...unless it closes a hyphenated token or is glued to the letters before it, which makes it an
+# identifier: sub-1007, acq-1200, sub0042_ses1 (a recording key as a dataset spells it)...
+IDENTIFIER_TAIL = re.compile(r"[A-Za-z]\w*-$|[A-Za-z]$")
 # ...or is four digits that could be a year, an identifier no figure says is one.
 YEARS = range(1800, 2200)
 

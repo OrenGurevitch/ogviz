@@ -65,9 +65,10 @@ from ogviz.qc.reading import (
 from ogviz.qc.repair import repair
 from ogviz.qc.significance import significance_gaps, stack_spacing
 from ogviz.qc.typography import one_minus_sign, type_too_small, ungrouped_thousands
+from ogviz.require import require
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
 
     from matplotlib.figure import Figure
 
@@ -83,8 +84,10 @@ __all__ = [
     "bracket_tops_px",
     "buried_baselines",
     "category_axis_untitled",
+    "check_names",
     "clipped_artists",
     "colliding_ink",
+    "complaints_by_check",
     "dots_off_the_marks",
     "drawn_artists",
     "drawn_but_invisible",
@@ -102,10 +105,12 @@ __all__ = [
     "orientation_of",
     "overflowing_text",
     "panels_disagree_about_ticks",
+    "refusal",
     "repair",
     "rows_outside_their_panel",
     "series_confusable_under_cvd",
     "significance_gaps",
+    "skipped_names",
     "stack_spacing",
     "text_hidden_behind_knockouts",
     "text_off_canvas",
@@ -167,7 +172,72 @@ def _run(check: Callable[..., list[str]], fig: Figure, **settings: float) -> lis
     return check(fig, **{name: value for name, value in settings.items() if name in wanted})
 
 
-def audit(fig: Figure, *, thorough: bool = False, min_gap: float = DEFAULT_MIN_GAP) -> list[str]:
+type Skip = str | Callable[..., list[str]] | Iterable[str | Callable[..., list[str]]]
+
+
+def check_names() -> tuple[str, ...]:
+    """The name of every check, in the order they run: gate, then thorough, then advisory.
+
+    A check's name is its id — what `skip=` takes, what `--list-checks` prints and what the gate's
+    refusal names — so it is the function's own name and there is no second vocabulary to keep in
+    step with it.
+    """
+    return tuple(check.__name__ for check in CHECKS + THOROUGH_CHECKS + ADVISORY_CHECKS)
+
+
+def skipped_names(skip: Skip | None) -> frozenset[str]:
+    """`skip` as a set of check names, refusing a name that is no check.
+
+    Takes a name, a check function, or any iterable of either. A bare string is ONE name: iterated
+    it would be its letters, and each letter would then be refused as an unknown check, which is a
+    confusing answer to `skip="colliding_ink"`. An unknown name raises rather than being ignored —
+    a waiver for a check that was renamed or removed would otherwise waive nothing, silently, and
+    the figure it was written for would start failing for a reason nobody connects to the rename.
+    """
+    if skip is None:
+        return frozenset()
+    entries = (skip,) if isinstance(skip, str) or callable(skip) else tuple(skip)
+    asked = frozenset(entry if isinstance(entry, str) else entry.__name__ for entry in entries)
+    unknown = sorted(asked - set(check_names()))
+    require(
+        not unknown,
+        f"skip names no check: {', '.join(map(repr, unknown))}. "
+        f"The checks are: {', '.join(check_names())}",
+    )
+    return asked
+
+
+def complaints_by_check(
+    fig: Figure,
+    *,
+    thorough: bool = False,
+    min_gap: float = DEFAULT_MIN_GAP,
+    skip: Skip | None = None,
+) -> dict[str, list[str]]:
+    """What `audit` returns, keyed by the check that said it. Checks with nothing to say are absent.
+
+    This is how a caller learns WHICH check to waive: a complaint is a sentence about the figure and
+    does not carry the name of the function that wrote it. Projects matched on a substring of the
+    sentence instead, which ties their waiver to this package's wording.
+    """
+    waived = skipped_names(skip)
+    with one_render(fig):
+        checks = CHECKS + THOROUGH_CHECKS if thorough else CHECKS
+        found = {
+            check.__name__: _run(check, fig, min_gap=min_gap)
+            for check in checks
+            if check.__name__ not in waived
+        }
+    return {name: complaints for name, complaints in found.items() if complaints}
+
+
+def audit(
+    fig: Figure,
+    *,
+    thorough: bool = False,
+    min_gap: float = DEFAULT_MIN_GAP,
+    skip: Skip | None = None,
+) -> list[str]:
     """Every complaint the checks can make about this figure.
 
     `thorough` adds the checks that render the figure once per artist. They are exact and slow —
@@ -181,18 +251,25 @@ def audit(fig: Figure, *, thorough: bool = False, min_gap: float = DEFAULT_MIN_G
     generous enough to enforce comfort turns a figure the default passes clean into dozens of
     complaints, and one project's comfortable is another project's dense.
 
+    `skip` waives checks BY NAME for this figure — `skip="colliding_ink"`, or a list, or the check
+    functions themselves — and leaves every other check running. The alternative a caller had was
+    `save(check_overlap=False)`, which drops the whole gate: a table exempted for its abutting text
+    also lost the colour-vision, clipping and buried-spine checks it had no quarrel with.
+    `complaints_by_check` says which check a complaint came from.
+
     ONE RENDER for the whole set. Every check renders first, because every check has to work when
     called on its own; run as a set that meant the canvas was drawn once per check — measured at 22
     full renders and 690 ms on a 2x3 bar grid, against 25 ms for the same answer. `one_render` holds
     the draw for the sweep. It is sound only because the checks READ, and it is the reason a check
     must not start writing to the figure without moving out of `CHECKS`.
     """
-    with one_render(fig):
-        checks = CHECKS + THOROUGH_CHECKS if thorough else CHECKS
-        return [complaint for check in checks for complaint in _run(check, fig, min_gap=min_gap)]
+    found = complaints_by_check(fig, thorough=thorough, min_gap=min_gap, skip=skip)
+    return [complaint for complaints in found.values() for complaint in complaints]
 
 
-def assert_clean(fig: Figure, *, min_gap: float = DEFAULT_MIN_GAP) -> None:
+def assert_clean(
+    fig: Figure, *, min_gap: float = DEFAULT_MIN_GAP, skip: Skip | None = None
+) -> None:
     """The build gate. Reports every complaint at once rather than the first.
 
     RAISED, not asserted, and the same is true of every other gate in this package. `python -O`
@@ -200,7 +277,26 @@ def assert_clean(fig: Figure, *, min_gap: float = DEFAULT_MIN_GAP) -> None:
     behind an interpreter flag: measured, a figure whose two labels shared 524 px of ink passed this
     function under `-O` without a word. `AssertionError` is kept as the type, since that is what
     callers already catch and what the message reads as.
+
+    The message ends by naming the checks that complained, because that name is what `skip=` takes
+    and nothing in a complaint's own sentence gives it.
     """
-    complaints = audit(fig, min_gap=min_gap)
-    if complaints:
-        raise AssertionError("figure QC:\n  - " + "\n  - ".join(complaints))
+    found = complaints_by_check(fig, min_gap=min_gap, skip=skip)
+    if found:
+        raise AssertionError(refusal(found))
+
+
+def refusal(found: dict[str, list[str]]) -> str:
+    """The gate's message for `complaints_by_check`'s answer: every complaint, then who raised them.
+
+    Shared by `assert_clean` and the guard so the two refusals read the same. The complaint lines
+    keep the shape they have always had; the names come after them, on one line.
+    """
+    complaints = [complaint for group in found.values() for complaint in group]
+    names = ", ".join(found)
+    return (
+        "figure QC:\n  - "
+        + "\n  - ".join(complaints)
+        + f"\n  raised by: {names}\n"
+        + f"  fix the figure, or waive a check for it by name: skip={next(iter(found))!r}"
+    )

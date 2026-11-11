@@ -23,7 +23,7 @@ from ogviz.theme import glyphs_must_render
 
 if TYPE_CHECKING:
     import os
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from matplotlib.figure import Figure
 
@@ -124,6 +124,32 @@ def _name_parts(name: str) -> list[str]:
     return [plain_filename(part) for part in parts]
 
 
+def settle(fig: Figure) -> list[str]:
+    """Run the four post-layout passes `save` runs, in `save`'s order. Returns what each moved.
+
+    For a figure that is written some other way — a project's own `savefig`, a render into memory
+    for a web page — and so never passes through `save`. Three projects copied this sequence out of
+    `save`, each guarding the imports against an older install, and a copy does not learn about a
+    fifth pass. `save` calls this, so the two cannot drift. Follow it with `assert_clean(fig)` for
+    the gate and `glyphs_must_render()` around the write for the tofu check; idempotent, so a
+    figure settled here and then handed to `save` is not moved twice.
+
+    THE ORDER IS THE CONTENT. The header first, since it hangs off the panels. Then the caption: its
+    row is reserved when the panels are created and the caller has not plotted yet, so what grows
+    into it can only be measured now. Then bracket labels, whose gap to the bracket is set in
+    pixels and is stale once anything has rescaled the value axis. The axis labels last, because
+    they read the ticks where they FINALLY are: matplotlib centres an axis label on the axes box,
+    and this package pads a panel asymmetrically on purpose — bracket headroom above, a mean lane
+    below — so the box's middle is not where the ticks are.
+    """
+    moved = list(settle_header(fig))
+    if settle_caption(fig):
+        moved.append("the caption was pushed below the panels as they finally are")
+    moved += settle_bracket_labels(fig)
+    moved += settle_axis_labels(fig)
+    return moved
+
+
 def save(
     fig: Figure,
     directory: str | os.PathLike[str],
@@ -137,6 +163,7 @@ def save(
     settled: Callable[[str], None] | None = None,
     by_format: bool = False,
     metadata: Mapping[str, Any] | None = None,
+    skip: str | Iterable[str] | None = None,
 ) -> list[Path]:
     """Write `<directory>/<name>.<ext>` per format, checked on the way out.
 
@@ -145,8 +172,13 @@ def save(
     overlapping labels render as mush, and both otherwise ship unnoticed in a figure build that
     scrolls past. `check_overlap=False` switches off the WHOLE QC gate, not only the overlap check
     (the name predates the gate growing past one check, and is kept so no caller breaks); the
-    glyph gate is unconditional. Pass it for a panel whose text legitimately abuts, such as a
-    rendered table, and `close=False` to keep working on the figure.
+    glyph gate is unconditional. `close=False` keeps the figure open to go on working on it.
+
+    `skip` is the narrower tool and the one to reach for first: it waives checks BY NAME for this
+    figure and leaves the rest running. A rendered table whose text legitimately abuts wants
+    `skip="text_overlaps"`, and keeps the colour-vision, clipping and buried-spine checks that
+    `check_overlap=False` took away with it. The gate's refusal names the checks that complained;
+    `python -m ogviz.qc --list-checks` prints them all. An unknown name is refused.
 
     Under `guard()`, the write inside is not audited a second time: `save` has run the gate, and
     `gate_already_run` says so. Before that a `save(check_overlap=False)` was refused by the guard
@@ -227,26 +259,14 @@ def save(
             f"metadata only for {', '.join(_STAMPS)}",
         )
     *folders, stem = _name_parts(name)
-    # Before the checks, not after: a caption row is reserved when the panels are created and the
-    # caller has not plotted yet, so what grows into it can only be measured here.
-    moved = list(settle_header(fig))
-    if settle_caption(fig):
-        moved.append("the caption was pushed below the panels as they finally are")
-    # After the caption, and before the checks: a bracket label's gap to its bracket is set in
-    # pixels, and anything that rescaled the value axis since then has changed it.
-    moved += settle_bracket_labels(fig)
-    # Last of the settles, because it reads the ticks where they FINALLY are: anything above that
-    # rescaled a value axis moved them. matplotlib centres an axis label on the axes box, and this
-    # package pads a panel asymmetrically on purpose — bracket headroom above, a mean lane below —
-    # so the box's middle is not where the ticks are.
-    moved += settle_axis_labels(fig)
+    moved = settle(fig)
     if settled is not None:
         for line in moved:
             settled(line)
     if check_overlap:
         from ogviz.qc import assert_clean
 
-        assert_clean(fig)
+        assert_clean(fig, skip=skip)
     canvas = fig.get_facecolor()
     paths = [
         directory.joinpath(*([extension] if by_format else []), *folders, f"{stem}.{extension}")

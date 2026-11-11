@@ -364,6 +364,24 @@ def test_a_digit_run_inside_a_hyphenated_identifier_is_not_a_quantity() -> None:
     assert any("n=1007" in c for c in complaints), complaints
 
 
+def test_a_digit_run_glued_to_letters_is_an_identifier() -> None:
+    """`sub0042_ses1_taskName` is a recording key; grouping it would print `sub0,042`.
+
+    Found blocking a figure titled with the recording it shows, where the dataset's own key has no
+    hyphen. A quantity in the same figure must still be caught.
+    """
+    from ogviz.qc import ungrouped_thousands
+
+    fig, ax = plt.subplots(figsize=(8.0, 4.0))
+    ax.set_axis_off()
+    for index, line in enumerate(["sub0042_ses1_taskName", "recording sub0042: 1200 ms"]):
+        ax.text(0.05, 0.9 - index * 0.15, line, transform=ax.transAxes)
+    fig.canvas.draw()
+    complaints = ungrouped_thousands(fig)
+    assert len(complaints) == 1, complaints
+    assert "1200 ms" in complaints[0], complaints
+
+
 def test_the_house_panels_group_their_own_numbers() -> None:
     """Everything the library prints follows the rule without being asked."""
 

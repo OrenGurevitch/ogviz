@@ -162,7 +162,13 @@ def _unique_filenames(figures: Sequence[Figure]) -> list[str]:
 
 
 def _report_one(
-    figure: Figure, index: int, *, thorough: bool, destination: Path | None, filename: str
+    figure: Figure,
+    index: int,
+    *,
+    thorough: bool,
+    destination: Path | None,
+    filename: str,
+    skip: Sequence[str] = (),
 ) -> int:
     """Audit one figure, say what is wrong with it, and return how much is left outstanding.
 
@@ -179,7 +185,7 @@ def _report_one(
     # whether another figure claimed it first.
     label = str(figure.get_label() or f"figure_{index + 1}")
     print(f"{label}:")
-    found = audit(figure, thorough=thorough)
+    found = audit(figure, thorough=thorough, skip=skip)
     for line in group_by_subject(found):
         print(f"  - {line}")
 
@@ -208,7 +214,7 @@ def _report_one(
     print(f"  wrote {written}")
     # Re-audited because `repair` has just changed the figure — this is the "what still needs a
     # person" number, and it is a different question from the one printed above.
-    remaining = audit(figure, thorough=thorough)
+    remaining = audit(figure, thorough=thorough, skip=skip)
     for line in group_by_subject(remaining):
         print(f"  still needs a person: {line}")
     # THE EXIT STATUS IS ABOUT WHAT ARRIVED, not about the copy just written. Returning the
@@ -259,6 +265,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             "The originals are not touched."
         ),
     )
+    parser.add_argument(
+        "--skip",
+        metavar="CHECK",
+        action="append",
+        default=[],
+        help="waive one check by name, for every figure; repeat it for more (see --list-checks)",
+    )
     args = parser.parse_args(argv)
 
     if args.list_checks:
@@ -294,6 +307,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             thorough=args.thorough,
             destination=destination,
             filename=name,
+            skip=args.skip,
         )
         for index, (figure, name) in enumerate(zip(figures, names, strict=True))
     )

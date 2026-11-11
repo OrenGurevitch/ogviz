@@ -12,7 +12,15 @@ significance star sits relative to its bracket, and how a figure is written to d
 
 from importlib.metadata import PackageNotFoundError, version
 
-from ogviz.guard import guard, guard_from_environment, guarded, is_guarded, unguard
+from ogviz.color import indistinguishable_series, separated_from, worst_separation
+from ogviz.guard import (
+    FigureRejectedError,
+    guard,
+    guard_from_environment,
+    guarded,
+    is_guarded,
+    unguard,
+)
 from ogviz.layout import (
     LARGE_AXIS_TEXT,
     SMALL_AXIS_TEXT,
@@ -67,9 +75,12 @@ from ogviz.layout import (
 # `value_label_off_its_marks` names `settle_axis_labels` in its own complaint text, which is the
 # best kind of message and was pointing at something `import ogviz` could not produce.
 from ogviz.layout.axis import settle_axis_labels
+from ogviz.layout.finish import finish
 from ogviz.layout.header import settle_header
 from ogviz.layout.panels import settle_caption
-from ogviz.layout.ticks import settle_corner_tick, typeset
+from ogviz.layout.render import ensure_rendered
+from ogviz.layout.ticks import grouped_ticks, row_decimals, settle_corner_tick, typeset
+from ogviz.layout.write import settle
 from ogviz.marks import (
     Z_ERROR,
     Z_IQR,
@@ -140,7 +151,7 @@ from ogviz.panels import (
     violin_cells,
     violin_figsize,
 )
-from ogviz.qc import assert_clean, assert_printed, audit
+from ogviz.qc import assert_clean, assert_printed, audit, check_names, complaints_by_check
 from ogviz.significance import (
     bracket_stack,
     settle_bracket_labels,
@@ -210,6 +221,7 @@ __all__ = [
     "Cell",
     "Cloud",
     "Estimate",
+    "FigureRejectedError",
     "Leg",
     "Line",
     "Row",
@@ -235,18 +247,22 @@ __all__ = [
     "broken_zero",
     "caption",
     "ceiling_ticks",
+    "check_names",
     "clear_position",
     "clipped_artists",
+    "complaints_by_check",
     "coupling_panels",
     "crowded_ends",
     "dead_space",
     "diverging_map",
     "effect_heatmap",
+    "ensure_rendered",
     "error_bars",
     "estimate_strip",
     "family_for",
     "featured_grid",
     "figure_margins",
+    "finish",
     "fit_titles",
     "fit_under_header",
     "format_value",
@@ -254,11 +270,13 @@ __all__ = [
     "grid_warnings",
     "group_bands",
     "group_violins",
+    "grouped_ticks",
     "guard",
     "guarded",
     "hairline_grid",
     "house_style",
     "identity_colors",
+    "indistinguishable_series",
     "iqr_box",
     "is_guarded",
     "jitter_x",
@@ -290,11 +308,14 @@ __all__ = [
     "room_below",
     "round_ticks",
     "rounded_free_end",
+    "row_decimals",
     "rows_that_fit",
     "save",
     "scale_ticks",
     "scatter_panel",
+    "separated_from",
     "series_colors",
+    "settle",
     "settle_axis_labels",
     "settle_bracket_labels",
     "settle_caption",
@@ -335,6 +356,7 @@ __all__ = [
     "violin_cells",
     "violin_figsize",
     "width_for_bars",
+    "worst_separation",
     "wrap_to_panel",
     "wrap_to_width",
     "zero_baseline",

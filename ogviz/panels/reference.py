@@ -44,13 +44,17 @@ Z_REFERENCE = Z_ERROR + 0.75
 def reference_line(
     ax: Axes,
     value: float,
-    label: str,
+    label: str | None = None,
     *,
     orientation: Orientation = "vertical",
     label_side: Literal["left", "right"] = "left",
     span: tuple[float, float] | None = None,
 ):
     """A dashed comparison level, labelled at whichever end the bars leave room.
+
+    `label=None` draws the line alone and returns None, for a level the axis title or a legend
+    already names. The line is still tagged as a reference, which is what keeps the gate from
+    reading it as data; callers were writing `mark(ax.axhline(...), "reference")` to get that.
 
     `span` limits it to part of the category axis, in category coordinates. A reference is read
     against something, and sometimes only some of the panel is that something: a ceiling that the
@@ -80,6 +84,8 @@ def reference_line(
         along, across = place_many(orientation, [low, high], [value, value])
         (threshold,) = ax.plot(along, across, ls="--", color=MUTED_INK, lw=1.4, zorder=Z_REFERENCE)
     mark(threshold, "reference")  # must stay readable
+    if label is None:
+        return None
     at_left = label_side == "left"
     along, across = place_many(orientation, 0.012 if at_left else 0.988, value)
     drawn = ax.text(
