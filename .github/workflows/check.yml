@@ -38,4 +38,18 @@ jobs:
       # One command, defined in the justfile, so this file cannot check less than the developer
       # does. It listed its own steps until 2026-08-07, and had drifted to linting one directory of
       # the two, typechecking nothing at all, and running a stricter pytest than `just` did.
+      #
+      # UV_NO_SYNC, or the leg above is not the leg that runs. `uv run` re-syncs the environment to
+      # the lockfile before every command, and the lock holds one matplotlib: measured, after
+      # `uv pip install matplotlib==3.10.*` a plain `uv run python` imports the locked 3.11 again.
+      # Every recipe in the justfile starts with `uv run`, so both legs tested the locked version
+      # and the matrix was a label. The step before the gate fails if the pin did not hold.
+      - name: the matplotlib under test is the one this leg names
+        env:
+          UV_NO_SYNC: "1"
+          WANTED: ${{ matrix.matplotlib }}
+        run: |
+          uv run python -c "import os, matplotlib as m; want = os.environ['WANTED'].rstrip('*'); assert m.__version__.startswith(want), (m.__version__, want); print('matplotlib', m.__version__)"
       - run: uv run just ci
+        env:
+          UV_NO_SYNC: "1"

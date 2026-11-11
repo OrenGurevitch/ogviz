@@ -204,7 +204,9 @@ def color_scale(
     figure = ax.get_figure(root=True)
     require(figure is not None, "the axes must belong to a figure")
     bar = figure.colorbar(mappable, ax=ax, fraction=width, pad=pad, ticks=ticks)  # type: ignore[union-attr]
-    bar.outline.set_visible(False)
+    # matplotlib 3.10's stubs type `outline` so that this call does not check; 3.11's do. The
+    # 3.10 CI leg never ran 3.10 until the workflow stopped `uv run` re-syncing, so it went unseen.
+    bar.outline.set_visible(False)  # type: ignore[operator]
     bar.ax.tick_params(length=0.0, colors=MUTED_INK, labelsize=TICK_SIZE * SCALE_TYPE)
     if tick_labels is not None:
         # Passed through `typeset`, so a negative bound on the scale carries the same minus sign as
