@@ -171,7 +171,7 @@ L 300.34 104.422649
    </g>
    <g id="patch_3">
     <path d="M 36.94 294.700021 
-L 36.94 93.006007 
+L 36.94 104.422649 
 " style="fill: none; stroke: #e7e5dd; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_4">
@@ -467,7 +467,7 @@ L 603.64 104.422649
    </g>
    <g id="patch_17">
     <path d="M 340.24 294.700021 
-L 340.24 93.006007 
+L 340.24 104.422649 
 " style="fill: none; stroke: #e7e5dd; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_18">
@@ -758,7 +758,7 @@ L 906.94 104.422649
    </g>
    <g id="patch_31">
     <path d="M 643.54 294.700021 
-L 643.54 93.006007 
+L 643.54 104.422649 
 " style="fill: none; stroke: #e7e5dd; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_32">
@@ -1054,7 +1054,7 @@ L 1210.24 104.422649
    </g>
    <g id="patch_45">
     <path d="M 946.84 294.700021 
-L 946.84 93.006007 
+L 946.84 104.422649 
 " style="fill: none; stroke: #e7e5dd; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_46">
@@ -1348,7 +1348,7 @@ L 300.34 368.174644
    </g>
    <g id="patch_59">
     <path d="M 36.94 558.452016 
-L 36.94 356.758001 
+L 36.94 368.174644 
 " style="fill: none; stroke: #e7e5dd; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_60">
@@ -1642,7 +1642,7 @@ L 603.64 368.174644
    </g>
    <g id="patch_73">
     <path d="M 340.24 558.452016 
-L 340.24 356.758001 
+L 340.24 368.174644 
 " style="fill: none; stroke: #e7e5dd; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_74">
@@ -1921,7 +1921,7 @@ L 906.94 390.721314
    </g>
    <g id="patch_87">
     <path d="M 643.54 558.452016 
-L 643.54 356.758001 
+L 643.54 390.721314 
 " style="fill: none; stroke: #e7e5dd; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_88">
@@ -2185,7 +2185,7 @@ L 1210.24 386.022061
    </g>
    <g id="patch_101">
     <path d="M 946.84 558.452016 
-L 946.84 356.758001 
+L 946.84 386.022061 
 " style="fill: none; stroke: #e7e5dd; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_102">

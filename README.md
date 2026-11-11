@@ -15,9 +15,10 @@ axis buried behind the bars, a star closer to one bracket than the next, two ser
 same colour to a reader with colour-vision deficiency: it checks the rendered pixels and raises
 instead of writing. Colours, p-values and units stay yours.
 
-![A bar chart the gate refused, beside the complaints it raised](examples/out/13_the_gate.png)
+![A bar chart the gate refused with each defect numbered, the same numbers drawn so they pass, and one card per check that complained](examples/out/13_the_gate.png)
 
-<sub><b>0</b> a figure it refused, and why. Every word on the right comes from <code>audit</code>.</sub>
+<sub><b>0</b> a figure it refused, the same numbers drawn so that it passes, and what each check said.
+The cards are generated: every name and sentence comes from <code>complaints_by_check</code>.</sub>
 
 **On this page:** [Install](#install) · [Quickstart](#quickstart) ·
 [Check figures you already have](#check-figures-you-already-have) ·
@@ -172,6 +173,8 @@ Most of what a figure script needs already has a name here. The ones that are ea
 | Pick the decimals a row of numbers needs | `row_decimals(values)` |
 | Group the thousands on matplotlib's default ticks | `grouped_ticks(ax, "y")`, or `value_ticks(ax)` for round ticks too |
 | End a bounded scale's ticks at its ceiling | `scale_ticks(9)`, `ceiling_ticks(high)` |
+| Name each line at its end, with no legend | `label_line_ends(ax, lines)` after `line_panel(..., legend=False)` |
+| End the value spine where the scale ends | `save` does it; `bound_value_spines(fig)` for your own `savefig` |
 | Letter the panels A, B, C (or a, b, c) | `panel_letters(axes, letters="abc...")` |
 | Shrink panel titles as a set until they fit | `fit_titles(fig, axes)` |
 | Draw a dashed reference level, labelled or not | `reference_line(ax, value, "label")`, `reference_line(ax, value)` |
@@ -187,88 +190,92 @@ Most of what a figure script needs already has a name here. The ones that are ea
 ## Figures
 
 `uv run just figures` renders these from invented data with fixed seeds. The source,
-`examples/__main__.py`, is the specification rather than an illustration. Each panel is labelled,
-so one can be asked for by name — 1B, 2D.
+`examples/__main__.py`, is the specification: each plate is the shortest call that produces it.
+Each panel is labelled, so one can be asked for by name (1A, 3B).
 
-### 1 · Bar templates
+### 1 · Group comparisons
 
-The layouts I build bar figures from. Each is a few calls, and each plate is drawn from invented
-numbers by `examples/__main__.py`, which is the specification.
+![](examples/out/03_violin_grid.png)
+
+<sub><b>1A</b> <code>group_violins</code> in a grid, each panel on its own scale: the body, every observation,
+the interquartile box, the mean line and the printed mean, with brackets only for the contrasts that clear.
+The value spine ends where the scale does, so the brackets sit in room that claims no value.</sub>
+
+<table>
+<tr>
+<td width="43%"><img src="examples/out/01_two_group_violin.png" width="100%"><br><sub><b>1B</b> the same panel for two groups, in one call</sub></td>
+<td width="57%"><img src="examples/out/05_split_violins.png" width="100%"><br><sub><b>1C</b> <code>split_violins</code>: two conditions back to back</sub></td>
+</tr>
+<tr>
+<td width="43%"><img src="examples/out/04_violin_grid_tall.png" width="100%"><br><sub><b>1D</b> a condition grid</sub></td>
+<td width="57%"><img src="examples/out/02_display_units.png" width="100%"><br><sub><b>1E</b> <code>display_scale</code>: stored in one unit, printed in another</sub></td>
+</tr>
+</table>
+
+### 2 · Bar templates
+
+The layouts I build bar figures from. Each is a few calls.
 
 ![](examples/out/19_bar_template.png)
 
-<sub><b>1A</b> <code>featured_grid</code> and <code>benchmark_panel</code>: two headline metrics over six more,
+<sub><b>2A</b> <code>featured_grid</code> and <code>benchmark_panel</code>: two headline metrics over six more,
 every method in every panel. A method keeps its hue; the leader, and any bar tied with it by the rule you pass,
 is full strength and outlined; the rest are the same hue faded. Groups sit on named bands, and an ensemble
 is striped in its two members' colours. Value labels print last, once the limits are final.</sub>
 
 ![](examples/out/20_condition_bars.png)
 
-<sub><b>1B</b> a 2×2 of bars over conditions: left-aligned titles that <code>fit_titles</code> sizes as a set,
+<sub><b>2B</b> a 2×2 of bars over conditions: left-aligned titles that <code>fit_titles</code> sizes as a set,
 ticks that stop where the data does (<code>ceiling_ticks</code>,
 <code>scale_ticks</code>), and brackets for the contrasts that clear. <code>assert_printed</code> checks that the numbers
 on the canvas are the ones formatted from your results table.</sub>
 
 ![](examples/out/09_metric_grid.png)
 
-<sub><b>1C</b> a metric grid: one panel per metric, the same systems in the same hue in each</sub>
+<sub><b>2C</b> a metric grid: one panel per metric, the same systems in the same hue in each</sub>
 
-### 2 · Violins
+### 3 · Relationships and change
+
+![](examples/out/12_coupling_panels.png)
+
+<sub><b>3A</b> <code>coupling_panels</code>: each pair of variables as a scatter with a trend per group and a pooled
+one, over the correlation and its interval. The lower half is <code>estimate_strip</code>, which works standalone.</sub>
 
 <table>
 <tr>
-<td width="43%"><img src="examples/out/01_two_group_violin.png" width="100%"><br><sub><b>2A</b> <code>group_violins</code></sub></td>
-<td width="57%"><img src="examples/out/03_violin_grid.png" width="100%"><br><sub><b>2B</b> four panels, each on its own scale</sub></td>
-</tr>
-<tr>
-<td width="48%" rowspan="2"><img src="examples/out/04_violin_grid_tall.png" width="100%"><br><sub><b>2C</b> a condition grid</sub></td>
-<td width="52%"><img src="examples/out/05_split_violins.png" width="100%"><br><sub><b>2D</b> <code>split_violins</code></sub></td>
-</tr>
-<tr>
-<td width="52%"><img src="examples/out/02_display_units.png" width="100%"><br><sub><b>2E</b> <code>display_scale</code></sub></td>
+<td width="54%"><img src="examples/out/11_effort_curves.png" width="100%"><br><sub><b>3B</b> <code>line_panel</code> with <code>label_line_ends</code>: each series named at its line, with no legend to look up</sub></td>
+<td width="46%"><img src="examples/out/15_slopegraph.png" width="100%"><br><sub><b>3C</b> <code>slopegraph</code></sub></td>
 </tr>
 </table>
 
-### 3 · Other bars
+### 4 · Matrices and tables
 
 <table>
 <tr>
-<td width="47%"><img src="examples/out/07_bars_with_reference.png" width="100%"><br><sub><b>3A</b> <code>bar_panel</code></sub></td>
-<td width="53%"><img src="examples/out/17_controlled_comparison.png" width="100%"><br><sub><b>3B</b> one bar that does not compare</sub></td>
-</tr>
-<tr>
-<td width="39%"><img src="examples/out/08_grouped_bars.png" width="100%"><br><sub><b>3C</b> two series, sign-aware labels</sub></td>
-<td width="61%"><img src="examples/out/10_horizontal.png" width="100%"><br><sub><b>3D</b> <code>orientation="horizontal"</code></sub></td>
+<td width="46%"><img src="examples/out/14_effect_heatmap.png" width="100%"><br><sub><b>4A</b> <code>effect_heatmap</code></sub></td>
+<td width="54%"><img src="examples/out/16_comparison_table.png" width="100%"><br><sub><b>4B</b> <code>table_panel</code></sub></td>
 </tr>
 </table>
 
-### 4 · Spectra
+### 5 · More bars
 
 <table>
 <tr>
-<td width="46%"><img src="examples/out/06_power_spectrum.png" width="100%"><br><sub><b>4A</b> a power spectrum</sub></td>
-<td width="54%"><img src="examples/out/18_stft_spectrogram.png" width="100%"><br><sub><b>4B</b> <code>spectrogram</code></sub></td>
+<td width="47%"><img src="examples/out/07_bars_with_reference.png" width="100%"><br><sub><b>5A</b> <code>bar_panel</code> with a reference level</sub></td>
+<td width="53%"><img src="examples/out/17_controlled_comparison.png" width="100%"><br><sub><b>5B</b> one bar that does not compare</sub></td>
+</tr>
+<tr>
+<td width="39%"><img src="examples/out/08_grouped_bars.png" width="100%"><br><sub><b>5C</b> two series, sign-aware labels, printed to the precision the intervals support</sub></td>
+<td width="61%"><img src="examples/out/10_horizontal.png" width="100%"><br><sub><b>5D</b> <code>orientation="horizontal"</code></sub></td>
 </tr>
 </table>
 
-### 5 · Curves, coupling and change
+### 6 · Spectra
 
 <table>
 <tr>
-<td width="55%"><img src="examples/out/11_effort_curves.png" width="100%"><br><sub><b>5A</b> <code>line_panel</code></sub></td>
-<td width="45%"><img src="examples/out/15_slopegraph.png" width="100%"><br><sub><b>5B</b> <code>slopegraph</code></sub></td>
-</tr>
-<tr>
-<td colspan="2"><img src="examples/out/12_coupling_panels.png" width="100%"><br><sub><b>5C</b> <code>coupling_panels</code>; its lower half is <code>estimate_strip</code>, which works standalone</sub></td>
-</tr>
-</table>
-
-### 6 · Matrices and tables
-
-<table>
-<tr>
-<td width="46%"><img src="examples/out/14_effect_heatmap.png" width="100%"><br><sub><b>6A</b> <code>effect_heatmap</code></sub></td>
-<td width="54%"><img src="examples/out/16_comparison_table.png" width="100%"><br><sub><b>6B</b> <code>table_panel</code></sub></td>
+<td width="46%"><img src="examples/out/06_power_spectrum.png" width="100%"><br><sub><b>6A</b> a power spectrum</sub></td>
+<td width="54%"><img src="examples/out/18_stft_spectrogram.png" width="100%"><br><sub><b>6B</b> <code>spectrogram</code></sub></td>
 </tr>
 </table>
 
@@ -341,6 +348,7 @@ ogviz
 │   └── unguard() -> None
 ├── layout
 │   ├── axis
+│   │   ├── bound_value_spines(fig: Figure) -> list[str]
 │   │   ├── drawn_value_extent(...) -> ...
 │   │   ├── marks_span_px(ax: Axes, *, along: int) -> tuple[float, float] | None
 │   │   ├── settle_axis_labels(fig: Figure, *, drift: float) -> list[str]
@@ -489,7 +497,8 @@ ogviz
 │   ├── bars
 │   │   ├── Series(...) -> ...
 │   │   ├── bar_panel(...) -> ...
-│   │   ├── default_value_format(values: NDArray[np.float64]) -> str
+│   │   ├── default_value_format(...) -> ...
+│   │   ├── interval_decimals(errors: Sequence[ArrayLike | None]) -> int | None
 │   │   ├── rounded_free_end(fraction: float, *, along: "Literal[x, y]")
 │   │   └── value_labels(...) -> ...
 │   ├── benchmark
@@ -524,6 +533,7 @@ ogviz
 │   ├── lines
 │   │   ├── Line(...) -> ...
 │   │   ├── broken_zero(ax: Axes, *, floor: float, zero_gap: float | None) -> None
+│   │   ├── label_line_ends(...) -> ...
 │   │   ├── line_panel(...) -> ...
 │   │   ├── money_ticks(ax: Axes, positions: Sequence[float], *, decimals: int) -> None
 │   │   ├── series_colors(count: int) -> tuple[str, ...]

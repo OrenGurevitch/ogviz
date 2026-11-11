@@ -8,6 +8,7 @@ Colours, statistics and units are always the caller's.
 from __future__ import annotations
 
 import contextlib
+import io
 import runpy
 import shutil
 import tempfile
@@ -75,7 +76,6 @@ from ogviz import (
     INK,
     LARGE_AXIS_TEXT,
     MUTED_INK,
-    PANEL_FILL,
     SERIES,
     SMALL_AXIS_TEXT,
     TEMPLATE_AXIS_TEXT,
@@ -106,6 +106,7 @@ from ogviz import (
     group_violins,
     hairline_grid,
     identity_colors,
+    label_line_ends,
     label_rows,
     legend_pill,
     line_panel,
@@ -381,7 +382,7 @@ def grouped_bars() -> None:
     ax.set_ylabel("Domain score (z)", fontsize=17, fontweight="bold")
     style_axis_text(ax, "Domain", text=LARGE_AXIS_TEXT)
     zero_baseline(ax)
-    legend_pill(ax, loc="upper left", ncol=2)
+    ax.legend(loc="upper left", ncol=2, frameon=False)
     header_bottom = titled(
         fig,
         "Grouped bars",
@@ -805,47 +806,49 @@ def coupling_triangle() -> None:
 
 
 def the_gate() -> None:
-    """The claim the README leads on, shown as the refusal it actually is.
+    """The claim the README leads on: a figure the gate refused, why, and the one it accepts.
 
-    A bar panel a project asked to save, and the error it got instead. Not a before/after: `repair`
-    is the smaller half of what this package does — it fixes what has one obvious answer and leaves
-    the rest — and a two-panel fix/unfixed pair sold that as the headline while making the repair
-    look like a lateral move, because lifting five value labels produces a detached staircase.
+    THREE PARTS. On the left, a bar panel as a project might draw it with plain matplotlib, with a
+    numbered pin on each defect. Below, one card per CHECK that complained, numbered to match. On
+    the right, the same numbers drawn through this package, which passes. It was a two-part plate:
+    the refused panel beside the raw error text. The text was complete and nobody could tell which
+    line was about which part of the picture, and nothing showed what a passing figure looks like.
 
-    EVERY WORD ON THE RIGHT COMES FROM `audit`. The complaint lines are the strings it returned and
-    the count in the subtitle is their length, so the figure cannot claim a defect the checks did
-    not find, and cannot go stale when a message is reworded.
+    EVERY CARD COMES FROM `complaints_by_check`. The name is the check's own, the sentence is the
+    first one it returned, and the count beside it is how many it returned. A check that goes quiet
+    loses its card and its pin, and a check that fires without a pin fails the build, so the plate
+    cannot claim a defect the gate did not find or hide one it did.
 
-    WHAT THE PANEL EXHIBITS, and each is there because nothing else on the card shows it: a
-    threshold drawn UNDER the bars it is read against; value labels standing on the marks; an axis
-    title centred on the box, which on a panel with headroom means it names room no bar can reach;
-    and a red/green pair named in a legend, which is the one defect an author cannot check by
-    looking. The last two were added after a reader found the axis title on a real figure.
+    WHAT THE LEFT PANEL EXHIBITS, one defect per kind of check: tick labels run together; an axis
+    title centred on the box, which on a panel with headroom names room no bar reaches; a red and
+    green pair in a legend, the one defect an author cannot see by looking; value labels standing
+    on the marks; a threshold drawn UNDER the bars it is read against; a count with no thousands
+    separator; and two different minus signs in one figure.
 
-    THE LEFT PANEL IS SUPPOSED TO FAIL, which is why this uses `fig.savefig` where every other
-    example uses `save` — `save` runs the gate and refuses, correctly, since it cannot know the
-    panel is an exhibit. `save` would also SETTLE the axis title, which is why the defect survives
-    here and nowhere else in the gallery. The bypass is asserted rather than trusted:
-    `_assert_shows_the_defect` rebuilds that panel alone and fails the build if it has stopped
-    being refused. It keeps the
-    GLYPH check, though, because that one costs nothing and a tofu box here would be embarrassing.
+    THE LEFT PANEL IS SUPPOSED TO FAIL, which is why this writes with `fig.savefig` where every
+    other example uses `save`. `save` would refuse, correctly, and would also settle the axis
+    title, which is why that defect survives here and nowhere else in the gallery. The bypass is
+    asserted from both sides: `_assert_shows_the_defect` rebuilds the left panel alone and fails
+    the build if it is no longer refused, and `_assert_passes` does the same for the right panel
+    and fails if it is. With the left panel hidden, the whole plate must pass the gate too, so the
+    pins, the cards and the header are held to the rules the plate is about.
     """
-    import textwrap
+    from matplotlib.patches import Patch
 
+    from ogviz import bound_value_spines, settle_axis_labels, wrap_to_width
     from ogviz.qc import audit
-    from ogviz.qc.report import group_by_subject
-    from ogviz.theme import glyphs_must_render
+    from ogviz.theme import BAD, REFERENCE, glyphs_must_render, page_color
 
     values = np.array([0.341, 0.478, 0.559, 0.612, 0.646])
     threshold = 0.52
+    names = [*ARM_LABELS, "variant D"]
+    kinds = ["no tuning", "retrained", "retrained", "distilled", "distilled"]
 
     # The textbook confusable pair, and the reason it is here rather than a nicer one: a reader
     # with deuteranomaly cannot tell these two apart, and the author cannot see that by looking.
     baseline_red, variant_green = "#D62728", "#2CA02C"
 
     def build(ax) -> None:
-        from matplotlib.patches import Patch
-
         ax.bar(
             range(len(values)),
             values,
@@ -855,7 +858,10 @@ def the_gate() -> None:
         )
         # THICK, so the breaks the bars cut in it are the thing a reader notices. At 2.4 pt the
         # defect was real and nearly invisible, which is the wrong way round for an exhibit.
-        ax.axhline(threshold, color=INK, lw=5.0, zorder=1)  # UNDER the bars, which is the defect
+        # UNDER the bars, which is the defect. Tagged as a reference, the one thing here that is
+        # not plain matplotlib: a bare `axhline` carries no meaning the gate could read, and an
+        # exhibit with a visible defect and no card for it would be claiming less than it shows.
+        mark(ax.axhline(threshold, color=INK, lw=5.0, zorder=1), "reference")
         for index, value in enumerate(values):
             ax.text(
                 index,
@@ -866,18 +872,23 @@ def the_gate() -> None:
                 f"{value:.3f} units",
                 ha="center",
                 va="bottom",
-                fontsize=14,
+                fontsize=13,
                 fontweight="bold",
                 color=INK,
                 zorder=4,
             )
         ax.set_xticks(range(len(values)))
-        ax.set_xticklabels([*ARM_LABELS, "variant D"], fontsize=12)
-        # HEADROOM THE DATA NEVER REACHES — the bars stop at 0.646 and the axis runs to 1.5, so
-        # better than half this panel is empty. That is what makes the axis title's placement
-        # visible: matplotlib centres it on the box, which lands it in the empty half.
+        # On one line each, so neighbours run into each other: the commonest defect there is.
+        ax.set_xticklabels(
+            [f"{name} ({kind})" for name, kind in zip(names, kinds, strict=True)], fontsize=12
+        )
+        # HEADROOM THE DATA NEVER REACHES: the bars stop at 0.646 and the axis runs to 1.5. That
+        # is what makes the axis title's placement visible, since matplotlib centres it on the box.
         ax.set_ylim(0.0, 1.5)
         ax.set_ylabel("cost per task (USD)", fontsize=13, fontweight="bold")
+        # A count as `str()` prints it, and a range typed with a hyphen beside a true minus sign.
+        for row, note in enumerate(["n = 12500 tasks", "change -0.04 to \u22120.11"]):
+            ax.text(0.94, 0.90 - 0.08 * row, note, transform=ax.transAxes, ha="right", fontsize=12)
         ax.legend(
             handles=[
                 Patch(color=baseline_red, label="baseline"),
@@ -891,122 +902,206 @@ def the_gate() -> None:
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
 
-    fig, (panel, report) = plt.subplots(1, 2, figsize=(14.0, 6.0), width_ratios=(1.0, 1.05))
-    build(panel)
-    fig.canvas.draw()
-    found = audit(fig)
-
-    report.set_axis_off()
-    report.add_patch(
-        plt.Rectangle(
-            (0.0, 0.0),
-            1.0,
-            1.0,
-            transform=report.transAxes,
-            facecolor=PANEL_FILL,
-            edgecolor=MUTED_INK,
-            lw=1.0,
-            zorder=0,
+    def build_fixed(ax) -> None:
+        """The same five numbers through the package: every pin on the left has an answer here."""
+        bar_panel(
+            ax,
+            [Series("cost", values, [REFERENCE, *[SERIES[0]] * (len(values) - 1)])],
+            [f"{name}\n{kind}" for name, kind in zip(names, kinds, strict=True)],
+            reference=(threshold, "target"),
         )
-    )
+        style_axis_text(ax, "Arm")
+        # Below the template size: five two-line names share half a plate. At the template size
+        # they cleared each other by 3 px under matplotlib 3.10, which lays text out a little
+        # wider than 3.11, and the plate's own check refused it there.
+        ax.tick_params(axis="x", labelsize=12.5)
+        ax.set_ylabel("Cost per task (USD)", fontsize=15, fontweight="bold")
+        ax.text(
+            0.02,
+            0.97,
+            typeset("n = 12,500 tasks\nchange -0.04 to -0.11"),
+            transform=ax.transAxes,
+            ha="left",
+            va="top",
+            fontsize=12,
+            color=MUTED_INK,
+            linespacing=1.3,
+            bbox={"facecolor": page_color(), "edgecolor": "none", "pad": 2.0},
+        )
 
-    # GROUPED, because that is what a reader of this tool actually sees — `python -m ogviz.qc`
-    # reports through the same function. Ungrouped, one mis-set label produces a line per check it
-    # trips, and the card fills with near-identical "sits on 1 mark(s)" rows that say one thing.
-    complaints = group_by_subject(found)
+    # Where each check's pin goes on the left panel: axes fractions, placed by hand because the
+    # exhibit is hand-built and each defect is where `build` put it.
+    pins = {
+        "text_overlaps": (0.275, -0.075),
+        "value_label_off_its_marks": (-0.095, 0.745),
+        "series_confusable_under_cvd": (0.27, 0.915),
+        "colliding_ink": (0.30, 0.255),
+        "text_over_data": (0.70, 0.345),
+        "buried_baselines": (0.975, 0.347),
+        "one_minus_sign": (0.975, 0.835),
+        "ungrouped_thousands": (0.975, 0.915),
+    }
 
-    def card(width: int) -> list[str]:
-        """The report at a given wrap width, continuation lines indented under their bullet."""
-        out = ['    save(fig, out_dir, "comparison")', "", "AssertionError: figure QC:"]
-        for complaint in complaints:
-            folded = textwrap.wrap(complaint, width=width) or [complaint]
-            out.append(f"  - {folded[0]}")
-            out.extend(f"    {piece}" for piece in folded[1:])
-        return [*out, "", "nothing was written."]
-
-    # MEASURED, not guessed. The first version truncated each complaint at 59 characters and the
-    # longest still ran past the card — a figure about a layout checker with text out of its own
-    # box. Narrow the wrap until every line fits the card it is drawn on, and refuse if none does.
-    #
-    # BOTH DIMENSIONS, because only the width was fitted and the height was assumed. The rows are
-    # spread over a fixed 0.88 of the card, so each new complaint tightens the spacing while the
-    # type stays 12 pt — and once two more subjects were added the lines overlapped each other, on
-    # a figure whose whole subject is text that overlaps. The size now comes from the room a row
-    # actually gets, which is the same measurement `save` would make of it.
-    drawn: list = []
-    for width in range(72, 28, -2):
-        for text in drawn:
-            text.remove()
-        lines = card(width)
-        step = 0.88 / max(len(lines), 1)
-        room = report.get_window_extent()
-        # 1.32 is the leading a monospace row needs before its descenders reach the next ascender.
-        size = min(12.0, to_points(room.height * step, fig=fig) / 1.32)
-        drawn = [
-            report.text(
-                0.035,
-                0.94 - index * step,
-                line,
-                family="monospace",
-                fontsize=size,
-                color="#B3402F" if line.lstrip().startswith(("AssertionError", "-")) else MUTED_INK,
-                fontweight="bold" if line.startswith("AssertionError") else "normal",
-                va="top",
-                transform=report.transAxes,
-            )
-            for index, line in enumerate(lines)
-        ]
-        fig.canvas.draw()
-        room = report.get_window_extent()
-        if not any(text.get_window_extent().x1 > room.x1 - 4.0 for text in drawn):
-            break
-    else:
-        message = "no wrap width fits the report card"
+    fig = plt.figure(figsize=(15.0, 12.2))
+    grid = fig.add_gridspec(2, 2, height_ratios=(1.0, 0.74), hspace=0.27, wspace=0.2)
+    panel, fixed = fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[0, 1])
+    report = fig.add_subplot(grid[1, :])
+    build(panel)
+    build_fixed(fixed)
+    fig.canvas.draw()
+    probe = _assert_shows_the_defect(build)
+    found = {name: lines for name, lines in probe.items() if name in pins}
+    unpinned = sorted(set(probe) - set(pins))
+    if unpinned:
+        message = f"the refused panel trips {unpinned}, which the plate has no pin for"
         raise AssertionError(message)
+    _assert_passes(build_fixed)
 
-    panel.set_title("the figure a project asked to save", fontsize=15, fontweight="bold", pad=10)
-    report.set_title("what it got instead", fontsize=15, fontweight="bold", pad=10)
+    def badge(ax, x: float, y: float, number: int) -> None:
+        ax.text(
+            x,
+            y,
+            str(number),
+            transform=ax.transAxes,
+            ha="center",
+            va="center",
+            fontsize=11,
+            fontweight="bold",
+            color="white",
+            zorder=20,
+            clip_on=False,
+            bbox={"boxstyle": "circle,pad=0.28", "facecolor": BAD, "edgecolor": "white", "lw": 1.4},
+        )
+
+    panel.set_title("Refused: drawn by hand", fontsize=16, fontweight="bold", pad=12, loc="left")
+    fixed.set_title(
+        "Accepted: the same numbers", fontsize=16, fontweight="bold", pad=12, loc="left"
+    )
     header_bottom = titled(
         fig,
-        "It refuses to write, and says why",
-        # THE NUMBER A READER CAN COUNT, and only that. Two earlier wordings named `len(found)` —
-        # the raw complaint count — beside a card showing `len(complaints)` grouped lines, so the
-        # subtitle asserted a total nothing on the page adds up to. "8 complaints on 7 subjects"
-        # explained the gap with this package's own jargon; "the 15 complaints it raised" simply
-        # dropped it. The card has one line per thing named, so that is what gets counted.
-        subtitle=f"{len(complaints)} things wrong with it, in the words it refused them in",
+        "It refuses to save a bad figure, and says why",
+        subtitle=(
+            f"{len(found)} checks failed on the left; each card below is what one of them said"
+        ),
     )
     fit_under_header(fig, header_bottom, bottom=0.0)
-    _assert_shows_the_defect(build)
+    # What `save` would do for the accepted panel, done by hand because this plate cannot go
+    # through `save`. The refused panel's axis title is put back where matplotlib left it: its
+    # placement is one of the defects on show.
+    as_drawn = panel.yaxis.label.get_position()
+    settle_axis_labels(fig)
+    bound_value_spines(fig)
+    panel.yaxis.label.set_position(as_drawn)
+
+    # The cards, on the layout as it finally is: their wrap width is measured from the report
+    # axes, which the header fit has just moved.
+    report.set_axis_off()
+    fig.canvas.draw()
+    columns = 2
+    rows = -(-len(found) // columns)
+    column_width = to_points(report.get_window_extent().width, fig=fig) / columns
+    name_size, line_size = 12.5, 12.0
+    for index, (name, lines) in enumerate(found.items()):
+        column, row = divmod(index, rows)
+        x = column / columns
+        y = 1.0 - (row + 0.12) / rows
+        badge(report, x + 0.012, y, index + 1)
+        report.text(
+            x + 0.034,
+            y,
+            name + (f"  \u00d7{len(lines)}" if len(lines) > 1 else ""),
+            transform=report.transAxes,
+            family="monospace",
+            fontsize=name_size,
+            fontweight="bold",
+            color=INK,
+            va="center",
+        )
+        wrapped = wrap_to_width(lines[0], column_width * 0.90, line_size)
+        if len(wrapped) > 2:
+            wrapped = [wrapped[0], wrapped[1].rstrip(" ,;:(") + " ..."]
+        report.text(
+            x + 0.034,
+            y - 0.21 / rows,
+            "\n".join(wrapped),
+            transform=report.transAxes,
+            fontsize=line_size,
+            color=MUTED_INK,
+            va="top",
+            linespacing=1.25,
+        )
+
+    for number, name in enumerate(found, start=1):
+        badge(panel, *pins[name], number)
+
     # Bypassing `save` also bypassed what it does around the write: the directory it creates,
-    # and the tight crop every other gallery image gets. Both restored here, so this image is
-    # cropped like its seventeen neighbours and the function can run first.
-    OUT.mkdir(parents=True, exist_ok=True)
+    # and the tight crop every other gallery image gets. Both restored here. Rendered into memory
+    # first, as `save` does, so the check below can still refuse before a file lands.
+    rendered: list[tuple[Path, bytes]] = []
     with glyphs_must_render():
         for suffix, kwargs in ((".png", {"dpi": 200}), (".svg", {})):
             path = OUT / f"13_the_gate{suffix}"
-            fig.savefig(path, metadata=reproducible_metadata(path), bbox_inches="tight", **kwargs)
+            buffer = io.BytesIO()
+            fig.savefig(
+                buffer,
+                format=suffix[1:],
+                metadata=reproducible_metadata(path),
+                bbox_inches="tight",
+                **kwargs,
+            )
+            rendered.append((path, buffer.getvalue()))
+
+    # Held to its own rules: with the refused panel out of the picture, what is left has to pass.
+    # REMOVED rather than hidden, because several checks walk the text of an invisible axes, and
+    # done after rendering because a removed axes cannot be put back. The two typography checks
+    # are waived by name: a card that quotes "prints 12500 without a separator" contains 12500,
+    # and that is the card doing its job.
+    panel.remove()
+    stray = audit(fig, skip=["ungrouped_thousands", "one_minus_sign"])
     plt.close(fig)
+    if stray:
+        message = "the gate plate fails the gate outside its refused panel:\n  - " + "\n  - ".join(
+            stray
+        )
+        raise AssertionError(message)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for path, content in rendered:
+        path.write_bytes(content)
 
 
-def _assert_shows_the_defect(build) -> None:
-    """The premise: a panel built by `build` really is refused on its own.
+def _assert_passes(build) -> None:
+    """The other premise: the "accepted" panel really is accepted when it stands alone."""
+    from ogviz.layout.write import settle
+    from ogviz.qc import assert_clean
 
-    Without this the figure would keep rendering after a change that made the "before" panel clean —
-    two identical panels, a subtitle counting zero, and nothing to see. The house style is autouse
-    in the tests and moves layout, so a figure written to be broken is exactly the thing that
-    quietly stops being broken.
+    probe, ax = plt.subplots(figsize=(6.6, 5.4))
+    build(ax)
+    probe.tight_layout()
+    settle(probe)
+    assert_clean(probe)
+    plt.close(probe)
+
+
+def _assert_shows_the_defect(build) -> dict[str, list[str]]:
+    """The premise: a panel built by `build` really is refused on its own. Returns what refused it.
+
+    Without this the figure would keep rendering after a change that made the refused panel clean:
+    a plate with no pins and no cards, and nothing to see. The house style is autouse in the tests
+    and moves layout, so a figure written to be broken is exactly the thing that quietly stops
+    being broken. The complaints come from this standalone build, so a card never quotes a
+    sentence that depends on the plate's other panels.
     """
-    from ogviz.qc import audit
+    from ogviz.qc import complaints_by_check
 
     probe, ax = plt.subplots(figsize=(6.6, 5.4))
     build(ax)
     probe.canvas.draw()
-    complaints = audit(probe)
+    complaints = complaints_by_check(probe)
     plt.close(probe)
     if not complaints:
-        message = "the 'as drawn' panel no longer fails the gate — the figure shows nothing"
+        message = "the refused panel no longer fails the gate: the figure shows nothing"
         raise AssertionError(message)
+    return complaints
 
 
 def effect_matrix() -> None:
@@ -1034,7 +1129,7 @@ def effect_matrix() -> None:
         "Who wins on what",
         subtitle="invented effects; the dash is an act that criterion never judged",
     )
-    fig.tight_layout(rect=(0.0, 0.0, 1.0, header_bottom))
+    fit_under_header(fig, header_bottom)
     render(fig, "14_effect_heatmap")
 
 
@@ -1092,7 +1187,7 @@ def rounds_slopegraph() -> None:
         subtitle="invented scores; the band is the spread across judges",
     )
     # The end labels live outside the panel, so the panel has to stop before the page does.
-    fig.tight_layout(rect=(0.0, 0.0, 0.86, header_bottom))
+    fit_under_header(fig, header_bottom)
     render(fig, "15_slopegraph")
 
 
@@ -1260,11 +1355,14 @@ def effort_curves() -> None:
         lines,
         x_ticks=[0.2, 0.3, 0.5, 0.7, 1.0, 1.5, 2.0, 3.0],
         money=True,
-        legend_below=True,
+        legend=False,
     )
     ax.set_ylabel("Pass rate (%)", fontsize=16, fontweight="bold")
     ax.set_xlabel("Cost per task (USD, log scale)", fontsize=16, fontweight="bold")
     broken_zero(ax, floor=value_floor(lines))
+    # Named at the line, in the line's colour, once the limits are final: no key to carry a
+    # colour back from.
+    label_line_ends(ax, lines, fontsize=16)
     header_bottom = titled(
         fig,
         "Score by effort level",
