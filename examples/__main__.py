@@ -199,9 +199,9 @@ def _significant(tests, seat) -> list[tuple[float, float, float]]:
     return [(seat[a], seat[b], p) for a, b, p in tests if p < ALPHA]
 
 
-def _ticks(ax, data: dict[str, np.ndarray], count: int = 2) -> None:
+def _ticks(ax, data: dict[str, np.ndarray]) -> None:
     """The group names, large and bold, and the title that says what they are groups of."""
-    ax.set_xticks(range(count))
+    ax.set_xticks([0, 1])
     ax.set_xticklabels(
         [f"Control\nn={len(data['control'])}", f"Treated\nn={len(data['treated'])}"],
         fontsize=LARGE_AXIS_TEXT.category_tick,
@@ -209,7 +209,6 @@ def _ticks(ax, data: dict[str, np.ndarray], count: int = 2) -> None:
     )
     ax.tick_params(axis="x", length=0)
     style_axis_text(ax, "Group", text=LARGE_AXIS_TEXT, ticks=False)
-    baseline(ax)
 
 
 def two_group_violin() -> None:
@@ -222,7 +221,7 @@ def two_group_violin() -> None:
     header_bottom = titled(
         fig,
         "Two groups",
-        subtitle="one call: marks, limits, printed means, bracket",
+        subtitle="invented sample; marks, limits, means, bracket",
     )
     fit_under_header(fig, header_bottom, bottom=0.0)
     render(fig, "01_two_group_violin")
@@ -247,7 +246,7 @@ def display_units() -> None:
             thousands_separator=thousands,
             mean_decimals=decimals,
         )
-        value_ticks(ax, count=4, scale=scale, thousands_separator=thousands)
+        value_ticks(ax, count=5, scale=scale, thousands_separator=thousands)
         # Re-applied after choosing ticks: `value_ticks` places them across the whole axis, and the
         # top of this one is room held open for the bracket, not values anything can take. No
         # argument — it measures what was drawn, which is not the same as the largest observation.
@@ -257,7 +256,7 @@ def display_units() -> None:
     header_bottom = titled(
         fig,
         "Stored units are not printed units",
-        subtitle="left: values held in ppm, drawn in ppb — the axis and the means agree",
+        subtitle="invented samples; stored in ppm, drawn in ppb — axis and means agree",
     )
     fit_under_header(fig, header_bottom, bottom=0.0)
     render(fig, "02_display_units")
@@ -386,7 +385,7 @@ def grouped_bars() -> None:
     header_bottom = titled(
         fig,
         "Grouped bars",
-        subtitle="value labels clear the whisker cap, on the correct side",
+        subtitle="invented scores; value labels clear the whisker cap on the signed side",
     )
     fit_under_header(fig, header_bottom, bottom=0.0)
     render(fig, "08_grouped_bars")
@@ -449,7 +448,11 @@ def horizontal() -> None:
     style_axis_text(right, "Domain")
     right.axvline(0.0, color=INK, lw=2.0, zorder=4)  # the same value, said by name
     right.legend(loc="lower right", frameon=False, bbox_to_anchor=(1.0, -0.26), ncol=2)
-    titled(fig, "Laid on their side", subtitle="orientation='horizontal' on any mark or panel")
+    titled(
+        fig,
+        "Laid on their side",
+        subtitle="invented scores; orientation='horizontal' on any mark or panel",
+    )
     fig.subplots_adjust(top=0.82, bottom=0.17, left=0.09, right=0.985, wspace=0.72)
     render(fig, "10_horizontal")
 
@@ -476,7 +479,7 @@ def split_violin_pair() -> None:
     header_bottom = titled(
         fig,
         "The same quantity, measured two ways",
-        subtitle="a shared spine, so a pair that agrees looks like it agrees",
+        subtitle="invented pairs on a shared spine, so agreement looks like agreement",
     )
     fit_under_header(fig, header_bottom, bottom=0.0)
     render(fig, "05_split_violins")
@@ -655,7 +658,12 @@ def bar_template() -> None:
             )
         )
         top = float((values + spread).max())
-        ax.set_ylim(0.0, 1.0 if not lower else top * 1.18)
+        if lower:
+            ticks = ceiling_ticks(top)
+            ax.set_yticks(ticks, [format_value(t) for t in ticks])
+            ax.set_ylim(0.0, max(ticks[-1], top * 1.18))
+        else:
+            ax.set_ylim(0.0, 1.0)
         ax.set_title(name, fontsize=20 if big else 13, fontweight="bold", pad=8)
         ax.tick_params(axis="x", length=0)
         titled_here = big or ax in small[3:]
@@ -730,7 +738,7 @@ def condition_bars() -> None:
         ax.set_ylim(-0.04 * top, max(star_top + 0.04 * top, top * 1.25))
         ax.set_yticks(ticks, [format_value(t) for t in ticks])
         ax.spines["bottom"].set_position(("data", 0))
-        ax.spines["left"].set_bounds(0, ax.get_ylim()[1])
+        ax.spines["left"].set_bounds(0, top)
         ax.set_ylabel(ylabel, fontsize=16, fontweight="bold")
         ax.set_title(f"{letter}   {title}", loc="left", fontsize=19, fontweight="bold", pad=12)
         ax.tick_params(axis="x", length=0)
@@ -837,7 +845,7 @@ def the_gate() -> None:
 
     from ogviz import bound_value_spines, settle_axis_labels, wrap_to_width
     from ogviz.qc import audit
-    from ogviz.theme import BAD, REFERENCE, glyphs_must_render, page_color
+    from ogviz.theme import BAD, GRID, REFERENCE, glyphs_must_render, page_color
 
     values = np.array([0.341, 0.478, 0.559, 0.612, 0.646])
     threshold = 0.52
@@ -899,6 +907,7 @@ def the_gate() -> None:
             frameon=False,
         )
         hairline_grid(ax, axis="y")
+        ax.spines["bottom"].set_zorder(4)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
 
@@ -937,13 +946,13 @@ def the_gate() -> None:
         "series_confusable_under_cvd": (0.27, 0.915),
         "colliding_ink": (0.30, 0.255),
         "text_over_data": (0.70, 0.345),
-        "buried_baselines": (0.975, 0.347),
-        "one_minus_sign": (0.975, 0.835),
-        "ungrouped_thousands": (0.975, 0.915),
+        "buried_baselines": (1.0, 0.347),
+        "one_minus_sign": (0.985, 0.835),
+        "ungrouped_thousands": (0.985, 0.915),
     }
 
-    fig = plt.figure(figsize=(15.0, 12.2))
-    grid = fig.add_gridspec(2, 2, height_ratios=(1.0, 0.74), hspace=0.27, wspace=0.2)
+    fig = plt.figure(figsize=(15.0, 12.6))
+    grid = fig.add_gridspec(2, 2, height_ratios=(1.0, 0.80), hspace=0.28, wspace=0.2)
     panel, fixed = fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[0, 1])
     report = fig.add_subplot(grid[1, :])
     build(panel)
@@ -996,15 +1005,35 @@ def the_gate() -> None:
     # The cards, on the layout as it finally is: their wrap width is measured from the report
     # axes, which the header fit has just moved.
     report.set_axis_off()
+    divider = report.plot(
+        [0.0, 1.0],
+        [1.045, 1.045],
+        transform=report.transAxes,
+        color=GRID,
+        lw=1.2,
+        clip_on=False,
+    )[0]
+    mark(divider, "backdrop")
     fig.canvas.draw()
     columns = 2
     rows = -(-len(found) // columns)
     column_width = to_points(report.get_window_extent().width, fig=fig) / columns
-    name_size, line_size = 12.5, 12.0
+    name_size = 12.5
+    line_size = next(
+        (
+            size
+            for size in (11.2, 10.8, 10.4, 10.0)
+            if all(
+                len(wrap_to_width(lines[0], column_width * 0.93, size)) <= 3
+                for lines in found.values()
+            )
+        ),
+        10.0,
+    )
     for index, (name, lines) in enumerate(found.items()):
         column, row = divmod(index, rows)
         x = column / columns
-        y = 1.0 - (row + 0.12) / rows
+        y = 1.0 - (row + 0.14) / rows
         badge(report, x + 0.012, y, index + 1)
         report.text(
             x + 0.034,
@@ -1017,18 +1046,19 @@ def the_gate() -> None:
             color=INK,
             va="center",
         )
-        wrapped = wrap_to_width(lines[0], column_width * 0.90, line_size)
-        if len(wrapped) > 2:
-            wrapped = [wrapped[0], wrapped[1].rstrip(" ,;:(") + " ..."]
+        wrapped = wrap_to_width(lines[0], column_width * 0.93, line_size)
+        if len(wrapped) > 3:
+            message = f"gate card for {name} wraps onto {len(wrapped)} lines and would crowd"
+            raise AssertionError(message)
         report.text(
             x + 0.034,
-            y - 0.21 / rows,
+            y - 0.19 / rows,
             "\n".join(wrapped),
             transform=report.transAxes,
             fontsize=line_size,
             color=MUTED_INK,
             va="top",
-            linespacing=1.25,
+            linespacing=1.24,
         )
 
     for number, name in enumerate(found, start=1):
@@ -1180,6 +1210,7 @@ def rounds_slopegraph() -> None:
     # Named at their ends rather than in a legend: a legend costs the reader a lookup per line, and
     # the labels are placed by solving all three together, so converging series do not pile up.
     slopegraph(ax, strands, ROUNDS, end_labels=True)
+    style_axis_text(ax, "Round", ticks=False)
     ax.set_ylabel("Judge score, centred", fontsize=15, fontweight="bold", labelpad=8)
     header_bottom = titled(
         fig,
@@ -1329,10 +1360,7 @@ def violin_grid() -> None:
     header_bottom = titled(
         fig,
         "Three levels of training, four nations",
-        subtitle=(
-            "each panel on its own scale \u2014 the panels do not compare; "
-            "brackets only where p < 0.05"
-        ),
+        subtitle="invented cohort, own scale per panel \u2014 brackets where p < 0.05",
     )
     fit_under_header(fig, header_bottom, bottom=0.0)
     render(fig, "03_violin_grid")

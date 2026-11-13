@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from ogviz.layout import drawn_value_extent
+from ogviz.layout.render import render_now
 from ogviz.orientation import is_vertical, value_limits
 from ogviz.require import require
 from ogviz.tags import mark, marked
@@ -101,7 +102,7 @@ def _room_below_the_marks(panels: list[Axes], orientation: Orientation) -> float
         return None
     figure = panels[0].get_figure(root=True)
     if figure is not None:
-        figure.canvas.draw()
+        render_now(figure)
     rooms = []
     for ax in panels:
         extent = drawn_value_extent(ax, orientation=orientation)
@@ -323,9 +324,13 @@ def align_ticks(axes: Iterable[Axes], *, orientation: Orientation = "vertical") 
         return []
 
     reference = panels[0]
+    figure = reference.get_figure(root=True)
+    if figure is not None:
+        render_now(figure)
     axis = reference.yaxis if upright else reference.xaxis
     axis.set_major_locator(AutoLocator())
-    reference.figure.canvas.draw()
+    if figure is not None:
+        render_now(figure)
     ticks_over_data(reference, max(reaches), orientation=orientation)
     picked = reference.get_yticks() if upright else reference.get_xticks()
     chosen = [float(tick) for tick in picked]
@@ -456,9 +461,9 @@ def align_mean_rows(
         return None
     lowest = min(measured)
     reference = panels[0]
-    figure = reference.get_figure()
+    figure = reference.get_figure(root=True)
     if figure is not None:
-        figure.canvas.draw()
+        render_now(figure)
     line = midpoint(reference, floor, lowest, orientation=orientation)
     # THE SIZE IS RECONCILED HERE TOO, to the smallest any panel settled at. `printed_means`
     # shrinks a row that would collide with itself, which is per-panel by construction — so a grid

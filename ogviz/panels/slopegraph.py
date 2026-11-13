@@ -31,7 +31,7 @@ from ogviz.layout.stacking import place_end_labels
 from ogviz.layout.ticks import groups_its_ticks
 from ogviz.orientation import stamp_orientation
 from ogviz.require import require
-from ogviz.theme import INK, MUTED_INK
+from ogviz.theme import INK
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -197,9 +197,12 @@ def slopegraph(
     ax.set_xticklabels(list(stages), fontsize=label_size)
     # Evenly spaced and a margin at each end, so the first and last markers are not on the frame.
     ax.set_xlim(-0.35, len(stages) - 0.65)
-    ax.tick_params(axis="y", colors=MUTED_INK)
 
-    ax.figure.canvas.draw()  # the crowding question is asked in pixels
+    from ogviz.layout.render import render_now
+
+    figure = ax.get_figure(root=True)
+    assert figure is not None, "the axes must belong to a figure"
+    render_now(figure)  # the crowding question is asked in pixels
     crowding = crowded_ends(strands, ax)
     if end_labels:
         # Solved together, not one at a time: the labels compete for one column, and placing them

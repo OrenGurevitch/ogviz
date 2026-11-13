@@ -222,8 +222,11 @@ def slide_label_clear(ax: Axes, label: Text) -> None:
     coordinate with a fraction: measured, a label for a line at x = 2.5 ended at (0.012, 0.012),
     well off its line. `bar_panel` calls this for both orientations.
     """
-    fig = ax.figure
-    fig.canvas.draw()
+    from ogviz.layout.render import render_now
+
+    fig = ax.get_figure(root=True)
+    assert fig is not None, "the axes must belong to a figure"
+    render_now(fig)
     orientation = read_orientation(ax) or "vertical"
     upright = is_vertical(orientation)
     anchor = value_of(label, "anchor", None)

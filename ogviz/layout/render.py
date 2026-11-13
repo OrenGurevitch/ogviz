@@ -42,6 +42,29 @@ if TYPE_CHECKING:
 _SWEEPING: ContextVar[int | None] = ContextVar("qc_sweeping_figure", default=None)
 
 
+def attach_canvas(fig: Figure) -> None:
+    """Attach `FigureCanvasAgg` when `fig` was built without pyplot (`Figure()`).
+
+    A bare `matplotlib.figure.Figure()` carries `FigureCanvasBase`, whose `draw()` is a no-op and
+    which has no `get_renderer`. Attaching Agg lets measurement, layout and `save` treat bare
+    figures identically to `plt.subplots()` figures.
+    """
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    if not hasattr(fig.canvas, "get_renderer"):
+        FigureCanvasAgg(fig)
+
+
+def render_now(fig: Figure) -> None:
+    """Attach a raster canvas if needed and draw `fig` unconditionally.
+
+    For helpers that mutate `fig` (settling headers, captions, labels, or sliding annotations) and
+    therefore need fresh geometry even if called inside `one_render`.
+    """
+    attach_canvas(fig)
+    fig.canvas.draw()
+
+
 def ensure_rendered(fig: Figure) -> None:
     """Give the figure a canvas that can measure, and current geometry to measure on it.
 
@@ -54,10 +77,7 @@ def ensure_rendered(fig: Figure) -> None:
 
     The draw is skipped inside `one_render` and nowhere else.
     """
-    from matplotlib.backends.backend_agg import FigureCanvasAgg
-
-    if not hasattr(fig.canvas, "get_renderer"):
-        FigureCanvasAgg(fig)
+    attach_canvas(fig)
     if _SWEEPING.get() == id(fig):
         return
     fig.canvas.draw()

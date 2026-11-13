@@ -766,3 +766,111 @@ def test_a_halo_in_the_figures_own_page_colour_is_recognised() -> None:
 
     assert labelled("#FF0000"), "premise: a halo that is not the page is not a knockout"
     assert not labelled("white")
+
+
+def test_zero_grounded_bars_with_zero_cropped_off_the_value_axis_are_refused() -> None:
+    """Cropping `ylim` to `(80, 95)` over bars standing on `0` exaggerates a 5% gap into 3x."""
+    from ogviz.qc.marks import truncated_bar_baseline
+
+    fig, (up, side, floating) = plt.subplots(1, 3, figsize=(12.0, 4.0))
+    up.bar([0, 1], [82.0, 88.0])
+    up.set_ylim(0.0, 95.0)
+    side.barh([0, 1], [82.0, 88.0])
+    side.set_xlim(0.0, 95.0)
+    floating.bar([0, 1], [6.0, 8.0], bottom=[82.0, 84.0])
+    floating.set_ylim(80.0, 95.0)
+    fig.canvas.draw()
+    assert truncated_bar_baseline(fig) == [], "premise: zero-included and floating intervals pass"
+
+    up.set_ylim(80.0, 95.0)
+    side.set_xlim(80.0, 95.0)
+    fig.canvas.draw()
+    found = truncated_bar_baseline(fig)
+    assert len(found) == 2
+    assert all("stand on zero" in item and "include 0" in item for item in found), found
+    plt.close(fig)
+
+
+def test_ambiguous_legend_catches_duplicate_labels_and_identical_handles() -> None:
+    """`indistinguishable_series` skips pairs ALREADY identical to normal vision."""
+    from ogviz.qc.color import ambiguous_legend
+
+    fig, (dup, twin, styled) = plt.subplots(1, 3, figsize=(12.0, 4.0))
+    dup.plot([0, 1], [0, 1], color="#2E7CE0", label="Control")
+    dup.plot([0, 1], [1, 0], color="#EFA607", label="Control")
+    dup.legend()
+
+    twin.plot([0, 1], [0, 1], color="#2E7CE0", label="Series A")
+    twin.plot([0, 1], [1, 0], color="#2E7CE0", label="Series B")
+    twin.legend()
+
+    styled.plot([0, 1], [0, 1], color="#2E7CE0", linestyle="-", label="Solid")
+    styled.plot([0, 1], [1, 0], color="#2E7CE0", linestyle="--", label="Dashed")
+    styled.legend()
+
+    fig.canvas.draw()
+    found = ambiguous_legend(fig)
+    assert len(found) == 2, found
+    assert any("repeats 'Control'" in item for item in found), found
+    assert any("'Series A' and 'Series B'" in item for item in found), found
+    plt.close(fig)
+
+
+def test_extra_checks_run_inside_the_gate_and_can_be_waived_by_name(tmp_path) -> None:
+    """Project-specific rules ride on `audit`, `assert_clean`, `save`, and `guard`."""
+    import pytest
+
+    from ogviz import save
+    from ogviz.guard import guarded
+    from ogviz.qc import audit, complaints_by_check
+
+    def project_rule(fig) -> list[str]:
+        return ["missing watermark"] if not fig.texts else []
+
+    fig, ax = plt.subplots(figsize=(6.0, 5.0))
+    ax.plot([0.0, 1.0], [0.0, 1.0])
+    ax.set_xlabel("Time (s)")
+    ax.set_ylabel("Signal (V)")
+    fig.tight_layout()
+    fig.canvas.draw()
+    assert audit(fig) == [], "premise: built-in checks accept the figure"
+
+    assert complaints_by_check(fig, extra_checks=[project_rule]) == {
+        "project_rule": ["missing watermark"]
+    }
+    with pytest.raises(AssertionError, match="missing watermark"):
+        save(fig, tmp_path, "checked", formats=("png",), extra_checks=[project_rule])
+    assert audit(fig, skip=["project_rule"], extra_checks=[project_rule]) == []
+
+    # And through `guarded()` wrapping `fig.savefig`:
+    with (
+        pytest.raises(AssertionError, match="missing watermark"),
+        guarded(extra_checks=[project_rule]),
+    ):
+        probe, pax = plt.subplots(figsize=(6.0, 5.0))
+        pax.plot([0.0, 1.0], [0.0, 1.0])
+        pax.set_xlabel("Time (s)")
+        pax.set_ylabel("Signal (V)")
+        probe.tight_layout()
+        probe.savefig(tmp_path / "guarded.png")
+    plt.close("all")
+
+
+def test_a_bare_matplotlib_figure_without_pyplot_flows_through_layout_and_save(tmp_path) -> None:
+    """Library callers building `matplotlib.figure.Figure()` without `pyplot` have `canvas=None`."""
+    from matplotlib.figure import Figure
+
+    from ogviz import Series, bar_panel, fit_under_header, save, style_axis_text, titled
+
+    fig = Figure(figsize=(7.0, 5.0))
+    assert fig.canvas is None or type(fig.canvas).__name__ == "FigureCanvasBase", (
+        "premise: bare Figure starts with no Agg renderer"
+    )
+    ax = fig.add_subplot(1, 1, 1)
+    bar_panel(ax, [Series("Score", [0.4, 0.7], "#2E7CE0")], ["Arm A", "Arm B"])
+    style_axis_text(ax, "Arm")
+    ax.set_ylabel("Score")
+    top = titled(fig, "Thread-safe figure", subtitle="built without pyplot")
+    fit_under_header(fig, top)
+    written = save(fig, tmp_path, "bare_figure", formats=("png",))
+    assert written[0].exists()

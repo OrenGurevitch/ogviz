@@ -61,7 +61,9 @@ def test_every_tag_in_the_vocabulary_is_actually_used() -> None:
     sources = "\n".join(
         path.read_text()
         for path in PACKAGE.rglob("*.py")
-        if path.name not in ("tags.py", "test_tags.py")
+        if path.name != "tags.py"
+        and not path.name.startswith("test_")
+        and not path.name.endswith("_test.py")
     )
     unused = [tag for tag in get_args(Tag) if f'"{tag}"' not in sources]
     assert not unused, f"declared and never used: {unused}"

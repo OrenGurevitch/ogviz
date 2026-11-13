@@ -12,6 +12,7 @@ import warnings
 from typing import TYPE_CHECKING, Literal
 
 from ogviz import units
+from ogviz.layout.render import attach_canvas, render_now
 from ogviz.layout.titles import axes_titles
 from ogviz.require import require
 from ogviz.tags import mark, marked
@@ -155,6 +156,7 @@ def fit_under_header(
     # BOTH `panel_row` (which pins left/right/top/bottom) and `panel_grid` (which sets hspace and
     # wspace) do exactly that. So on an ogviz-built figure the call moved nothing, warned about it
     # in words this function did not recognise, and returned True.
+    attach_canvas(fig)
     pinned = _pinned_axes(fig)
     if pinned and len(pinned) == len(fig.axes):
         # Not calling it at all. It is a no-op here by construction, and the only thing it produced
@@ -232,7 +234,7 @@ def _pinned_axes(fig: Figure) -> list[Axes]:
 
 def _pin_top(fig: Figure, header_bottom: float, gap: float) -> None:
     """Put the panels' top just under the header, reserving for any axes titles above them."""
-    fig.canvas.draw()
+    render_now(fig)
     figure_px = fig.get_figheight() * fig.dpi
     titles_px = max(
         (float(text.get_window_extent().height) for ax in fig.axes for text in axes_titles(ax)),

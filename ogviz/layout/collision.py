@@ -194,7 +194,7 @@ def _marked(line: Line2D) -> bool:
 
 
 def _px_per_point(artist: Artist) -> float:
-    figure = artist.get_figure()
+    figure = artist.get_figure(root=True)
     return units.px_per_point(figure) if figure is not None else 1.0
 
 
@@ -316,6 +316,66 @@ def _marks_in(cloud: MarkCloud, box: Bbox) -> int:
         & (cloud.positions[:, 1] <= box.y1 + half_high)
     )
     return int(np.count_nonzero(inside))
+
+
+def artist_reaches_box(artist: Artist, box: Bbox, *, pad_px: float = 2.0) -> bool:
+    """Conservative test of whether `artist` can put any ink inside `box`.
+
+    A multi-mark artist's `get_window_extent()` is the union box of all its marks: an `errorbar`'s
+    whisker `LineCollection` and cap `Line2D` each span the whole panel width and overlap every
+    value label above shorter bars, and a `scatter` or `fill_between` spans corners it never enters.
+    Testing individual marker footprints and transformed sub-paths (padded by stroke half-width plus
+    `pad_px` of antialiasing slack) rules out pairs that cannot share a pixel before
+    `exact_overlaps` pays a full-canvas render for them. Anything carrying custom `path_effects`
+    keeps the bbox test.
+    """
+    from matplotlib.collections import LineCollection
+
+    if artist.get_path_effects():
+        return True
+    padded = Bbox.from_extents(box.x0 - pad_px, box.y0 - pad_px, box.x1 + pad_px, box.y1 + pad_px)
+    if isinstance(artist, Line2D):
+        reaches = False
+        if _stroked(artist):
+            half = _stroke_px(artist, float(artist.get_linewidth())) / 2.0
+            stroke_box = Bbox.from_extents(
+                padded.x0 - half, padded.y0 - half, padded.x1 + half, padded.y1 + half
+            )
+            reaches = (
+                artist.get_path()
+                .transformed(artist.get_transform())
+                .intersects_bbox(stroke_box, filled=False)
+            )
+        if not reaches and _marked(artist):
+            points = line_points(artist)
+            if len(points):
+                width, height = _marker_footprint_px(artist)
+                cloud = MarkCloud(artist.get_transform().transform(points), width, height)
+                reaches = _marks_in(cloud, padded) > 0
+        return reaches
+    if isinstance(artist, Collection):
+        offsets = point_offsets(artist)
+        if offsets is not None:
+            if not len(offsets):
+                return False
+            width, height = _cloud_footprint_px(artist)
+            cloud = MarkCloud(artist.get_offset_transform().transform(offsets), width, height)
+            return _marks_in(cloud, padded) > 0
+        raw = np.asarray(artist.get_offsets(), dtype=float)
+        if raw.size == 0 or (raw.shape == (1, 2) and not np.any(raw)):
+            widths = getattr(artist, "get_linewidths", lambda: ())()
+            lw = max((float(w) for w in widths), default=1.0)
+            half = _stroke_px(artist, lw) / 2.0
+            stroke_box = Bbox.from_extents(
+                padded.x0 - half, padded.y0 - half, padded.x1 + half, padded.y1 + half
+            )
+            filled = not isinstance(artist, LineCollection)
+            transform = artist.get_transform()
+            return any(
+                path.transformed(transform).intersects_bbox(stroke_box, filled=filled)
+                for path in artist.get_paths()
+            )
+    return True
 
 
 def _line_paths(line: Line2D) -> Iterator[tuple[Path, bool]]:

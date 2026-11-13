@@ -8,18 +8,21 @@ prints, so what these catch is the numbers a CALLER formatted itself.
 from __future__ import annotations
 
 import re
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from matplotlib.text import Text
 from matplotlib.ticker import ScalarFormatter
 
-from ogviz.layout.bounds import figure_text
+from ogviz.layout.bounds import figure_text, panel_prefix
 from ogviz.layout.collision import quoted
 from ogviz.layout.render import ensure_rendered
 
 # Defined beside the formatter that obeys them, so the rule and the fix read one set of patterns.
 from ogviz.layout.ticks import IDENTIFIER_TAIL, UNGROUPED, YEARS
+from ogviz.orientation import is_vertical, read_orientation
 from ogviz.require import require
+from ogviz.tags import marked
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure
@@ -60,11 +63,22 @@ def one_minus_sign(fig: Figure) -> list[str]:
         # subject: the whole complaint was filed under a VALUE, and folded together with any other
         # complaint about a label that happened to read the same. Nothing quoted, nothing to
         # mis-group, and it reads better.
-        return [
-            "two different minus signs in one figure: "
-            f"{', '.join(sorted(hyphen)[:3])} use a hyphen, "
-            f"{', '.join(sorted(minus)[:3])} use \u2212"
-        ]
+        mixed = hyphen & minus
+        only_hyphen = hyphen - mixed
+        only_minus = minus - mixed
+        parts: list[str] = []
+        if only_hyphen:
+            shown = sorted(only_hyphen)[:3]
+            parts.append(f"{', '.join(shown)} {'uses' if len(shown) == 1 else 'use'} a hyphen")
+        if only_minus:
+            shown = sorted(only_minus)[:3]
+            parts.append(f"{', '.join(shown)} {'uses' if len(shown) == 1 else 'use'} \u2212")
+        if mixed:
+            shown = sorted(mixed)[:3]
+            parts.append(
+                f"{', '.join(shown)} {'mixes' if len(shown) == 1 else 'mix'} a hyphen and \u2212"
+            )
+        return [f"two different minus signs in one figure: {', '.join(parts)}"]
     return []
 
 
@@ -247,3 +261,52 @@ def _default_tick_labels(fig: Figure) -> dict[int, str]:
             if type(axis.get_major_formatter()) is ScalarFormatter:
                 found.update((id(label), name) for label in axis.get_ticklabels())
     return found
+
+
+_NUMERIC_TICK = re.compile(
+    r"^[+\-\u2212]?[$]?\d[\d,.]*(?:[eE][+\-\u2212]?\d+)?(?:\s*(?:%|dB|ms|s|Hz|kHz|x|\u00d7))?$"
+)
+
+
+def duplicate_tick_labels(fig: Figure) -> list[str]:
+    """Two adjacent in-view ticks on a numeric scale printing the exact same number.
+
+    Happens whenever a formatter's precision is coarser than the tick step — `"%.0f"` on an axis
+    running 0 to 1.5 with four ticks prints `"0", "0", "1", "2"`, and `"%.1f"` across 0.00 to 0.12
+    prints `"0.0", "0.0", "0.1", "0.1"`. Two marks on a ruler claiming different positions and the
+    same value cannot both be right.
+
+    Checked on adjacent sorted ticks rather than across the whole axis, and only on numeric labels
+    off a category axis, so neither a diverging mirrored scale (`"20", "10", "0", "10", "20"`) nor
+    a repeated category word triggers a complaint.
+    """
+    ensure_rendered(fig)
+    complaints: list[str] = []
+    for ax in fig.axes:
+        if not ax.axison or not ax.get_visible():
+            continue
+        upright = is_vertical(read_orientation(ax) or "vertical")
+        category_axis = (ax.xaxis if upright else ax.yaxis) if marked(ax, "category_axis") else None
+        for name, axis in (("x", ax.xaxis), ("y", ax.yaxis)):
+            if axis is category_axis:
+                continue
+            low, high = sorted(float(edge) for edge in axis.get_view_interval())
+            seen_locs: dict[float, tuple[float, str]] = {}
+            for loc, label in zip(axis.get_majorticklocs(), axis.get_ticklabels(), strict=False):
+                pos = float(loc)
+                if not (low - 1e-9 <= pos <= high + 1e-9) or not label.get_visible():
+                    continue
+                rendered = label.get_text().strip()
+                if not rendered or not _NUMERIC_TICK.match(rendered):
+                    continue
+                seen_locs[round(pos, 9)] = (pos, rendered)
+            ordered = [seen_locs[key] for key in sorted(seen_locs)]
+            for (first_pos, first_text), (second_pos, second_text) in pairwise(ordered):
+                if first_text == second_text:
+                    complaints.append(
+                        f"{panel_prefix(fig, ax)}the {name} axis prints {quoted(first_text)!r} at "
+                        f"two distinct ticks ({first_pos:g} and {second_pos:g}) — give the tick "
+                        "formatter another decimal place, or use fewer ticks"
+                    )
+                    break
+    return complaints

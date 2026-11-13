@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from ogviz.layout import hairline_grid
+from ogviz.layout import hairline_grid, ticks_over_data
 from ogviz.layout.ticks import groups_its_ticks
 from ogviz.marks import (
     BOX_COLOR,
@@ -31,7 +31,7 @@ from ogviz.marks import (
     Z_MEDIAN_DOT,
     Z_VIOLIN,
 )
-from ogviz.orientation import violin_orientation_kwarg
+from ogviz.orientation import stamp_orientation, violin_orientation_kwarg
 from ogviz.panels.grid import align_mean_rows
 from ogviz.panels.violins import MEAN_ROW_FLOOR_PT, _shrink_until_clear, constant_span
 from ogviz.require import require
@@ -198,6 +198,7 @@ def split_violins(
                 "or impute them in the project, where the choice is visible.",
             )
 
+    stamp_orientation(ax, "vertical")
     if grid:
         hairline_grid(ax, axis="y")
     positions = np.arange(len(categories), dtype=float)
@@ -236,6 +237,7 @@ def split_violins(
         # fraction chosen here would be a third answer to one question.
         align_mean_rows([ax], floor=ax.get_ylim()[0])
     if labels is not None:
+        ticks_over_data(ax)
         _name_the_halves(ax, labels, (left_color, right_color))
 
 

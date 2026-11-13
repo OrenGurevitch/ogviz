@@ -172,9 +172,11 @@ def bracket_stack(
     # nothing else that reveals which way it runs, and a bracket is the artist QC most needs to
     # measure along the right axis.
     stamp_orientation(ax, orientation)
-    figure = ax.figure
+    figure = ax.get_figure(root=True)
     assert figure is not None, "the axes must belong to a figure"
-    figure.canvas.draw()  # realise a renderer so transforms are meaningful
+    from ogviz.layout.render import render_now
+
+    render_now(figure)  # realise a renderer so transforms are meaningful
     px_per_pt = units.px_per_point(figure)
     tick = span * TICK_FRACTION
     upright = is_vertical(orientation)
@@ -283,9 +285,10 @@ def settle_bracket_labels(fig: Figure) -> list[str]:
     """
     import numpy as np
 
+    from ogviz.layout.render import render_now
     from ogviz.orientation import read_orientation
 
-    fig.canvas.draw()
+    render_now(fig)
     px_per_pt = units.px_per_point(fig)
     moved: list[str] = []
     for ax in fig.axes:

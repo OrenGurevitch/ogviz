@@ -84,6 +84,11 @@ def _checks_table() -> str:
     return "\n".join(rows)
 
 
+def _stem_of(line: str) -> str:
+    match = re.match(r"^([\s│├└─]*)", line)
+    return match.group(1) if match else ""
+
+
 def _collapse(raw: str) -> str:
     """Join pypatree's wrapped signatures and shorten the long ones to `name(...)`.
 
@@ -93,7 +98,7 @@ def _collapse(raw: str) -> str:
     """
     lines: list[str] = []
     for line in raw.splitlines():
-        stem = re.match(r"^([\s│├└─]*)", line).group(1)  # type: ignore[union-attr]
+        stem = _stem_of(line)
         body = line[len(stem) :]
         if lines and not body.strip():
             continue
@@ -111,7 +116,7 @@ def _collapse(raw: str) -> str:
     for line in lines:
         # Only the SIGNATURE is normalised, never the stem: the stem's runs of spaces ARE the tree
         # indentation, and squeezing them turns "│   ├──" into "│ ├──" and flattens the whole shape.
-        stem = re.match(r"^([\s│├└─]*)", line).group(1)  # type: ignore[union-attr]
+        stem = _stem_of(line)
         body = line[len(stem) :]
         # pypatree wraps at its own width, so joining leaves "( a, b, )" spacing behind
         body = re.sub(r"\(\s+", "(", re.sub(r"\s+\)", ")", re.sub(r",\s*\)", ")", body)))

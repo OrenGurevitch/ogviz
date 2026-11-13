@@ -89,9 +89,13 @@ def test_the_means_can_be_turned_off() -> None:
 def test_the_two_sides_may_differ_in_length() -> None:
     """A paired measurement can drop samples on one side, which the docstring promises."""
     rng = np.random.default_rng(2)
+    left_vals, right_vals = rng.normal(0, 1, 12), rng.normal(3, 1, 40)
     fig, ax = plt.subplots(figsize=(7.0, 6.0))
-    split_violins(ax, ["only"], [rng.normal(0, 1, 12)], [rng.normal(1, 1, 40)], **COLORS)
+    split_violins(ax, ["only"], [left_vals], [right_vals], **COLORS)
     fig.canvas.draw()
+    printed = [text.get_text() for text in ax.texts if marked(text, "mean_row")]
+    assert len(printed) == 2 and printed[0] != printed[1]
+    assert len(ax.collections) == 2
     plt.close(fig)
 
 
@@ -137,6 +141,8 @@ def test_a_single_observation_still_draws() -> None:
     fig, ax = plt.subplots(figsize=(7.0, 6.0))
     split_violins(ax, ["only"], [np.array([2.0])], [rng.normal(0, 1, 20)], **COLORS)
     fig.canvas.draw()
+    printed = [text.get_text() for text in ax.texts if marked(text, "mean_row")]
+    assert len(printed) == 2 and printed[0].startswith("2.")
     plt.close(fig)
 
 

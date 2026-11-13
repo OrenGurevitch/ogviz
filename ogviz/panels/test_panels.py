@@ -397,3 +397,37 @@ def test_the_estimate_column_can_print_the_value_and_not_only_its_stars() -> Non
         "q=0.012 *",
         "q=0.083 n.s.",
     ]
+    plt.close("all")
+
+
+def test_drawn_value_extent_excludes_backdrop_collections_unless_asked() -> None:
+    """Lines and patches checked `_is_furniture`, while `ax.collections` skipped the check."""
+    from ogviz.layout.axis import drawn_value_extent
+    from ogviz.tags import mark
+
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    ax.plot([0.0, 1.0], [2.0, 4.0])
+    band = ax.fill_between([0.0, 1.0], [0.0, 0.0], [10.0, 10.0], alpha=0.1)
+    assert drawn_value_extent(ax) == pytest.approx((0.0, 10.0)), "premise: untagged band counts"
+    mark(band, "backdrop")
+    assert drawn_value_extent(ax) == pytest.approx((2.0, 4.0))
+    assert drawn_value_extent(ax, include_furniture=True) == pytest.approx((0.0, 10.0))
+    plt.close(fig)
+
+
+def test_bars_validate_halo_emphasis_bool_and_duplicate_positions() -> None:
+    """Invalid arguments should fail by name instead of slipping through or matching `int`."""
+    from ogviz.panels.bars import Series, bar_panel, value_labels
+
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    with pytest.raises(AssertionError, match="unknown knockout"):
+        value_labels(ax, [], [], halo="glow")  # type: ignore[arg-type]
+    with pytest.raises(AssertionError, match="emphasis selects label indices"):
+        value_labels(ax, [0.0, 1.0], [1.0, 2.0], emphasis=True)  # type: ignore[arg-type]
+    with pytest.raises(AssertionError, match="distinct"):
+        bar_panel(ax, [Series("s", [1.0, 2.0], "#2E7CE0")], ["A", "B"], positions=[0.0, 0.0])
+    with pytest.raises(AssertionError, match="finite"):
+        bar_panel(
+            ax, [Series("s", [1.0, 2.0], "#2E7CE0")], ["A", "B"], positions=[0.0, float("nan")]
+        )
+    plt.close(fig)

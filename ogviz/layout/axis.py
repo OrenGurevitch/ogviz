@@ -189,6 +189,8 @@ def drawn_value_extent(
         return bool(artist.get_transform().contains_branch_seperately(ax.transData)[axis])
 
     for collection in ax.collections:
+        if _is_furniture(collection) and not include_furniture:
+            continue
         offsets = point_offsets(collection)
         if offsets is not None:
             reach(offsets[:, axis])

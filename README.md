@@ -6,24 +6,28 @@
 ![matplotlib ≥ 3.10](https://img.shields.io/badge/matplotlib-%E2%89%A5%203.10-blue)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-My favourite way to draw a figure, packaged so I stop rebuilding it: one house style, violins,
-significance brackets, bar panels, spectrograms, and the small tricks that keep them working when
-the data changes shape.
+Deterministic `matplotlib` figure primitives and an automated pixel-and-geometry build gate for
+projects that generate scientific figures at scale.
 
-The part I rely on most is that it refuses to save a bad figure. Labels sitting on each other, an
-axis buried behind the bars, a star closer to one bracket than the next, two series that are the
-same colour to a reader with colour-vision deficiency: it checks the rendered pixels and raises
-instead of writing. Colours, p-values and units stay yours.
+When a script draws two figures, you inspect them by eye. When a codebase regenerates dozens on
+every run, data drift breaks one silently: tick labels collide, a threshold disappears behind bars,
+a significance star lands closer to a neighbour's bracket than its own, a cropped bar axis distorts
+length ratios, or two series collapse into one colour under colour-vision deficiency. `ogviz`
+renders every figure into memory, measures the actual pixels and artist geometry against
+27 structural checks, and raises instead of writing a defective file. Statistics,
+group colours, and units stay yours; typography, layout geometry, and quality enforcement belong to
+the build.
 
 ![A bar chart the gate refused with each defect numbered, the same numbers drawn so they pass, and one card per check that complained](examples/out/13_the_gate.png)
 
-<sub><b>0</b> a figure it refused, the same numbers drawn so that it passes, and what each check said.
-The cards are generated: every name and sentence comes from <code>complaints_by_check</code>.</sub>
+<sub><b>0</b> Refused vs. accepted on the same five numbers, with every card below generated live from
+<code>complaints_by_check</code>.</sub>
 
-**On this page:** [Install](#install) · [Quickstart](#quickstart) ·
-[Check figures you already have](#check-figures-you-already-have) ·
-[When the gate refuses](#when-the-gate-refuses) · [Find the helper](#find-the-helper) ·
-[Figures](#figures) · [Every check](#every-check) · [Testing](#testing)
+**Contents:** [Install](#install) · [Quickstart](#quickstart) ·
+[Audit existing figures](#audit-existing-figures) ·
+[Waiving and extending checks](#waiving-and-extending-checks) ·
+[Find the helper](#find-the-helper) · [Gallery](#gallery) ·
+[Every check](#every-check) · [Development](#development)
 
 ## Install
 
@@ -35,105 +39,96 @@ uv add "ogviz @ git+https://github.com/OrenGurevitch/ogviz"
 pip install "ogviz @ git+https://github.com/OrenGurevitch/ogviz"
 ```
 
-Requires Python ≥ 3.12 and matplotlib ≥ 3.10. The package is installed from git and has no tagged
-releases yet, so pin a commit (`...ogviz@<commit>`) in a project whose figures must not move.
+Requires Python ≥ 3.12 and matplotlib ≥ 3.10. Pin a commit (`...ogviz@<commit>`) when figure output
+must stay byte-reproducible across builds.
 
 ## Quickstart
 
-This is `examples/quickstart.py`, pasted here by the README generator and run on every build as
-gallery plate 00. Copy it into a file and run it.
+`examples/quickstart.py` is pasted here by `generate_readme.py` and executed on every build as
+plate **0A**:
 
 ```python
 import matplotlib.pyplot as plt
 import numpy as np
 
 from ogviz import (
-    fit_under_header,
+    finish,
     group_violins,
     save,
     style_axis_text,
-    titled,
     use_house_style,
-    value_ticks,
 )
 
 rng = np.random.default_rng(0)
 control = rng.normal(10.0, 2.0, 40)  # your data: one array per group
-treated = rng.normal(12.0, 2.0, 40)
+treated = rng.normal(12.0, 1.8, 40)
 
 use_house_style()
 fig, ax = plt.subplots(figsize=(7, 8))
 group_violins(
     ax,
     [  # where on the axis, the values, fill colour, edge colour
-        (0.0, control, "#E8A838", "#B97C10"),
-        (1.0, treated, "#7C9A6E", "#4A6136"),
+        (0.0, control, "#EFA607", "#AC7805"),
+        (1.0, treated, "#14A97C", "#0E7A59"),
     ],
     comparisons=[(0.0, 1.0, 0.003)],  # the two positions, and YOUR p-value
 )
 ax.set_xticks([0, 1], ["Control", "Treated"])
 style_axis_text(ax, "Group")  # the gate refuses group names with no axis title
 ax.set_ylabel("Measurement (units)")
-value_ticks(ax, count=4)
-fit_under_header(fig, titled(fig, "Two groups"))  # titled returns where the header ends
+finish(fig, "Two groups", subtitle="invented sample, n = 40 per group")
 save(fig, "figures", "two_groups")  # runs the gate, then writes figures/two_groups.png and .svg
 ```
 
 <img src="examples/out/00_quickstart.png" width="420" alt="Two violins with a significance bracket, the output of the quickstart">
 
-<sub><b>0A</b> what the quickstart writes</sub>
+<sub><b>0A</b> Output of <code>examples/quickstart.py</code></sub>
 
-Four things the names do not give away:
+Four rules that govern how the pieces fit together:
 
-- **`save` runs the gate and raises instead of writing.** It also closes the figure. A name may
-  carry a subfolder (`"panels/a"`), `by_format=True` writes `out/png/` beside `out/svg/`,
-  `crop=False` keeps the canvas exactly as declared, and `metadata=` is merged over the defaults
-  that keep the files diffable.
-- **`titled` returns a float**: where the header ends. `fit_under_header` needs it, or the panels
-  grow into the title. `finish(fig, title, subtitle=..., note=...)` runs the title, the layout and
-  a source note in the one order that works.
-- **`use_house_style()` once per process.** A second call resets the font family, so a project
-  that pins its own font after the first call loses the pin. A project that pins a font takes
-  `use_house_ink()` alone, which is everything but the type. Pass `PAPER_WHITE` for a manuscript;
-  the default page is a warm off-white that composites as a grey rectangle on a journal's white.
-- **A bar or violin panel needs a title on the axis its names sit on.** `style_axis_text(ax,
-  "Group")` sets it, and the gate refuses the panel without one.
+- **`save` settles layout, runs the gate, writes atomically, and closes the figure.** A name may
+  include a subfolder (`"panels/a"`), `by_format=True` separates `png/` and `svg/`, `crop=False`
+  preserves exact canvas dimensions, and `reproducible_metadata` strips timestamps so unchanged
+  figures produce zero git diff.
+- **`finish` runs the header, panel layout, and source note in the one order that works.** Under the
+  hood, `titled` returns the bottom of the header in figure coordinates, `fit_under_header` fits the
+  axes beneath it, and `caption` reserves a footer row below them.
+- **`use_house_style()` runs once per process.** To keep your own font stack and adopt only the
+  palette, line weights, and grid rules, call `use_house_ink()`. Pass `page=PAPER_WHITE` when
+  compositing onto a pure-white manuscript page instead of the default warm off-white.
+- **Category axes must state what their categories are.** `style_axis_text(ax, "Group")` sets the
+  title; the gate refuses unlabelled category names.
 
-Each function's docstring carries the reasoning and the measurement behind it.
+## Audit existing figures
 
-## Check figures you already have
+Because the gate inspects rendered artists and pixel rasters, it works on **any** `matplotlib`
+figure — whether `ogviz` drew it or not:
 
-The gate reads the RENDERED figure, so it works on any matplotlib figure and needs none of the
-drawing code above. Three ways in, from least to most change:
-
-| You have | Do this | What happens |
+| Workflow | Command or call | Effect |
 |---|---|---|
-| A script that draws figures | `python -m ogviz.qc scripts/make_figures.py` | Runs the script, lists every complaint per figure, exits 1 if there are any |
-| A build you cannot edit | `OGVIZ_GUARD=1 python make_figures.py` | Every `fig.savefig` is checked; a failing figure raises and is not written |
-| Your own code | `import ogviz; ogviz.guard()` | The same, switched on from Python. `guard(mode="warn")` writes and warns |
+| Standalone figure script | `python -m ogviz.qc scripts/make_figures.py` | Runs under Agg, audits every open figure, prints complaints, exits `1` on failure |
+| Zero-edit CI / build | `OGVIZ_GUARD=1 python make_figures.py` | Intercepts every `fig.savefig`; refuses to write a failing figure |
+| Python test or script | `import ogviz; ogviz.guard()` | Enables the same `savefig` gate from Python (`mode="warn"` logs without raising) |
 
 ```bash
-uv run python -m ogviz.qc mypackage.figures:build_panel   # a callable returning a figure
-uv run python -m ogviz.qc scripts/make_figures.py         # a script; every figure it leaves open
+uv run python -m ogviz.qc mypackage.figures:build_panel   # callable returning Figure(s)
+uv run python -m ogviz.qc scripts/make_figures.py         # script leaving figures open
 uv run python -m ogviz.qc scripts/make_figures.py --fix out/
 uv run python -m ogviz.qc --list-checks
 ```
 
-A script runs as `python script.py` would (as `__main__`, from its own folder, with only its own
-name in `sys.argv`), except under Agg with `plt.show()` a no-op, so its figures stay open to be read.
+`--fix` (`ogviz.qc.repair`) applies deterministic, presentation-only repairs — sliding a label off a
+line, adding a page-colour knockout over a gridline, raising a buried spine or threshold, grouping
+thousands on default ticks — and exits non-zero if any structural defect remains. `save` and
+`guard()` also reject missing glyphs (tofu boxes) in the resolved font.
 
-Exit 0 when clean, 1 otherwise. `--fix` changes presentation only (a label moved, a knockout added,
-a buried line raised, default tick labels given a thousands separator) and leaves what it cannot
-decide. `save` and `guard()` also refuse a tofu box: text with no glyph in the resolved font.
+Programmatic entry points: `audit(fig)` returns a list of complaint strings, `assert_clean(fig)`
+raises on any, and `complaints_by_check(fig)` maps each check name to its findings.
 
-From Python: `audit(fig)` returns the complaints, `assert_clean(fig)` raises on any, and
-`complaints_by_check(fig)` keys them by the check that raised them. Those three are at the top
-level. `repair(fig)` and `type_too_small(fig, column_width=...)` (does the smallest type still clear
-5 pt at the printed width) are in `ogviz.qc`.
+## Waiving and extending checks
 
-## When the gate refuses
-
-The error lists every complaint, then names the checks that raised them:
+When a check fails, the exception states the exact defect, names the check that caught it, and shows
+how to waive that single rule when an exception is deliberate:
 
 ```text
 AssertionError: figure QC:
@@ -142,109 +137,97 @@ AssertionError: figure QC:
   fix the figure, or waive a check for it by name: skip='category_axis_untitled'
 ```
 
-Most complaints name their own fix. When a figure breaks a rule on purpose (a rendered table whose
-text abuts, an axis pinned to an instrument's range), waive that one check and keep the rest:
+Waivers are scoped by check name, and unknown check names raise immediately so stale waivers never
+hide behind a rename:
 
 ```python
-save(fig, out_dir, "table", skip="text_overlaps")            # one figure
-audit(fig, skip=["text_overlaps", "unused_value_headroom"])  # several checks
-ogviz.guard(skip="ungrouped_thousands")                      # every figure in the process
+save(fig, out_dir, "table", skip="text_overlaps")            # waive on one figure
+audit(fig, skip=["text_overlaps", "unused_value_headroom"])  # waive several
+save(fig, out_dir, "custom", extra_checks=[my_domain_rule])  # plug project checks into the gate
+ogviz.guard(skip="ungrouped_thousands", extra_checks=[...])  # process-wide
 ```
-
-```bash
-uv run python -m ogviz.qc scripts/make_figures.py --skip ungrouped_thousands
-```
-
-A name that is no check is refused, so a waiver cannot outlive a renamed check unnoticed.
-`save(check_overlap=False)` still switches the whole gate off; `skip=` is the narrower tool.
 
 ## Find the helper
 
-Most of what a figure script needs already has a name here. The ones that are easy to miss:
-
-| I want to | Call |
+| Goal | Call |
 |---|---|
-| Title, lay out and caption a figure in one step | `finish(fig, title, subtitle=..., note=...)` |
-| Write `png/` and `svg/` into sibling folders | `save(..., by_format=True)` |
-| Keep every figure on the same canvas size | `save(..., crop=False)`, with `required_margins` to choose the margins |
-| Write with my own `savefig` and keep the layout passes | `settle(fig)`, then `assert_clean(fig)` |
-| See what `save` adjusted | `save(..., settled=print)` |
-| Format a number as the figure prints it (grouped, true minus sign) | `format_value(x, signed=True)`, `typeset(text)` |
-| Pick the decimals a row of numbers needs | `row_decimals(values)` |
-| Group the thousands on matplotlib's default ticks | `grouped_ticks(ax, "y")`, or `value_ticks(ax)` for round ticks too |
-| End a bounded scale's ticks at its ceiling | `scale_ticks(9)`, `ceiling_ticks(high)` |
-| Name each line at its end, with no legend | `label_line_ends(ax, lines)` after `line_panel(..., legend=False)` |
-| End the value spine where the scale ends | `save` does it; `bound_value_spines(fig)` for your own `savefig` |
-| Letter the panels A, B, C (or a, b, c) | `panel_letters(axes, letters="abc...")` |
-| Shrink panel titles as a set until they fit | `fit_titles(fig, axes)` |
-| Draw a dashed reference level, labelled or not | `reference_line(ax, value, "label")`, `reference_line(ax, value)` |
-| Shade a reference range behind the marks | `reference_band(ax, low, high, "label")` |
-| Tell the gate a line or span of mine is a reference or a backdrop | `mark(artist, "reference")`, `mark(artist, "backdrop")` |
-| Check the numbers on the canvas are the ones in my table | `assert_printed(fig, expected_strings)` |
-| Keep my own fonts and take only the colours and rules | `use_house_ink()` |
-| Give SVG ids a per-project salt | `use_house_style(svg_salt="my-project")` |
-| Find a colour that stays distinct under colour-vision deficiency | `separated_from(taken_colours)` |
-| Scatter with a fitted trend and its interval | `scatter_panel(ax, Leg(...))` |
-| A forest-style strip of estimates with intervals | `estimate_strip(ax, [Estimate(...)], limits=...)` |
+| Title, lay out, and caption a figure in one step | `finish(fig, title, subtitle=..., note=...)` |
+| Separate `png/` and `svg/` into sibling directories | `save(..., by_format=True)` |
+| Lock exact canvas size across a figure set | `save(..., crop=False)` with `required_margins(fig)` |
+| Run layout settle passes before a custom `savefig` | `settle(fig)`, then `assert_clean(fig)` |
+| Inspect every layout adjustment `save` made | `save(..., settled=print)` |
+| Format numbers with grouped thousands and true minus (`−`) | `format_value(x, signed=True)`, `typeset(text)` |
+| Choose consistent decimal places across a row of means | `row_decimals(values)` |
+| Group thousands on default ticks or pick round ticks | `grouped_ticks(ax, "y")`, `value_ticks(ax)` |
+| Stop ticks cleanly at a bounded scale or data ceiling | `scale_ticks(100)`, `ceiling_ticks(high)` |
+| Trim the value spine where the scale ends (range frame) | `bound_value_spines(fig)` (automatic in `save`) |
+| Label lines directly at their right-hand ends | `label_line_ends(ax, lines)` |
+| Letter multi-panel figures (`A, B, C` or `a, b, c`) | `panel_letters(axes, letters="abc...")` |
+| Size panel titles together so the longest one fits | `fit_titles(fig, axes)` |
+| Add a threshold line or shaded reference band | `reference_line(ax, value, "target")`, `reference_band(ax, low, high)` |
+| Tag custom artists as reference lines or backdrops | `mark(artist, "reference")`, `mark(artist, "backdrop")` |
+| Verify printed canvas numbers match a results table | `assert_printed(fig, expected_strings)` |
+| Adopt house ink and rules while keeping custom fonts | `use_house_ink()` |
+| Salt deterministic SVG element IDs per project | `use_house_style(svg_salt="my-project")` |
+| Pick a next colour safe under colour-vision deficiency | `separated_from(taken_colours)` |
+| Draw paired scatters over a shared forest-plot strip | `scatter_panel(ax, Leg(...))`, `estimate_strip(ax, [...], limits=...)` |
 
-## Figures
+## Gallery
 
-`uv run just figures` renders these from invented data with fixed seeds. The source,
-`examples/__main__.py`, is the specification: each plate is the shortest call that produces it.
-Each panel is labelled, so one can be asked for by name (1A, 3B).
+`uv run just figures` renders every plate below from synthetic, fixed-seed generators in
+`examples/data.py`. Each function in `examples/__main__.py` is written as a minimal, copyable
+specification, and every plate is indexed (`1A`–`6B`) for reference.
 
 ### 1 · Group comparisons
 
 ![](examples/out/03_violin_grid.png)
 
-<sub><b>1A</b> <code>group_violins</code> in a grid, each panel on its own scale: the body, every observation,
-the interquartile box, the mean line and the printed mean, with brackets only for the contrasts that clear.
-The value spine ends where the scale does, so the brackets sit in room that claims no value.</sub>
+<sub><b>1A</b> <code>group_violins</code> in a 2×2 repeated-measures grid: kernel body, cohort-coloured
+observations, interquartile bar, mean tick, median dot, printed means, and significance brackets
+where <i>p</i> &lt; 0.05. Each value spine ends at the top of its scale so brackets sit in unscaled
+headroom.</sub>
 
 <table>
 <tr>
-<td width="43%"><img src="examples/out/01_two_group_violin.png" width="100%"><br><sub><b>1B</b> the same panel for two groups, in one call</sub></td>
-<td width="57%"><img src="examples/out/05_split_violins.png" width="100%"><br><sub><b>1C</b> <code>split_violins</code>: two conditions back to back</sub></td>
+<td width="43%"><img src="examples/out/01_two_group_violin.png" width="100%"><br><sub><b>1B</b> Two groups in a single call</sub></td>
+<td width="57%"><img src="examples/out/05_split_violins.png" width="100%"><br><sub><b>1C</b> <code>split_violins</code>: paired measurements sharing a central spine</sub></td>
 </tr>
 <tr>
-<td width="43%"><img src="examples/out/04_violin_grid_tall.png" width="100%"><br><sub><b>1D</b> a condition grid</sub></td>
-<td width="57%"><img src="examples/out/02_display_units.png" width="100%"><br><sub><b>1E</b> <code>display_scale</code>: stored in one unit, printed in another</sub></td>
+<td width="43%"><img src="examples/out/04_violin_grid_tall.png" width="100%"><br><sub><b>1D</b> Six heterogeneous metrics across three repeated stages</sub></td>
+<td width="57%"><img src="examples/out/02_display_units.png" width="100%"><br><sub><b>1E</b> <code>display_scale</code>: stored in ppm, printed in ppb with matching means</sub></td>
 </tr>
 </table>
 
 ### 2 · Bar templates
 
-The layouts I build bar figures from. Each is a few calls.
-
 ![](examples/out/19_bar_template.png)
 
-<sub><b>2A</b> <code>featured_grid</code> and <code>benchmark_panel</code>: two headline metrics over six more,
-every method in every panel. A method keeps its hue; the leader, and any bar tied with it by the rule you pass,
-is full strength and outlined; the rest are the same hue faded. Groups sit on named bands, and an ensemble
-is striped in its two members' colours. Value labels print last, once the limits are final.</sub>
+<sub><b>2A</b> <code>featured_grid</code> + <code>benchmark_panel</code>: two headline panels over six supporting
+metrics. Each method keeps its hue; leaders (and statistical ties under your rule) render at full
+saturation with a dark outline while non-leaders fade toward the page.</sub>
 
 ![](examples/out/20_condition_bars.png)
 
-<sub><b>2B</b> a 2×2 of bars over conditions: left-aligned titles that <code>fit_titles</code> sizes as a set,
-ticks that stop where the data does (<code>ceiling_ticks</code>,
-<code>scale_ticks</code>), and brackets for the contrasts that clear. <code>assert_printed</code> checks that the numbers
-on the canvas are the ones formatted from your results table.</sub>
+<sub><b>2B</b> Four measures across three conditions: synchronized panel titles via <code>fit_titles</code>,
+data-bounded ticks (<code>ceiling_ticks</code>, <code>scale_ticks</code>), and contrast brackets above an unscaled
+headroom gap.</sub>
 
 ![](examples/out/09_metric_grid.png)
 
-<sub><b>2C</b> a metric grid: one panel per metric, the same systems in the same hue in each</sub>
+<sub><b>2C</b> Eight-panel benchmark grid with direction-aware leader emphasis (higher-is-better scores
+beside lower-is-better errors)</sub>
 
 ### 3 · Relationships and change
 
 ![](examples/out/12_coupling_panels.png)
 
-<sub><b>3A</b> <code>coupling_panels</code>: each pair of variables as a scatter with a trend per group and a pooled
-one, over the correlation and its interval. The lower half is <code>estimate_strip</code>, which works standalone.</sub>
+<sub><b>3A</b> <code>coupling_panels</code>: pairwise scatters with within-group and pooled trends above a
+shared-scale <code>estimate_strip</code> forest plot showing rank correlations and 95% intervals.</sub>
 
 <table>
 <tr>
-<td width="54%"><img src="examples/out/11_effort_curves.png" width="100%"><br><sub><b>3B</b> <code>line_panel</code> with <code>label_line_ends</code>: each series named at its line, with no legend to look up</sub></td>
-<td width="46%"><img src="examples/out/15_slopegraph.png" width="100%"><br><sub><b>3C</b> <code>slopegraph</code></sub></td>
+<td width="54%"><img src="examples/out/11_effort_curves.png" width="100%"><br><sub><b>3B</b> <code>line_panel</code> + <code>broken_zero</code> + <code>label_line_ends</code>: direct end-labelling with no legend lookup</sub></td>
+<td width="46%"><img src="examples/out/15_slopegraph.png" width="100%"><br><sub><b>3C</b> <code>slopegraph</code>: joint collision-free end labels across ordered stages</sub></td>
 </tr>
 </table>
 
@@ -252,21 +235,21 @@ one, over the correlation and its interval. The lower half is <code>estimate_str
 
 <table>
 <tr>
-<td width="46%"><img src="examples/out/14_effect_heatmap.png" width="100%"><br><sub><b>4A</b> <code>effect_heatmap</code></sub></td>
-<td width="54%"><img src="examples/out/16_comparison_table.png" width="100%"><br><sub><b>4B</b> <code>table_panel</code></sub></td>
+<td width="46%"><img src="examples/out/14_effect_heatmap.png" width="100%"><br><sub><b>4A</b> <code>effect_heatmap</code>: zero-centred diverging scale, luminance-adaptive cell ink, and explicit missing cells</sub></td>
+<td width="54%"><img src="examples/out/16_comparison_table.png" width="100%"><br><sub><b>4B</b> <code>table_panel</code>: publication table rendered in house typography with row highlights and caption</sub></td>
 </tr>
 </table>
 
-### 5 · More bars
+### 5 · Specialized bars
 
 <table>
 <tr>
-<td width="47%"><img src="examples/out/07_bars_with_reference.png" width="100%"><br><sub><b>5A</b> <code>bar_panel</code> with a reference level</sub></td>
-<td width="53%"><img src="examples/out/17_controlled_comparison.png" width="100%"><br><sub><b>5B</b> one bar that does not compare</sub></td>
+<td width="47%"><img src="examples/out/07_bars_with_reference.png" width="100%"><br><sub><b>5A</b> <code>bar_panel</code> with asymmetric intervals and a haloed reference threshold</sub></td>
+<td width="53%"><img src="examples/out/17_controlled_comparison.png" width="100%"><br><sub><b>5B</b> Non-uniform category spacing, fair-comparison backdrop, and multi-row axis hierarchy</sub></td>
 </tr>
 <tr>
-<td width="39%"><img src="examples/out/08_grouped_bars.png" width="100%"><br><sub><b>5C</b> two series, sign-aware labels, printed to the precision the intervals support</sub></td>
-<td width="61%"><img src="examples/out/10_horizontal.png" width="100%"><br><sub><b>5D</b> <code>orientation="horizontal"</code></sub></td>
+<td width="39%"><img src="examples/out/08_grouped_bars.png" width="100%"><br><sub><b>5C</b> Signed grouped bars with sign-aware label placement outside error caps</sub></td>
+<td width="61%"><img src="examples/out/10_horizontal.png" width="100%"><br><sub><b>5D</b> <code>orientation="horizontal"</code> across violins and signed bars</sub></td>
 </tr>
 </table>
 
@@ -274,19 +257,19 @@ one, over the correlation and its interval. The lower half is <code>estimate_str
 
 <table>
 <tr>
-<td width="46%"><img src="examples/out/06_power_spectrum.png" width="100%"><br><sub><b>6A</b> a power spectrum</sub></td>
-<td width="54%"><img src="examples/out/18_stft_spectrogram.png" width="100%"><br><sub><b>6B</b> <code>spectrogram</code></sub></td>
+<td width="46%"><img src="examples/out/06_power_spectrum.png" width="100%"><br><sub><b>6A</b> Log–log power spectral density with geometric-mean ribbons and shaded physiological bands</sub></td>
+<td width="54%"><img src="examples/out/18_stft_spectrogram.png" width="100%"><br><sub><b>6B</b> <code>spectrogram</code>: Short-Time Fourier Transform with explicit decibel floor</sub></td>
 </tr>
 </table>
 
 ## Every check
 
-24 checks fail a build. One more runs under `--thorough`, and three are advisory and
-never fail anything. This table is generated from the registry, and a check's name is what `skip=`
-takes.
+**27** checks run in the default build gate, one deeper pixel check runs under
+`--thorough`, and three advisory checks report layout pressure without failing builds. Pass any
+check's name to `skip=` when a figure intentionally departs from that rule.
 
 <details>
-<summary><b>The checks</b>, by name</summary>
+<summary><b>All checks</b> (generated from <code>ogviz.qc</code>)</summary>
 
 | Check | Tier | What it reports |
 |---|---|---|
@@ -296,6 +279,7 @@ takes.
 | `value_label_off_its_marks` | gate | An axis label centred on the axes box rather than on the marks it names. |
 | `unused_value_headroom` | gate | A value axis running well past everything on the panel, with nothing using the room. |
 | `series_confusable_under_cvd` | gate | Legend entries that separate for normal vision and merge under colour-vision deficiency. |
+| `ambiguous_legend` | gate | Legend entries a reader with normal vision cannot map uniquely back to the plot. |
 | `rows_outside_their_panel` | gate | A printed mean must land between the frame and the marks it belongs to. |
 | `mean_rows_unaligned` | gate | Panels sharing a value scale must print their means on one line, at one size. |
 | `ticks_in_the_headroom` | gate | A value tick above every mark on the panel, in the space reserved for brackets. |
@@ -310,8 +294,10 @@ takes.
 | `stack_spacing` | gate | Stacked brackets must be even, and further apart than a star is from its own line. |
 | `dots_off_the_marks` | gate | No jittered point may sit on the central marks it is there to leave readable. |
 | `buried_baselines` | gate | A spine or a threshold must not be covered by the marks it is there to be read against. |
+| `truncated_bar_baseline` | gate | Bars grounded at zero whose value axis has cropped zero off the panel. |
 | `one_minus_sign` | gate | Every negative number in a figure must use the same glyph for its sign. |
 | `ungrouped_thousands` | gate | Numbers of a thousand and up printed without a separator. |
+| `duplicate_tick_labels` | gate | Two adjacent in-view ticks on a numeric scale printing the exact same number. |
 | `grid_warnings` | gate | What a grid's shape will cost, for a figure `panel_grid` built. |
 | `category_axis_untitled` | gate | A bar or violin panel whose names sit on an axis that has no title. |
 | `drawn_but_invisible` | `--thorough` | Marks that would draw something and are covered by something else. |
@@ -321,10 +307,12 @@ takes.
 
 </details>
 
-## Testing
+## Development
 
-`uv run just` is the full local gate, and it writes: reformats, regenerates the gallery, rebuilds
-this file. `uv run just ci` is the read-only subset CI runs, on matplotlib 3.10 and 3.11.
+`uv run just` runs the full local gate: lints, formats, type-checks, runs the test suite under
+`DeprecationWarning` promotion, regenerates all 21 gallery figures, and rebuilds `README.md`.
+`uv run just ci` runs the read-only verification suite exercised on Linux across `matplotlib` 3.10
+and 3.11.
 
 <details>
 <summary><b>Module tree</b> — generated with <a href="https://github.com/yberreby/pypatree">pypatree</a></summary>
@@ -374,6 +362,7 @@ ogviz
 │   │   ├── MarkCloud(*args, **kwargs)
 │   │   ├── PanelMarks(*args, **kwargs)
 │   │   ├── annotate_clear(...)
+│   │   ├── artist_reaches_box(artist: Artist, box: Bbox, *, pad_px: float) -> bool
 │   │   ├── clear_position(...) -> ...
 │   │   ├── data_paths(ax: Axes) -> list[tuple[Path, bool]]
 │   │   ├── data_points(ax: Axes) -> list[MarkCloud]
@@ -419,7 +408,7 @@ ogviz
 │   │   ├── artist_ink(fig: Figure, artist: Artist, *, others: list[Artist] | None)
 │   │   ├── exact_overlaps(...) -> ...
 │   │   ├── hidden_artists(fig: Figure, artists: list[Artist], *, showing: float) -> list[int]
-│   │   └── visible_contribution(fig: Figure, artist: Artist) -> NDArray[np.bool_]
+│   │   └── visible_contribution(...) -> ...
 │   ├── overlap
 │   │   ├── assert_no_text_overlap(fig: Figure, *, min_gap: float) -> None
 │   │   ├── assert_nothing_clipped(fig: Figure) -> None
@@ -434,7 +423,7 @@ ogviz
 │   │   ├── panel_row(...) -> ...
 │   │   ├── rows_that_fit(...) -> ...
 │   │   ├── settle_caption(fig: Figure, *, gap_px: float) -> bool
-│   │   ├── text_width_points(text: str, fontsize: float) -> float
+│   │   ├── text_width_points(text: str, fontsize: float, *, family: str | None) -> float
 │   │   ├── width_for_bars(count: int, *, minimum: float, per_bar: float) -> float
 │   │   ├── wrap_to_panel(ax: Axes, text: str, fontsize: float, *, fraction: float) -> list[str]
 │   │   └── wrap_to_width(text: str, width_points: float, fontsize: float) -> list[str]
@@ -442,8 +431,10 @@ ogviz
 │   │   ├── frame_rgb(fig: Figure) -> NDArray[np.int16]
 │   │   └── ink_of(frame: NDArray[np.int16], *, tolerance: int) -> NDArray[np.bool_]
 │   ├── render
+│   │   ├── attach_canvas(fig: Figure) -> None
 │   │   ├── ensure_rendered(fig: Figure) -> None
-│   │   └── one_render(fig: Figure) -> Iterator[None]
+│   │   ├── one_render(fig: Figure) -> Iterator[None]
+│   │   └── render_now(fig: Figure) -> None
 │   ├── stacking
 │   │   ├── place_end_labels(...) -> ...
 │   │   └── stack_without_overlap(...) -> ...
@@ -571,12 +562,12 @@ ogviz
 │       ├── violin_cells(...) -> ...
 │       └── violin_figsize(...) -> ...
 ├── qc
-│   ├── assert_clean(fig: Figure, *, min_gap: float, skip: Skip | None) -> None
-│   ├── audit(fig: Figure, *, thorough: bool, min_gap: float, skip: Skip | None) -> list[str]
+│   ├── assert_clean(...) -> ...
+│   ├── audit(...) -> ...
 │   ├── check_names() -> tuple[str, ...]
 │   ├── complaints_by_check(...) -> ...
 │   ├── refusal(found: dict[str, list[str]]) -> str
-│   ├── skipped_names(skip: Skip | None) -> frozenset[str]
+│   ├── skipped_names(skip: Skip | None, *, extra_names: Iterable[str]) -> frozenset[str]
 │   ├── __main__
 │   │   └── main(argv: Sequence[str] | None) -> int
 │   ├── arrangement
@@ -590,6 +581,7 @@ ogviz
 │   │   ├── unused_value_headroom(fig: Figure, *, floor: float) -> list[str]
 │   │   └── value_label_off_its_marks(fig: Figure, *, floor: float) -> list[str]
 │   ├── color
+│   │   ├── ambiguous_legend(fig: Figure) -> list[str]
 │   │   ├── legend_colors(fig: Figure) -> dict[str, str]
 │   │   └── series_confusable_under_cvd(fig: Figure) -> list[str]
 │   ├── ink
@@ -597,7 +589,8 @@ ogviz
 │   │   └── drawn_but_invisible(fig: Figure) -> list[str]
 │   ├── marks
 │   │   ├── buried_baselines(fig: Figure) -> list[str]
-│   │   └── dots_off_the_marks(fig: Figure) -> list[str]
+│   │   ├── dots_off_the_marks(fig: Figure) -> list[str]
+│   │   └── truncated_bar_baseline(fig: Figure) -> list[str]
 │   ├── printed
 │   │   ├── assert_printed(fig: Figure, expected: Iterable[str]) -> None
 │   │   └── unprinted(fig: Figure, expected: Iterable[str]) -> list[str]
@@ -626,6 +619,7 @@ ogviz
 │   │   ├── significance_gaps(fig: Figure) -> list[str]
 │   │   └── stack_spacing(fig: Figure) -> list[str]
 │   └── typography
+│       ├── duplicate_tick_labels(fig: Figure) -> list[str]
 │       ├── one_minus_sign(fig: Figure) -> list[str]
 │       ├── type_too_small(fig: Figure, *, column_width: float | None) -> list[str]
 │       └── ungrouped_thousands(fig: Figure) -> list[str]
@@ -670,19 +664,19 @@ ogviz
 
 ## Credit
 
-The ideas behind how this package places and checks things:
+Foundations this package builds on:
 
-- **McNutt and Kindlmann**, **Hopkins et al.** (VisuaLint) and **Chen et al.** — the visualization
-  linter, and pairing one with a fixer, which is `audit` and `repair`.
-- **Viénot, Brettel and Mollon** — the dichromat simulation in `ogviz/color.py`.
-- **Crameri et al.** — the scientific colour maps.
-- **Hintze and Nelson** — the violin plot; **Tufte** — the slopegraph, and data-ink.
-- **Christensen, Marks and Shieber** — why label placement is solved by heuristics: the general
-  case is NP-hard, which is why `stack_without_overlap` solves only the one-dimensional one.
+- **McNutt & Kindlmann**, **Hopkins et al.** (VisuaLint), and **Chen et al.** — visualization
+  linting paired with automated repair (`audit` and `repair`).
+- **Viénot, Brettel & Mollon** — dichromat colour-vision simulation (`ogviz/color.py`).
+- **Crameri et al.** — perceptually uniform scientific colour maps.
+- **Hintze & Nelson** — violin plots; **Tufte** & **Cleveland** — range frames, slopegraphs,
+  graphical integrity, and direct labelling.
+- **Christensen, Marks & Shieber** — complexity of general point-feature label placement, motivating
+  exact 1-D stacking (`stack_without_overlap`).
 
-Tools: [pypatree](https://github.com/yberreby/pypatree) generates the module tree;
-`colorspacious`, `daltonlens` and `cmcrameri` are what to use when the colour answer must be exact.
-`ogviz/color.py` says what its own shortcuts cost.
+Tools: [pypatree](https://github.com/yberreby/pypatree) generates the module tree; for full CAM02-UCS
+or exact Brettel half-plane calculations, use `colorspacious`, `daltonlens`, and `cmcrameri`.
 
 ## License
 

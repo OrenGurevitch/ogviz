@@ -258,8 +258,8 @@ def scatter_panel(
     ax.set_ylabel(leg.y_label, fontsize=AXIS_LABEL_SIZE * PANEL_TITLE_SHARE)
     ax.margins(y=0.10)
     hairline_grid(ax, axis="y")
-    ax.spines["left"].set(linewidth=1.0)
-    ax.spines["bottom"].set(linewidth=2.0, color=INK)
+    ax.spines["left"].set(linewidth=1.6, color=INK)
+    ax.spines["bottom"].set(linewidth=1.6, color=INK)
     return unfitted
 
 

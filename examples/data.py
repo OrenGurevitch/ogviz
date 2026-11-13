@@ -236,6 +236,13 @@ BENDING_LEVELS = ("Novice", "Adept", "Master")
 COHORT = 26
 
 
+def _paired_p(first: np.ndarray, second: np.ndarray) -> float:
+    """Two-sided paired t-test p-value from the drawn arrays, so stars match the violins."""
+    from scipy.stats import ttest_rel
+
+    return float(ttest_rel(first, second).pvalue)
+
+
 def bending_by_nation(
     seed: int = 13,
 ) -> dict[str, tuple[dict[str, np.ndarray], tuple[tuple[str, str, float], ...]]]:
@@ -251,21 +258,17 @@ def bending_by_nation(
     """
     rng = np.random.default_rng(seed)
     gains = (1.35, 0.95, 0.55, 0.12)
-    significance = (
-        (("Novice", "Adept", 0.004), ("Adept", "Master", 0.03), ("Novice", "Master", 0.0002)),
-        (("Novice", "Adept", 0.04), ("Adept", "Master", 0.09), ("Novice", "Master", 0.006)),
-        (("Novice", "Adept", 0.21), ("Adept", "Master", 0.14), ("Novice", "Master", 0.05)),
-        (("Novice", "Adept", 0.74), ("Adept", "Master", 0.58), ("Novice", "Master", 0.68)),
-    )
+    pairs = (("Novice", "Adept"), ("Adept", "Master"), ("Novice", "Master"))
     grid = {}
-    for nation, gain, tests in zip(NATIONS, gains, significance, strict=True):
+    for nation, gain in zip(NATIONS, gains, strict=True):
         talent = rng.normal(0.0, 0.72, COHORT)
+        levels = {
+            level: talent + step * gain + rng.normal(0.0, 0.74, COHORT)
+            for level, step in zip(BENDING_LEVELS, (0.0, 0.5, 1.0), strict=True)
+        }
         grid[nation] = (
-            {
-                level: talent + step * gain + rng.normal(0.0, 0.74, COHORT)
-                for level, step in zip(BENDING_LEVELS, (0.0, 0.5, 1.0), strict=True)
-            },
-            tests,
+            levels,
+            tuple((a, b, _paired_p(levels[a], levels[b])) for a, b in pairs),
         )
     return grid
 
@@ -317,6 +320,7 @@ def journey_measures(
     pattern, or a reader learns the pattern from the first panel and stops looking.
     """
     rng = np.random.default_rng(seed)
+    pairs = (("The Shire", "The Road"), ("The Road", "The Return"), ("The Shire", "The Return"))
     grid = {}
     for title, unit, means, spread in JOURNEY_MEASURES:
         # Each walker's own level, in units of the spread, carried across all three stages.
@@ -325,15 +329,10 @@ def journey_measures(
             stage: mean + walker * spread + rng.normal(0.0, spread * 0.72, COHORT)
             for stage, mean in zip(STAGES_OF_THE_ROAD, means, strict=True)
         }
-        recovered = abs(means[2] - means[0]) < spread * 0.25  # the pipe-weed panel
         grid[title] = (
             unit,
             stages,
-            (
-                ("The Shire", "The Road", 0.0004),
-                ("The Road", "The Return", 0.002),
-                ("The Shire", "The Return", 0.44 if recovered else 0.03),
-            ),
+            tuple((a, b, _paired_p(stages[a], stages[b])) for a, b in pairs),
         )
     return grid
 
@@ -346,16 +345,20 @@ def act_scores(seed: int = 17) -> tuple[np.ndarray, np.ndarray]:
     """Invented judge-by-act effects and their p-values, with one act unjudged on one criterion.
 
     The missing cell is on purpose: a matrix panel has to say "not measured" differently from
-    "measured and zero", and an example with no gap in it never shows whether it does.
+    "measured and zero", and an example with no gap in it never shows whether it does. Each p-value
+    comes from a two-sided z-ratio against a standard error so stars agree with effect magnitudes.
     """
+    import math
+
     rng = np.random.default_rng(seed)
     effects = rng.normal(0.0, 0.55, (len(ACTS), len(JUDGES)))
     effects[0, 0] = 1.32
     effects[4, 1] = -1.18
     effects[2, 3] = np.nan
-    p_values = rng.uniform(0.0, 0.4, (len(ACTS), len(JUDGES)))
-    p_values[0, 0] = 0.0003
-    p_values[4, 1] = 0.004
+    se = rng.uniform(0.30, 0.36, effects.shape)
+    p_values = np.vectorize(
+        lambda effect, err: np.nan if np.isnan(effect) else math.erfc(abs(effect) / (err * 2**0.5))
+    )(effects, se)
     return effects, p_values
 
 

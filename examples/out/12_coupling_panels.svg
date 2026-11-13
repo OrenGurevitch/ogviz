@@ -153,12 +153,12 @@ L 353.686328 109.315761
    <g id="patch_3">
     <path d="M 53.311328 353.428039 
 L 53.311328 100.6 
-" style="fill: none; stroke: #141413; stroke-linejoin: miter; stroke-linecap: square"/>
+" style="fill: none; stroke: #141413; stroke-width: 1.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_4">
     <path d="M 53.311328 353.428039 
 L 353.686328 353.428039 
-" style="fill: none; stroke: #141413; stroke-width: 2; stroke-linejoin: miter; stroke-linecap: square"/>
+" style="fill: none; stroke: #141413; stroke-width: 1.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="PathCollection_1">
     <defs>
@@ -606,12 +606,12 @@ L 732.158828 141.717109
    <g id="patch_8">
     <path d="M 431.783828 353.428039 
 L 431.783828 100.6 
-" style="fill: none; stroke: #141413; stroke-linejoin: miter; stroke-linecap: square"/>
+" style="fill: none; stroke: #141413; stroke-width: 1.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_9">
     <path d="M 431.783828 353.428039 
 L 732.158828 353.428039 
-" style="fill: none; stroke: #141413; stroke-width: 2; stroke-linejoin: miter; stroke-linecap: square"/>
+" style="fill: none; stroke: #141413; stroke-width: 1.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="PathCollection_3">
     <g clip-path="url(#p6460812848)">
@@ -985,12 +985,12 @@ L 1110.631328 141.717109
    <g id="patch_13">
     <path d="M 810.256328 353.428039 
 L 810.256328 100.6 
-" style="fill: none; stroke: #141413; stroke-linejoin: miter; stroke-linecap: square"/>
+" style="fill: none; stroke: #141413; stroke-width: 1.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_14">
     <path d="M 810.256328 353.428039 
 L 1110.631328 353.428039 
-" style="fill: none; stroke: #141413; stroke-width: 2; stroke-linejoin: miter; stroke-linecap: square"/>
+" style="fill: none; stroke: #141413; stroke-width: 1.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="PathCollection_5">
     <g clip-path="url(#pc8ee8a90cd)">

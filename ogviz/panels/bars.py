@@ -422,10 +422,15 @@ def value_labels(
         )
         if widest > slot_points:
             fitted_size = max(fontsize * slot_points / widest, fontsize * 0.6)
+    style = _knockout_style(halo)
     require(
         knockout_colors is None or len(knockout_colors) == len(values),
         f"{len(knockout_colors or ())} knockout colours for {len(values)} labels; "
         "pass one per label, or none.",
+    )
+    require(
+        not isinstance(emphasis, bool),
+        f"emphasis selects label indices, got {emphasis!r}",
     )
     picked: set[int] | None = None
     if emphasis is not None:
@@ -463,7 +468,7 @@ def value_labels(
                     "pad": KNOCKOUT_PAD,
                     "boxstyle": "square",
                 }
-                if _knockout_style(halo) == "box"
+                if style == "box"
                 else None
             ),
             path_effects=(
@@ -473,7 +478,7 @@ def value_labels(
                         foreground=(knockout_colors[index] if knockout_colors else page_color()),
                     )
                 ]
-                if _knockout_style(halo) == "stroke"
+                if style == "stroke"
                 else None
             ),
         )
@@ -600,6 +605,14 @@ def bar_panel(
     require(
         centres.shape == (len(categories),),
         f"{centres.size} positions for {len(categories)} categories",
+    )
+    require(
+        bool(np.all(np.isfinite(centres))),
+        f"positions must be finite, got {centres.tolist()}",
+    )
+    require(
+        len(set(centres.tolist())) == len(centres),
+        f"positions must be distinct, got {centres.tolist()}",
     )
     each = width / count
 

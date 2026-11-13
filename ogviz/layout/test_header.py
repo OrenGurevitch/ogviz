@@ -77,14 +77,13 @@ def test_a_genuine_refusal_is_still_caught_and_named() -> None:
     """The case that always worked, kept working — and the reason is recorded, not just a flag."""
     from ogviz.tags import value_of
 
-    fig, ax = plt.subplots(figsize=(3.0, 1.4))
+    fig, ax = plt.subplots(figsize=(3.0, 0.8))
     ax.plot([0.0, 1.0], [0.0, 1.0])
-    ax.set_xlabel("a label\nthat is\nseveral\nlines\ntall\nindeed", fontsize=30)
+    ax.set_xlabel("a label\nthat is\nseveral\nlines\ntall\nindeed", fontsize=40)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         applied = fit_under_header(fig, 0.2)
-    if applied:
-        pytest.skip("this matplotlib laid the cramped figure out; nothing to assert about refusal")
+    assert applied is False
     assert marked(fig, "layout_refused")
     assert "not applied" in str(value_of(fig, "layout_refused")).lower()
     assert layout_not_applied(fig), "and the gate says it out loud"

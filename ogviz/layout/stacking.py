@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from ogviz.layout.render import render_now
 from ogviz.require import require
 from ogviz.tags import mark
 
@@ -140,9 +141,9 @@ def place_end_labels(
     if not labels:
         return []
 
-    figure = ax.figure
+    figure = ax.get_figure(root=True)
     assert figure is not None, "the axes must belong to a figure"
-    figure.canvas.draw()  # sizes are measured from the render, not guessed from the font size
+    render_now(figure)  # sizes are measured from the render, not guessed from the font size
 
     # FROZEN, because everything below is placed against the limits as they are now. A leader is
     # a line, and on an axis still autoscaling a line at the right-hand edge widens the view: the
@@ -165,7 +166,7 @@ def place_end_labels(
                 clip_on=False,
             )
         )
-    figure.canvas.draw()
+    render_now(figure)
 
     # Heights in DATA units, measured per label: a two-line label needs twice the room of a
     # one-line one, and a size in points would have to be converted through a transform that the

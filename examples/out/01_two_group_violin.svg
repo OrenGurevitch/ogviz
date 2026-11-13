@@ -585,12 +585,12 @@ z
    <g id="patch_3">
     <path d="M 57.83543 498.398652 
 L 57.83543 131.55759 
-" style="fill: none; stroke: #e7e5dd; stroke-linejoin: miter; stroke-linecap: square"/>
+" style="fill: none; stroke: #141413; stroke-width: 1.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_4">
     <path d="M 57.83543 498.398652 
 L 533.042852 498.398652 
-" style="fill: none; stroke: #5c5b57; stroke-width: 1.2; stroke-linejoin: miter; stroke-linecap: square"/>
+" style="fill: none; stroke: #141413; stroke-width: 1.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="PathCollection_1">
     <defs>
@@ -817,7 +817,7 @@ L 409.671694 114.777547
    <text style="font-weight: 700; font-size: 27px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="270.242852" y="26.856738" transform="rotate(-0 270.242852 26.856738)">Two groups</text>
   </g>
   <g id="text_16">
-   <text style="font-size: 19px; font-family: 'Georgia', 'DejaVu Serif', serif; text-anchor: middle; fill: #5c5b57" x="270.242852" y="55.320605" transform="rotate(-0 270.242852 55.320605)">one call: marks, limits, printed means, bracket</text>
+   <text style="font-size: 19px; font-family: 'Georgia', 'DejaVu Serif', serif; text-anchor: middle; fill: #5c5b57" x="270.242852" y="55.320605" transform="rotate(-0 270.242852 55.320605)">invented sample; marks, limits, means, bracket</text>
   </g>
  </g>
  <defs>

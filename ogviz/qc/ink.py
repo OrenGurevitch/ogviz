@@ -70,19 +70,24 @@ def colliding_ink(fig: Figure) -> list[str]:
         # BY TYPE. `hasattr(a, "get_text")` counted a `QuadContourSet` as text, because it
         # inherits `ContourLabeler.get_text` — a formatter taking `(lev, fmt)`. See `is_text`.
         text_index = {index for index, a in enumerate(artists) if is_text(a)}
-        for first, second, shared in exact_overlaps(fig, artists):
-            if first not in text_index and second not in text_index:
-                continue  # two marks may overlap; that is a chart, not a defect
-            if is_excused(artists[first], artists[second]) or is_excused(
-                artists[second], artists[first]
-            ):
-                continue
-            if is_backdrop(artists[first]) or is_backdrop(artists[second]):
-                continue
-            if knocked_out_over(artists[first], artists[second]) or knocked_out_over(
-                artists[second], artists[first]
-            ):
-                continue
+
+        # Filtered BEFORE `exact_overlaps` renders per-artist footprints rather than after: mark-on-
+        # mark pairs (violin bodies, clouds, boxes, whiskers, bars and stripes), backdrops, anchored
+        # labels and knockouts all overlap by bounding box and were costing dozens of full-canvas
+        # renders per panel only to be discarded here. Together with `artist_reaches_box` and a
+        # single bare-frame render in `_footprints`, `audit` across the six heaviest gallery plates
+        # dropped from 99,991 ms to 1,141 ms (87.7x; 36,317 ms to 336 ms on the 8-panel bar grid).
+        def worth_checking(first: int, second: int, *, _a=artists, _t=text_index) -> bool:
+            if first not in _t and second not in _t:
+                return False  # two marks may overlap; that is a chart, not a defect
+            left, right = _a[first], _a[second]
+            if is_backdrop(left) or is_backdrop(right):
+                return False
+            if is_excused(left, right) or is_excused(right, left):
+                return False
+            return not (knocked_out_over(left, right) or knocked_out_over(right, left))
+
+        for first, second, shared in exact_overlaps(fig, artists, include_pair=worth_checking):
             # THE TEXT FIRST, and "shares … with …" rather than "A and B share …". Both are
             # about `group_by_subject`, which folds every complaint about one label under that
             # label and strips the label out of each line. On the old shape that left a dangling
@@ -90,7 +95,7 @@ def colliding_ink(fig: Figure) -> list[str]:
             # text happened to be the second of the pair, an "and" stranded mid-sentence. It was
             # visible in this package's own gallery plate of the gate's output. This shape reads
             # correctly both grouped and alone, and at least one of the pair is always text
-            # because the loop above skips two marks.
+            # because `worth_checking` skips two marks.
             subject, other = (first, second) if first in text_index else (second, first)
             complaints.append(
                 f"{artist_name(artists[subject])} shares {shared} px of ink "

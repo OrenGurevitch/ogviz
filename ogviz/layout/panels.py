@@ -44,6 +44,7 @@ from matplotlib.font_manager import FontProperties
 from matplotlib.textpath import TextPath
 
 from ogviz import units
+from ogviz.layout.render import render_now
 from ogviz.require import require
 from ogviz.tags import mark, marked, value_of
 from ogviz.theme import MUTED_INK
@@ -77,7 +78,7 @@ LEGEND_RIGHT = 0.80  # panels end here when a right-hand legend is reserved
 FULL_RIGHT = 0.985
 
 
-def text_width_points(text: str, fontsize: float) -> float:
+def text_width_points(text: str, fontsize: float, *, family: str | None = None) -> float:
     """Rendered width of `text` in points — the WIDEST line, measured from the glyph outlines.
 
     Split here rather than handed to `TextPath` whole, because what `TextPath` does with a newline
@@ -88,16 +89,19 @@ def text_width_points(text: str, fontsize: float) -> float:
     caller-side rule that existed only because of this.
 
     Measuring per line makes the answer the same on every version, which a layout number has to be.
+    `family` measures in the fallback font when the caller will draw the string in one
+    (`table_panel` switches to `GLYPH_FAMILY` for `✓`/`✗`).
     """
     if not text:
         return 0.0
-    return max(_line_width_points(line, fontsize) for line in text.split("\n"))
+    return max(_line_width_points(line, fontsize, family=family) for line in text.split("\n"))
 
 
-def _line_width_points(line: str, fontsize: float) -> float:
+def _line_width_points(line: str, fontsize: float, *, family: str | None = None) -> float:
     if not line:
         return 0.0
-    return float(TextPath((0, 0), line, prop=FontProperties(size=fontsize)).get_extents().width)
+    prop = FontProperties(family=family, size=fontsize)
+    return float(TextPath((0, 0), line, prop=prop).get_extents().width)
 
 
 def wrap_to_width(text: str, width_points: float, fontsize: float) -> list[str]:
@@ -361,7 +365,7 @@ def settle_caption(fig: Figure, *, gap_px: float = CAPTION_CLEARANCE_PX) -> bool
     including its decorations, and drop the caption below it. Measured, so a three-line label or a
     rotated tick row is handled by the same code that handles none.
     """
-    fig.canvas.draw()
+    render_now(fig)
     captions = [text for ax in fig.axes for text in ax.texts if marked(text, "caption_row")]
     if not captions:
         return False
@@ -388,7 +392,7 @@ def settle_caption(fig: Figure, *, gap_px: float = CAPTION_CLEARANCE_PX) -> bool
         caption_text.set_position((x, float(y) - shift))
         moved = True
     if moved:
-        fig.canvas.draw()
+        render_now(fig)
     return moved
 
 
@@ -407,7 +411,7 @@ def wrap_to_panel(ax: Axes, text: str, fontsize: float, *, fraction: float = 1.0
     )
     figure = ax.get_figure(root=True)
     assert figure is not None, "the axes must belong to a figure"
-    figure.canvas.draw()
+    render_now(figure)
     width_points = units.to_points(ax.get_window_extent().width, fig=figure) * fraction
     return wrap_to_width(text, width_points, fontsize)
 

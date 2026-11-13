@@ -308,69 +308,84 @@ z
     <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="473.98525" y="110.199289" transform="rotate(-0 473.98525 110.199289)">−0.69</text>
    </g>
    <g id="text_16">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="140.90575" y="176.557352" transform="rotate(-0 140.90575 176.557352)">−1.04</text>
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="473.98525" y="129.58913" transform="rotate(-0 473.98525 129.58913)">*</text>
    </g>
    <g id="text_17">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="251.93225" y="176.557352" transform="rotate(-0 251.93225 176.557352)">+0.01</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="140.90575" y="176.557352" transform="rotate(-0 140.90575 176.557352)">−1.04</text>
    </g>
    <g id="text_18">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="362.95875" y="176.557352" transform="rotate(-0 362.95875 176.557352)">−0.45</text>
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="140.90575" y="195.947192" transform="rotate(-0 140.90575 195.947192)">**</text>
    </g>
    <g id="text_19">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="473.98525" y="176.557352" transform="rotate(-0 473.98525 176.557352)">−0.48</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="251.93225" y="176.557352" transform="rotate(-0 251.93225 176.557352)">+0.01</text>
    </g>
    <g id="text_20">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="140.90575" y="242.915414" transform="rotate(-0 140.90575 242.915414)">−0.12</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="362.95875" y="176.557352" transform="rotate(-0 362.95875 176.557352)">−0.45</text>
    </g>
    <g id="text_21">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="251.93225" y="242.915414" transform="rotate(-0 251.93225 242.915414)">−0.03</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="473.98525" y="176.557352" transform="rotate(-0 473.98525 176.557352)">−0.48</text>
    </g>
    <g id="text_22">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="362.95875" y="242.915414" transform="rotate(-0 362.95875 242.915414)">−1.25</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="140.90575" y="242.915414" transform="rotate(-0 140.90575 242.915414)">−0.12</text>
    </g>
    <g id="text_23">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="473.98525" y="242.915414" transform="rotate(-0 473.98525 242.915414)">—</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="251.93225" y="242.915414" transform="rotate(-0 251.93225 242.915414)">−0.03</text>
    </g>
    <g id="text_24">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="140.90575" y="309.273477" transform="rotate(-0 140.90575 309.273477)">−1.11</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="362.95875" y="242.915414" transform="rotate(-0 362.95875 242.915414)">−1.25</text>
    </g>
    <g id="text_25">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="251.93225" y="309.273477" transform="rotate(-0 251.93225 309.273477)">+1.02</text>
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="362.95875" y="262.305255" transform="rotate(-0 362.95875 262.305255)">***</text>
    </g>
    <g id="text_26">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="362.95875" y="309.273477" transform="rotate(-0 362.95875 309.273477)">+0.32</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="473.98525" y="242.915414" transform="rotate(-0 473.98525 242.915414)">—</text>
    </g>
    <g id="text_27">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="473.98525" y="309.273477" transform="rotate(-0 473.98525 309.273477)">−0.26</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="140.90575" y="309.273477" transform="rotate(-0 140.90575 309.273477)">−1.11</text>
    </g>
    <g id="text_28">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="140.90575" y="375.631539" transform="rotate(-0 140.90575 375.631539)">+0.74</text>
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="140.90575" y="328.663317" transform="rotate(-0 140.90575 328.663317)">***</text>
    </g>
    <g id="text_29">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="251.93225" y="375.631539" transform="rotate(-0 251.93225 375.631539)">−1.18</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="251.93225" y="309.273477" transform="rotate(-0 251.93225 309.273477)">+1.02</text>
    </g>
    <g id="text_30">
-    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="251.93225" y="395.02138" transform="rotate(-0 251.93225 395.02138)">**</text>
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="251.93225" y="328.663317" transform="rotate(-0 251.93225 328.663317)">**</text>
    </g>
    <g id="text_31">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="362.95875" y="375.631539" transform="rotate(-0 362.95875 375.631539)">+0.38</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="362.95875" y="309.273477" transform="rotate(-0 362.95875 309.273477)">+0.32</text>
    </g>
    <g id="text_32">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="473.98525" y="375.631539" transform="rotate(-0 473.98525 375.631539)">+0.06</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="473.98525" y="309.273477" transform="rotate(-0 473.98525 309.273477)">−0.26</text>
    </g>
    <g id="text_33">
-    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="473.98525" y="395.02138" transform="rotate(-0 473.98525 395.02138)">**</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="140.90575" y="375.631539" transform="rotate(-0 140.90575 375.631539)">+0.74</text>
    </g>
    <g id="text_34">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="140.90575" y="441.989602" transform="rotate(-0 140.90575 441.989602)">+0.60</text>
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="140.90575" y="395.02138" transform="rotate(-0 140.90575 395.02138)">*</text>
    </g>
    <g id="text_35">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="251.93225" y="441.989602" transform="rotate(-0 251.93225 441.989602)">+0.58</text>
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="251.93225" y="375.631539" transform="rotate(-0 251.93225 375.631539)">−1.18</text>
    </g>
    <g id="text_36">
-    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="362.95875" y="441.989602" transform="rotate(-0 362.95875 441.989602)">−0.50</text>
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #fcfcfa" x="251.93225" y="395.02138" transform="rotate(-0 251.93225 395.02138)">***</text>
    </g>
    <g id="text_37">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="362.95875" y="375.631539" transform="rotate(-0 362.95875 375.631539)">+0.38</text>
+   </g>
+   <g id="text_38">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="473.98525" y="375.631539" transform="rotate(-0 473.98525 375.631539)">+0.06</text>
+   </g>
+   <g id="text_39">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="140.90575" y="441.989602" transform="rotate(-0 140.90575 441.989602)">+0.60</text>
+   </g>
+   <g id="text_40">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="251.93225" y="441.989602" transform="rotate(-0 251.93225 441.989602)">+0.58</text>
+   </g>
+   <g id="text_41">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="362.95875" y="441.989602" transform="rotate(-0 362.95875 441.989602)">−0.50</text>
+   </g>
+   <g id="text_42">
     <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="473.98525" y="441.989602" transform="rotate(-0 473.98525 441.989602)">−0.34</text>
    </g>
    <g id="line2d_11">
@@ -394,29 +409,29 @@ iVBORw0KGgoAAAANSUhEUgAAACcAAAMLCAYAAADNJY7lAAAFV0lEQVR4nO3dwZEkuxEEUa+YFItyUAnq
    <g id="matplotlib.axis_4">
     <g id="ytick_7">
      <g id="line2d_12"/>
-     <g id="text_38">
+     <g id="text_43">
       <text style="font-size: 13.6px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="556.3725" y="417.924773" transform="rotate(-0 556.3725 417.924773)">−1.32</text>
      </g>
     </g>
     <g id="ytick_8">
      <g id="line2d_13"/>
-     <g id="text_39">
+     <g id="text_44">
       <text style="font-size: 13.6px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="556.3725" y="277.680773" transform="rotate(-0 556.3725 277.680773)">0.00</text>
      </g>
     </g>
     <g id="ytick_9">
      <g id="line2d_14"/>
-     <g id="text_40">
+     <g id="text_45">
       <text style="font-size: 13.6px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="556.3725" y="137.436773" transform="rotate(-0 556.3725 137.436773)">+1.32</text>
      </g>
     </g>
    </g>
    <g id="LineCollection_1"/>
   </g>
-  <g id="text_41">
+  <g id="text_46">
    <text style="font-weight: 700; font-size: 27px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="300.0525" y="26.856738" transform="rotate(-0 300.0525 26.856738)">Who wins on what</text>
   </g>
-  <g id="text_42">
+  <g id="text_47">
    <text style="font-size: 19px; font-family: 'Georgia', 'DejaVu Serif', serif; text-anchor: middle; fill: #5c5b57" x="300.0525" y="55.321719" transform="rotate(-0 300.0525 55.321719)">invented effects; the dash is an act that criterion never judged</text>
   </g>
  </g>

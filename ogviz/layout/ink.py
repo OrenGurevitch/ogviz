@@ -42,9 +42,14 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from ogviz.layout.bounds import figure_levels
+from ogviz.layout.collision import artist_reaches_box
 from ogviz.layout.raster import INK_TOLERANCE, frame_rgb, ink_of
+from ogviz.layout.render import ensure_rendered
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
     from matplotlib.artist import Artist
     from matplotlib.figure import Figure
     from numpy.typing import NDArray
@@ -55,6 +60,59 @@ HIDDEN_FRACTION = 0.05  # below this share of its own footprint, an artist is co
 
 def _render(fig: Figure) -> NDArray[np.bool_]:
     return ink_of(frame_rgb(fig))
+
+
+def _footprints(
+    fig: Figure, targets: Sequence[Artist], *, others: list[Artist] | None = None
+) -> list[NDArray[np.bool_]]:
+    """Isolated ink footprint of each artist in `targets`, sharing one render of the bare frame.
+
+    `artist_ink` called in a loop rendered the empty axes frame once per target (`2N` renders for
+    `N` artists); hiding everything once and toggling one target at a time renders the bare frame
+    once (`N + 1` renders) for the identical boolean masks.
+    """
+    if not targets:
+        return []
+    ensure_rendered(fig)
+    everything = others if others is not None else _every_artist(fig)
+    from matplotlib.transforms import Bbox
+
+    boxes = [target.get_window_extent() for target in targets]
+    union = Bbox.union(boxes)
+    region = Bbox.from_extents(union.x0 - 8.0, union.y0 - 8.0, union.x1 + 8.0, union.y1 + 8.0)
+    owner_axes = {id(target.axes) for target in targets if target.axes is not None}
+    bystander_axes = [
+        ax
+        for ax in fig.axes
+        if ax.get_visible()
+        and id(ax) not in owner_axes
+        and ((tight := ax.get_tightbbox()) is None or not tight.overlaps(region))
+    ]
+    pool: list[Artist] = []
+    seen: set[int] = set()
+    for item in (*everything, *targets, *bystander_axes):
+        if id(item) not in seen:
+            seen.add(id(item))
+            pool.append(item)
+    prior = [(item, item.get_visible()) for item in pool]
+    for item, visible in prior:
+        if visible:
+            item.set_visible(False)
+    try:
+        # The frame is drawn on every render — spines, ticks, the background — and it is not an
+        # artist in this list, so without subtracting it every "alone" mask would contain it and
+        # every pair would appear to share the axes furniture.
+        bare = _render(fig)
+        masks: list[NDArray[np.bool_]] = []
+        for target in targets:
+            target.set_visible(True)
+            alone = _render(fig)
+            target.set_visible(False)
+            masks.append(alone & ~bare)
+    finally:
+        for item, visible in prior:
+            item.set_visible(visible)
+    return masks
 
 
 def artist_ink(fig: Figure, artist: Artist, *, others: list[Artist] | None = None):
@@ -71,29 +129,15 @@ def artist_ink(fig: Figure, artist: Artist, *, others: list[Artist] | None = Non
     compared. Everything the artist really does is included — antialiasing, alpha, clipping, dash
     pattern, glyph hinting — because the renderer does it, not a geometric model of it.
     """
-    everything = others if others is not None else _every_artist(fig)
-    hidden = [other for other in everything if other is not artist and other.get_visible()]
-    for other in hidden:
-        other.set_visible(False)
-    was_visible = artist.get_visible()
-    try:
-        artist.set_visible(False)
-        # The frame is drawn on every render — spines, ticks, the background — and it is not an
-        # artist in this list, so without subtracting it every "alone" mask would contain it and
-        # every pair would appear to share the axes furniture.
-        bare = _render(fig)
-        artist.set_visible(True)
-        alone = _render(fig)
-    finally:
-        for other in hidden:
-            other.set_visible(True)
-        artist.set_visible(was_visible)
-    return alone & ~bare
+    return _footprints(fig, [artist], others=others)[0]
 
 
 def _every_artist(fig: Figure) -> list[Artist]:
     """Everything drawable on the figure, so rendering one alone really is alone."""
-    found: list[Artist] = list(fig.texts)
+    found: list[Artist] = []
+    for level in figure_levels(fig):
+        found.extend(level.texts)
+        found.extend(level.legends)
     for ax in fig.axes:
         found += [*ax.texts, *ax.lines, *ax.patches, *ax.collections, *ax.images]
         legend = ax.get_legend()
@@ -102,33 +146,49 @@ def _every_artist(fig: Figure) -> list[Artist]:
     return found
 
 
-def _candidates(artists: list[Artist]) -> list[tuple[int, int]]:
-    """Index pairs whose boxes touch — everything that COULD collide, cheaply."""
+def _candidates(
+    artists: list[Artist],
+    *,
+    include_pair: Callable[[int, int], bool] | None = None,
+) -> list[tuple[int, int]]:
+    """Index pairs whose geometry could touch — everything worth rendering, cheaply."""
     boxes = [artist.get_window_extent() for artist in artists]
     return [
         (first, second)
         for first in range(len(artists))
         for second in range(first + 1, len(artists))
         if boxes[first].overlaps(boxes[second])
+        and (include_pair is None or include_pair(first, second))
+        and artist_reaches_box(artists[first], boxes[second])
+        and artist_reaches_box(artists[second], boxes[first])
     ]
 
 
 def exact_overlaps(
-    fig: Figure, artists: list[Artist], *, min_shared: int = MIN_SHARED_PX
+    fig: Figure,
+    artists: list[Artist],
+    *,
+    min_shared: int = MIN_SHARED_PX,
+    include_pair: Callable[[int, int], bool] | None = None,
 ) -> list[tuple[int, int, int]]:
     """Which of `artists` genuinely share pixels, as (first, second, shared count).
 
     Boxes narrow the field and the renderer settles it. A pair whose boxes miss cannot share a
     pixel, so it is never rendered for; a pair whose boxes touch is checked properly rather than
     assumed guilty, which is what a threshold on "fraction of the smaller box covered" was doing.
+
+    `include_pair` lets a caller rule out pairs structurally before any footprint is rendered —
+    for example mark-against-mark or backdrop pairs in `colliding_ink`, which otherwise paid a full
+    canvas render per mark only to discard the pair in the caller's loop.
     """
-    fig.canvas.draw()
-    pairs = _candidates(artists)
+    ensure_rendered(fig)
+    pairs = _candidates(artists, include_pair=include_pair)
     if not pairs:
         return []
     everything = _every_artist(fig)
     needed = sorted({index for pair in pairs for index in pair})
-    masks = {index: artist_ink(fig, artists[index], others=everything) for index in needed}
+    footprints = _footprints(fig, [artists[index] for index in needed], others=everything)
+    masks = dict(zip(needed, footprints, strict=True))
     found = []
     for first, second in pairs:
         shared = int(np.count_nonzero(masks[first] & masks[second]))
@@ -137,7 +197,9 @@ def exact_overlaps(
     return found
 
 
-def visible_contribution(fig: Figure, artist: Artist) -> NDArray[np.bool_]:
+def visible_contribution(
+    fig: Figure, artist: Artist, *, with_it: NDArray[np.int16] | None = None
+) -> NDArray[np.bool_]:
     """Pixels whose COLOUR this artist decides — what a reader would lose without it.
 
     Not the same as its footprint, and not the same as its ink. A line drawn over a filled area has
@@ -148,8 +210,9 @@ def visible_contribution(fig: Figure, artist: Artist) -> NDArray[np.bool_]:
     """
     was_visible = artist.get_visible()
     try:
-        artist.set_visible(True)
-        with_it = _frame(fig)
+        if with_it is None or not was_visible:
+            artist.set_visible(True)
+            with_it = _frame(fig)
         artist.set_visible(False)
         without = _frame(fig)
     finally:
@@ -174,16 +237,23 @@ def hidden_artists(
     artist's own footprint it must still decide to count as visible — a line poking out at the ends
     of the shape covering it is not a visible line.
     """
-    fig.canvas.draw()
+    ensure_rendered(fig)
     everything = _every_artist(fig)
+    candidates = [
+        index
+        for index, artist in enumerate(artists)
+        if artist.get_visible() and _could_be_covered(artist, everything)
+    ]
+    if not candidates:
+        return []
+    footprints = _footprints(fig, [artists[index] for index in candidates], others=everything)
+    with_all = _frame(fig)
     found: list[int] = []
-    for index, artist in enumerate(artists):
-        if not artist.get_visible() or not _could_be_covered(artist, everything):
-            continue
-        footprint = int(artist_ink(fig, artist, others=everything).sum())
+    for index, mask in zip(candidates, footprints, strict=True):
+        footprint = int(mask.sum())
         if footprint == 0:
             continue
-        contributes = int(visible_contribution(fig, artist).sum())
+        contributes = int(visible_contribution(fig, artists[index], with_it=with_all).sum())
         if contributes / footprint < showing:
             found.append(index)
     return found

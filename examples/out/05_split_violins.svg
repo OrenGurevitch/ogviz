@@ -2636,7 +2636,7 @@ z
    </g>
    <g id="patch_3">
     <path d="M 61.346934 420.687797 
-L 61.346934 73.2528 
+L 61.346934 128.110957 
 " style="fill: none; stroke: #e7e5dd; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_4">
@@ -3011,7 +3011,7 @@ z
    <text style="font-weight: 700; font-size: 27px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="465.150469" y="26.856738" transform="rotate(-0 465.150469 26.856738)">The same quantity, measured two ways</text>
   </g>
   <g id="text_29">
-   <text style="font-size: 19px; font-family: 'Georgia', 'DejaVu Serif', serif; text-anchor: middle; fill: #5c5b57" x="465.150469" y="55.320605" transform="rotate(-0 465.150469 55.320605)">a shared spine, so a pair that agrees looks like it agrees</text>
+   <text style="font-size: 19px; font-family: 'Georgia', 'DejaVu Serif', serif; text-anchor: middle; fill: #5c5b57" x="465.150469" y="55.320605" transform="rotate(-0 465.150469 55.320605)">invented pairs on a shared spine, so agreement looks like agreement</text>
   </g>
  </g>
  <defs>

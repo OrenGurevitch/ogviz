@@ -7,13 +7,17 @@ twelve, and it is the defect an author is least able to catch by looking.
 
 from __future__ import annotations
 
+from collections import Counter
 from inspect import signature
+from itertools import combinations
 from typing import TYPE_CHECKING
 
 import numpy as np
 
-from ogviz.color import indistinguishable_series
+from ogviz.color import indistinguishable_series, separation
 from ogviz.layout.bounds import figure_levels
+from ogviz.layout.collision import quoted
+from ogviz.layout.render import ensure_rendered
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -136,4 +140,88 @@ def series_confusable_under_cvd(fig: Figure) -> list[str]:
         entries = _entries(legend)
         if len(entries) > 1:
             complaints.extend(indistinguishable_series(entries))
+    return complaints
+
+
+def _color_token(handle, attr: str) -> str:
+    """Normalised hex or `'none'` for an optional secondary colour accessor on a legend handle."""
+    from matplotlib.colors import to_hex
+
+    getter = getattr(handle, attr, None)
+    if getter is None or _needs_arguments(getter):
+        return ""
+    value = getter()
+    flat = np.asarray(value, dtype=object).ravel()
+    if flat.size == 0:
+        return "none"
+    if flat.size == 4 and isinstance(flat[3], (int, float)) and float(flat[3]) == 0.0:
+        return "none"
+    if flat.size in (3, 4) and all(isinstance(v, (int, float)) for v in flat):
+        return to_hex((float(flat[0]), float(flat[1]), float(flat[2])))
+    if flat.size == 1 and isinstance(flat[0], str):
+        text = str(flat[0]).strip()
+        if text.lower() in ("none", ""):
+            return "none"
+        return to_hex(text)
+    return str(value)
+
+
+def _handle_signature(handle) -> tuple[str, tuple[object, ...]] | None:
+    """`(primary_hex, non_colour_style)` for a painted legend handle, or None if invisible."""
+    primary = _handle_color(handle)
+    if primary is None or not handle.get_visible():
+        return None
+    alpha = handle.get_alpha()
+    style = (
+        type(handle).__name__,
+        round(float(1.0 if alpha is None else alpha), 2),
+        str(getattr(handle, "get_linestyle", lambda: "")()),
+        str(getattr(handle, "get_marker", lambda: "")()),
+        str(getattr(handle, "get_hatch", lambda: "")() or ""),
+        bool(getattr(handle, "get_fill", lambda: True)()),
+        _color_token(handle, "get_edgecolor"),
+        _color_token(handle, "get_markerfacecolor"),
+        _color_token(handle, "get_markeredgecolor"),
+    )
+    return primary, style
+
+
+def ambiguous_legend(fig: Figure) -> list[str]:
+    """Legend entries a reader with normal vision cannot map uniquely back to the plot.
+
+    Closes the gap `series_confusable_under_cvd` deliberately leaves open:
+    `indistinguishable_series` only reports pairs that separate on screen and merge under
+    colour-vision deficiency, so two series handed the EXACT SAME colour and style (for instance by
+    a wrapped palette) — or a loop that adds `"Control"` to a legend once per fold — passed the
+    gate in silence.
+    """
+    ensure_rendered(fig)
+    complaints: list[str] = []
+    for legend in _legends(fig):
+        if not legend.get_visible():
+            continue
+        pairs = [
+            (text.get_text().strip(), handle)
+            for text, handle in zip(legend.get_texts(), legend.legend_handles, strict=False)
+            if text.get_text().strip() and handle is not None
+        ]
+        counts = Counter(name for name, _handle in pairs)
+        for name, count in counts.items():
+            if count > 1:
+                complaints.append(
+                    f"a legend repeats {quoted(name)!r} {count} times — label one artist per "
+                    "series, or deduplicate the handles"
+                )
+        signed = [
+            (name, sig[0], sig[1])
+            for name, handle in pairs
+            if counts[name] == 1 and (sig := _handle_signature(handle)) is not None
+        ]
+        for (name_a, color_a, style_a), (name_b, color_b, style_b) in combinations(signed, 2):
+            if style_a == style_b and separation(color_a, color_b) < 0.02:
+                complaints.append(
+                    f"legend entries {quoted(name_a)!r} and {quoted(name_b)!r} share an "
+                    f"indistinguishable swatch ({color_a}) and style — give one a distinct "
+                    "colour, marker, dash or hatch"
+                )
     return complaints

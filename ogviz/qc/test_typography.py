@@ -225,3 +225,47 @@ def test_the_smallest_type_is_the_smallest_point_size_not_the_shortest_box(kind:
     said = type_too_small(fig)
     assert said and note.get_text()[:10] in said[0], said
     plt.close(fig)
+
+
+def test_a_single_string_mixing_minus_signs_says_so_without_comparing_it_to_itself() -> None:
+    """One note holding both `-` and U+2212 used to compare the string against itself."""
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    ax.plot([0.0, 1.0], [0.0, 1.0])
+    ax.text(0.5, 0.5, "change -0.04 to \u22120.11")
+    fig.canvas.draw()
+    (found,) = one_minus_sign(fig)
+    assert found.startswith("two different minus signs in one figure: ")
+    assert "mixes a hyphen and \u2212" in found
+    plt.close(fig)
+
+
+def test_coarse_numeric_formatter_collapsing_adjacent_ticks_is_caught() -> None:
+    """A `"%.0f"` formatter over `0..1.2` prints `0, 0, 1, 1` at distinct positions."""
+    from matplotlib.ticker import FormatStrFormatter
+
+    from ogviz.qc.typography import duplicate_tick_labels
+    from ogviz.tags import mark
+
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    ax.plot([0.0, 1.2], [0.0, 1.2])
+    ax.set_yticks([0.0, 0.4, 0.8, 1.2])
+    fig.canvas.draw()
+    assert duplicate_tick_labels(fig) == [], "premise: distinct decimals are clean"
+
+    ax.yaxis.set_major_formatter(FormatStrFormatter("%.0f"))
+    fig.canvas.draw()
+    (complaint,) = duplicate_tick_labels(fig)
+    assert "prints '0' at two distinct ticks" in complaint
+    plt.close(fig)
+
+    # Mirrored diverging ticks (`20, 10, 0, 10, 20`) are NON-adjacent and stay quiet; so does a
+    # category axis where repeated group names are categories rather than collapsed decimals.
+    fig2, (diverging, categorical) = plt.subplots(1, 2, figsize=(9.0, 4.0))
+    diverging.set_xlim(-20.0, 20.0)
+    diverging.set_xticks([-20.0, -10.0, 0.0, 10.0, 20.0], ["20", "10", "0", "10", "20"])
+    categorical.set_xlim(-0.5, 2.5)
+    categorical.set_xticks([0.0, 1.0], ["Same", "Same"])
+    mark(categorical, "category_axis")
+    fig2.canvas.draw()
+    assert duplicate_tick_labels(fig2) == []
+    plt.close(fig2)

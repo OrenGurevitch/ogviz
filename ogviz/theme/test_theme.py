@@ -34,6 +34,8 @@ def test_every_stacked_family_resolves_a_regular_and_a_bold_face() -> None:
     weights: dict[str, set[int]] = {}
     for font in fm.fontManager.ttflist:
         weights.setdefault(font.name, set()).add(font.weight)
+    for stack in (DISPLAY_FONTS, SERIF_FONTS):
+        assert set(stack) & weights.keys(), f"no family in {stack} is installed to check"
     for family in (*DISPLAY_FONTS, *SERIF_FONTS):
         if family in weights:
             assert {400, 700} <= weights[family], f"{family} lacks a regular/bold pair"

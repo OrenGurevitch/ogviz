@@ -48,9 +48,9 @@ from ogviz.qc.arrangement import (
     unused_value_headroom,
     value_label_off_its_marks,
 )
-from ogviz.qc.color import legend_colors, series_confusable_under_cvd
+from ogviz.qc.color import ambiguous_legend, legend_colors, series_confusable_under_cvd
 from ogviz.qc.ink import colliding_ink, drawn_but_invisible
-from ogviz.qc.marks import buried_baselines, dots_off_the_marks
+from ogviz.qc.marks import buried_baselines, dots_off_the_marks, truncated_bar_baseline
 from ogviz.qc.printed import assert_printed, unprinted
 from ogviz.qc.reading import (
     GAP_TOLERANCE_PX,
@@ -64,7 +64,12 @@ from ogviz.qc.reading import (
 )
 from ogviz.qc.repair import repair
 from ogviz.qc.significance import significance_gaps, stack_spacing
-from ogviz.qc.typography import one_minus_sign, type_too_small, ungrouped_thousands
+from ogviz.qc.typography import (
+    duplicate_tick_labels,
+    one_minus_sign,
+    type_too_small,
+    ungrouped_thousands,
+)
 from ogviz.require import require
 
 if TYPE_CHECKING:
@@ -77,6 +82,7 @@ __all__ = [
     "CHECKS",
     "GAP_TOLERANCE_PX",
     "THOROUGH_CHECKS",
+    "ambiguous_legend",
     "artist_name",
     "assert_clean",
     "assert_printed",
@@ -91,6 +97,7 @@ __all__ = [
     "dots_off_the_marks",
     "drawn_artists",
     "drawn_but_invisible",
+    "duplicate_tick_labels",
     "ensure_rendered",
     "grid_warnings",
     "header_crowds_the_panels",
@@ -118,6 +125,7 @@ __all__ = [
     "text_overlaps",
     "text_wider_than_its_panel",
     "ticks_in_the_headroom",
+    "truncated_bar_baseline",
     "type_too_small",
     "ungrouped_thousands",
     "unprinted",
@@ -133,6 +141,7 @@ CHECKS = (
     value_label_off_its_marks,
     unused_value_headroom,
     series_confusable_under_cvd,
+    ambiguous_legend,
     rows_outside_their_panel,
     mean_rows_unaligned,
     ticks_in_the_headroom,
@@ -147,8 +156,10 @@ CHECKS = (
     stack_spacing,
     dots_off_the_marks,
     buried_baselines,
+    truncated_bar_baseline,
     one_minus_sign,
     ungrouped_thousands,
+    duplicate_tick_labels,
     grid_warnings,
     category_axis_untitled,
 )
@@ -185,7 +196,7 @@ def check_names() -> tuple[str, ...]:
     return tuple(check.__name__ for check in CHECKS + THOROUGH_CHECKS + ADVISORY_CHECKS)
 
 
-def skipped_names(skip: Skip | None) -> frozenset[str]:
+def skipped_names(skip: Skip | None, *, extra_names: Iterable[str] = ()) -> frozenset[str]:
     """`skip` as a set of check names, refusing a name that is no check.
 
     Takes a name, a check function, or any iterable of either. A bare string is ONE name: iterated
@@ -198,7 +209,8 @@ def skipped_names(skip: Skip | None) -> frozenset[str]:
         return frozenset()
     entries = (skip,) if isinstance(skip, str) or callable(skip) else tuple(skip)
     asked = frozenset(entry if isinstance(entry, str) else entry.__name__ for entry in entries)
-    unknown = sorted(asked - set(check_names()))
+    known = set(check_names()) | set(extra_names)
+    unknown = sorted(asked - known)
     require(
         not unknown,
         f"skip names no check: {', '.join(map(repr, unknown))}. "
@@ -213,21 +225,26 @@ def complaints_by_check(
     thorough: bool = False,
     min_gap: float = DEFAULT_MIN_GAP,
     skip: Skip | None = None,
+    extra_checks: Iterable[Callable[..., list[str]]] = (),
 ) -> dict[str, list[str]]:
     """What `audit` returns, keyed by the check that said it. Checks with nothing to say are absent.
 
     This is how a caller learns WHICH check to waive: a complaint is a sentence about the figure and
     does not carry the name of the function that wrote it. Projects matched on a substring of the
     sentence instead, which ties their waiver to this package's wording.
+
+    `extra_checks` appends project-specific check functions `(fig) -> list[str]` to the sweep so
+    they share `one_render` and participate in `skip=` and `refusal` by their function name.
     """
-    waived = skipped_names(skip)
+    extras = tuple(extra_checks)
+    waived = skipped_names(skip, extra_names=(check.__name__ for check in extras))
     with one_render(fig):
-        checks = CHECKS + THOROUGH_CHECKS if thorough else CHECKS
-        found = {
-            check.__name__: _run(check, fig, min_gap=min_gap)
-            for check in checks
-            if check.__name__ not in waived
-        }
+        checks = (*(CHECKS + THOROUGH_CHECKS if thorough else CHECKS), *extras)
+        found: dict[str, list[str]] = {}
+        for check in checks:
+            if check.__name__ in waived:
+                continue
+            found.setdefault(check.__name__, []).extend(_run(check, fig, min_gap=min_gap))
     return {name: complaints for name, complaints in found.items() if complaints}
 
 
@@ -237,6 +254,7 @@ def audit(
     thorough: bool = False,
     min_gap: float = DEFAULT_MIN_GAP,
     skip: Skip | None = None,
+    extra_checks: Iterable[Callable[..., list[str]]] = (),
 ) -> list[str]:
     """Every complaint the checks can make about this figure.
 
@@ -257,18 +275,27 @@ def audit(
     also lost the colour-vision, clipping and buried-spine checks it had no quarrel with.
     `complaints_by_check` says which check a complaint came from.
 
+    `extra_checks` runs caller-supplied `(fig) -> list[str]` rules inside the same single-render
+    sweep as `CHECKS`.
+
     ONE RENDER for the whole set. Every check renders first, because every check has to work when
     called on its own; run as a set that meant the canvas was drawn once per check — measured at 22
     full renders and 690 ms on a 2x3 bar grid, against 25 ms for the same answer. `one_render` holds
     the draw for the sweep. It is sound only because the checks READ, and it is the reason a check
     must not start writing to the figure without moving out of `CHECKS`.
     """
-    found = complaints_by_check(fig, thorough=thorough, min_gap=min_gap, skip=skip)
+    found = complaints_by_check(
+        fig, thorough=thorough, min_gap=min_gap, skip=skip, extra_checks=extra_checks
+    )
     return [complaint for complaints in found.values() for complaint in complaints]
 
 
 def assert_clean(
-    fig: Figure, *, min_gap: float = DEFAULT_MIN_GAP, skip: Skip | None = None
+    fig: Figure,
+    *,
+    min_gap: float = DEFAULT_MIN_GAP,
+    skip: Skip | None = None,
+    extra_checks: Iterable[Callable[..., list[str]]] = (),
 ) -> None:
     """The build gate. Reports every complaint at once rather than the first.
 
@@ -281,7 +308,7 @@ def assert_clean(
     The message ends by naming the checks that complained, because that name is what `skip=` takes
     and nothing in a complaint's own sentence gives it.
     """
-    found = complaints_by_check(fig, min_gap=min_gap, skip=skip)
+    found = complaints_by_check(fig, min_gap=min_gap, skip=skip, extra_checks=extra_checks)
     if found:
         raise AssertionError(refusal(found))
 

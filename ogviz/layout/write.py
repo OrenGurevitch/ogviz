@@ -17,6 +17,7 @@ from ogviz.guard import gate_already_run
 from ogviz.layout.axis import bound_value_spines, settle_axis_labels
 from ogviz.layout.header import settle_header
 from ogviz.layout.panels import settle_caption
+from ogviz.layout.render import attach_canvas
 from ogviz.require import require
 from ogviz.significance import settle_bracket_labels
 from ogviz.theme import glyphs_must_render
@@ -142,6 +143,7 @@ def settle(fig: Figure) -> list[str]:
     and this package pads a panel asymmetrically on purpose — bracket headroom above, a mean lane
     below — so the box's middle is not where the ticks are.
     """
+    attach_canvas(fig)
     moved = list(settle_header(fig))
     if settle_caption(fig):
         moved.append("the caption was pushed below the panels as they finally are")
@@ -166,6 +168,7 @@ def save(
     by_format: bool = False,
     metadata: Mapping[str, Any] | None = None,
     skip: str | Iterable[str] | None = None,
+    extra_checks: Iterable[Callable[..., list[str]]] = (),
 ) -> list[Path]:
     """Write `<directory>/<name>.<ext>` per format, checked on the way out.
 
@@ -245,6 +248,7 @@ def save(
         formats,
         "save needs at least one format",
     )
+    attach_canvas(fig)
     directory = Path(directory)
     supported = fig.canvas.get_supported_filetypes()
     unknown = [extension for extension in formats if _format_of(extension) not in supported]
@@ -268,7 +272,7 @@ def save(
     if check_overlap:
         from ogviz.qc import assert_clean
 
-        assert_clean(fig, skip=skip)
+        assert_clean(fig, skip=skip, extra_checks=extra_checks)
     canvas = fig.get_facecolor()
     paths = [
         directory.joinpath(*([extension] if by_format else []), *folders, f"{stem}.{extension}")

@@ -114,20 +114,25 @@ class Row:
 
 
 def _row_text_width(row: Row, scale: float = 1.0) -> float:
+    sub = row.sub or ""
     return max(
-        text_width_points(row.label, LABEL_SIZE * scale),
-        text_width_points(row.sub or "", SUBLABEL_SIZE * scale),
+        text_width_points(row.label, LABEL_SIZE * scale, family=family_for(row.label)),
+        text_width_points(sub, SUBLABEL_SIZE * scale, family=family_for(sub)),
     )
 
 
 def _column_text_width(header: str, rows: Sequence[Row], index: int, scale: float = 1.0) -> float:
     # Scaled here as well as at the draw, or a table set larger keeps the column widths of the
-    # smaller one and its own headers run into the column beside them.
-    widths = [text_width_points(header, HEADER_SIZE * scale)]
+    # smaller one and its own headers run into the column beside them. Measured in `family_for(...)`
+    # too, so a cell carrying `theme.YES`/`theme.NO` reserves the fallback font's width.
+    widths = [text_width_points(header, HEADER_SIZE * scale, family=family_for(header))]
     for row in rows:
         cell = row.cells[index]
-        widths.append(text_width_points(cell.value, VALUE_SIZE * scale))
-        widths.append(text_width_points(cell.sub or "", VALUE_SUB_SIZE * scale))
+        sub = cell.sub or ""
+        widths.append(
+            text_width_points(cell.value, VALUE_SIZE * scale, family=family_for(cell.value))
+        )
+        widths.append(text_width_points(sub, VALUE_SUB_SIZE * scale, family=family_for(sub)))
     return max(widths)
 
 

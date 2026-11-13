@@ -40,7 +40,7 @@ from typing import TYPE_CHECKING, Literal
 from matplotlib.figure import Figure
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Callable, Iterable, Iterator
 
 Mode = Literal["raise", "warn", "repair"]
 ENV_VAR = "OGVIZ_GUARD"
@@ -73,14 +73,20 @@ class FigureRejectedError(AssertionError):
 
 
 def _complaints(
-    fig: Figure, *, mode: Mode, min_gap: float, advise: bool, skip: frozenset[str]
+    fig: Figure,
+    *,
+    mode: Mode,
+    min_gap: float,
+    advise: bool,
+    skip: frozenset[str],
+    extra_checks: tuple[Callable[..., list[str]], ...] = (),
 ) -> list[str]:
     from ogviz.qc import audit
     from ogviz.qc.repair import repair
 
     if mode == "repair":
         repair(fig)
-    found = audit(fig, min_gap=min_gap, skip=skip)
+    found = audit(fig, min_gap=min_gap, skip=skip, extra_checks=extra_checks)
     if advise:
         from ogviz.qc import ADVISORY_CHECKS
 
@@ -128,6 +134,7 @@ def guard(
     min_gap: float | None = None,
     advise: bool = False,
     skip: str | Iterable[str] | None = None,
+    extra_checks: Iterable[Callable[..., list[str]]] = (),
 ) -> None:
     """Audit every figure on its way to disk, whatever saved it. Idempotent.
 
@@ -162,7 +169,8 @@ def guard(
     from ogviz.qc import skipped_names
 
     floor = DEFAULT_MIN_GAP if min_gap is None else min_gap
-    waived = skipped_names(skip)
+    extras = tuple(extra_checks)
+    waived = skipped_names(skip, extra_names=(check.__name__ for check in extras))
     # What is in place NOW, unless it is this module's own wrapper — capturing that would make a
     # second `guard()` audit every figure twice and leave `unguard` restoring a wrapper.
     if not is_guarded():
@@ -175,7 +183,7 @@ def guard(
         token = _AUDITING.set(True)
         try:
             found = _missing_glyphs(self) + _complaints(
-                self, mode=mode, min_gap=floor, advise=advise, skip=waived
+                self, mode=mode, min_gap=floor, advise=advise, skip=waived, extra_checks=extras
             )
             hard = [note for note in found if not note.startswith("(advisory)")]
             if hard and mode == "raise":
