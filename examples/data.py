@@ -227,13 +227,23 @@ def effort_ladders(seed: int = 12) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     return {name: (x, y + rng.normal(0.0, 0.05, y.size)) for name, (x, y) in ladders.items()}
 
 
-NATIONS = ("Air Nomads", "Water Tribe", "Earth Kingdom", "Fire Nation")
-BENDING_LEVELS = ("Novice", "Adept", "Master")
+REGIMES = ("Regime I", "Regime II", "Regime III", "Regime IV")
+LOAD_LEVELS = ("Low", "Moderate", "High")
 # One cohort, measured under every condition in every panel — a REPEATED-MEASURES grid. The number
 # is the length of every array these builders return, and the dots are drawn in this order, so a
 # figure colouring by identity gets the same subject in the same colour everywhere by construction
 # rather than by the caller keeping two lists in step.
 COHORT = 26
+
+SESSION_CONDITIONS = ("Low", "Quiet", "High")
+SESSION_BLOCKS: tuple[tuple[str, str], ...] = (
+    ("B1", "Low"),
+    ("B2", "Quiet"),
+    ("B3", "High"),
+    ("B4", "High"),
+    ("B5", "Quiet"),
+    ("B6", "Low"),
+)
 
 
 def _paired_p(first: np.ndarray, second: np.ndarray) -> float:
@@ -243,30 +253,58 @@ def _paired_p(first: np.ndarray, second: np.ndarray) -> float:
     return float(ttest_rel(first, second).pvalue)
 
 
-def bending_by_nation(
+def repeated_session(
+    seed: int = 21,
+) -> tuple[
+    list[tuple[str, str, np.ndarray]],
+    dict[str, np.ndarray],
+    tuple[tuple[str, str, float], ...],
+]:
+    """Six ordered blocks (two per condition) and their three pooled condition means. Invented.
+
+    The canonical two-panel repeated-measures shape: the left panel shows all six blocks in
+    presentation order (descriptive), and the right panel pools each condition's two blocks per
+    participant on the exact same vertical scale.
+    """
+    rng = np.random.default_rng(seed)
+    baseline_level = rng.normal(50.0, 6.0, COHORT)
+    offsets = {"Low": 0.0, "Quiet": 5.0, "High": 11.0}
+    by_block: dict[str, np.ndarray] = {}
+    blocks: list[tuple[str, str, np.ndarray]] = []
+    for block_id, cond in SESSION_BLOCKS:
+        vals = baseline_level + offsets[cond] + rng.normal(0.0, 4.0, COHORT)
+        by_block[block_id] = vals
+        blocks.append((block_id, cond, vals))
+    pooled = {
+        cond: 0.5
+        * sum(by_block[block_id] for block_id, block_cond in SESSION_BLOCKS if block_cond == cond)
+        for cond in SESSION_CONDITIONS
+    }
+    pairs = (("Low", "Quiet"), ("Quiet", "High"), ("Low", "High"))
+    tests = tuple((a, b, _paired_p(pooled[a], pooled[b])) for a, b in pairs)
+    return blocks, pooled, tests
+
+
+def regime_responses(
     seed: int = 13,
 ) -> dict[str, tuple[dict[str, np.ndarray], tuple[tuple[str, str, float], ...]]]:
-    """One cohort of benders at three levels of training, in each of the four nations. Invented.
+    """One synthetic cohort across three load levels in four signal regimes. Invented.
 
-    Four panels of the same three-way comparison at different strengths, which is what a grid is
-    for: the Air Nomads separate cleanly, the Fire Nation barely at all.
-
-    Every bender carries an OWN TALENT that follows them across the three levels, because that is
-    what makes a repeated-measures panel worth drawing: a reader following one dot sees a subject
-    who was strong as a novice still strong as a master. Drawing the three levels independently
-    would give the same violins and the same p-values, and every dot would be a different person.
+    Four panels of the same three-way comparison at stepped effect sizes: Regime I separates
+    cleanly, Regime IV is pure noise. Every participant carries a baseline offset across the three
+    levels so a single dot colour tracks the same individual across the panel.
     """
     rng = np.random.default_rng(seed)
     gains = (1.35, 0.95, 0.55, 0.12)
-    pairs = (("Novice", "Adept"), ("Adept", "Master"), ("Novice", "Master"))
+    pairs = (("Low", "Moderate"), ("Moderate", "High"), ("Low", "High"))
     grid = {}
-    for nation, gain in zip(NATIONS, gains, strict=True):
-        talent = rng.normal(0.0, 0.72, COHORT)
+    for regime, gain in zip(REGIMES, gains, strict=True):
+        baseline_level = rng.normal(0.0, 0.72, COHORT)
         levels = {
-            level: talent + step * gain + rng.normal(0.0, 0.74, COHORT)
-            for level, step in zip(BENDING_LEVELS, (0.0, 0.5, 1.0), strict=True)
+            level: baseline_level + step * gain + rng.normal(0.0, 0.74, COHORT)
+            for level, step in zip(LOAD_LEVELS, (0.0, 0.5, 1.0), strict=True)
         }
-        grid[nation] = (
+        grid[regime] = (
             levels,
             tuple((a, b, _paired_p(levels[a], levels[b])) for a, b in pairs),
         )
@@ -289,50 +327,38 @@ def expected_goals(seed: int = 14) -> tuple[np.ndarray, np.ndarray]:
     return means, errors
 
 
-STAGES_OF_THE_ROAD = ("The Shire", "The Road", "The Return")
-# Six measures of one company at those three stages: title, unit, the three means, and the spread.
-# The UNITS ARE DELIBERATELY UNLIKE EACH OTHER — a count, a weight, an hour, and one that runs into
-# five figures — because that is the case a per-panel scale exists for. On one shared scale the
-# steps would flatten every other panel into a line, and the panel that needs a thousands separator
-# would never get to show it.
-JOURNEY_MEASURES: tuple[tuple[str, str, tuple[float, float, float], float], ...] = (
-    ("Second breakfasts", "per day", (2.4, 0.7, 1.9), 0.26),
-    ("Pack weight", "kg", (11.0, 18.4, 8.6), 2.6),
-    ("Steps walked", "per day", (6200.0, 21500.0, 7400.0), 1700.0),
-    ("Sleep", "hours", (9.1, 5.3, 8.4), 1.05),
-    ("Songs sung", "per day", (4.3, 1.2, 3.7), 0.95),
-    ("Pipe-weed", "oz per week", (3.1, 1.4, 3.0), 0.42),
+PROTOCOL_STAGES = ("Baseline", "Challenge", "Recovery")
+# Six invented endpoints across three repeated stages: title, unit, three round means, spread, and
+# optional bounded ceiling. Chosen to span heterogeneous units — a 0-9 bounded rating, a rate, a
+# five-figure power that needs thousands grouping, hours, milliseconds, and a recovered ratio.
+STAGE_ENDPOINTS: tuple[tuple[str, str, tuple[float, float, float], float, float | None], ...] = (
+    ("Subjective rating", "score (0\u20139)", (2.8, 6.4, 3.3), 0.95, 9.0),
+    ("Event rate", "per min", (11.0, 18.4, 9.2), 2.5, None),
+    ("Band power", "\u00b5V\u00b2", (6200.0, 21500.0, 7400.0), 1700.0, None),
+    ("Recovery window", "hours", (9.1, 5.3, 8.4), 1.05, None),
+    ("Response latency", "ms", (420.0, 290.0, 395.0), 38.0, None),
+    ("Gain index", "ratio", (3.1, 1.4, 3.0), 0.42, None),
 )
 
 
-def journey_measures(
+def stage_endpoints(
     seed: int = 15,
-) -> dict[str, tuple[str, dict[str, np.ndarray], tuple[tuple[str, str, float], ...]]]:
-    """One company, six measures, three stages of the road. Entirely invented.
-
-    The shape a condition grid takes: the CONDITIONS are the same in every panel and the MEASURE
-    changes, so the grid answers one question six ways rather than asking six questions. Every
-    panel's comparison is therefore the same comparison, which is what lets a reader read down the
-    column instead of re-orienting at each panel.
-
-    The road is the hard stage in every measure and the return recovers most but not all of it,
-    except the pipe-weed, which recovers all of it. A grid wants one panel that does not follow the
-    pattern, or a reader learns the pattern from the first panel and stops looking.
-    """
+) -> dict[str, tuple[str, dict[str, np.ndarray], tuple[tuple[str, str, float], ...], float | None]]:
+    """One synthetic cohort, six heterogeneous endpoints, three stages. Entirely invented."""
     rng = np.random.default_rng(seed)
-    pairs = (("The Shire", "The Road"), ("The Road", "The Return"), ("The Shire", "The Return"))
+    pairs = (("Baseline", "Challenge"), ("Challenge", "Recovery"), ("Baseline", "Recovery"))
     grid = {}
-    for title, unit, means, spread in JOURNEY_MEASURES:
-        # Each walker's own level, in units of the spread, carried across all three stages.
-        walker = rng.normal(0.0, 0.68, COHORT)
-        stages = {
-            stage: mean + walker * spread + rng.normal(0.0, spread * 0.72, COHORT)
-            for stage, mean in zip(STAGES_OF_THE_ROAD, means, strict=True)
-        }
+    for title, unit, means, spread, ceiling in STAGE_ENDPOINTS:
+        subject_offset = rng.normal(0.0, 0.68, COHORT)
+        stages = {}
+        for stage, mean in zip(PROTOCOL_STAGES, means, strict=True):
+            raw = mean + subject_offset * spread + rng.normal(0.0, spread * 0.72, COHORT)
+            stages[stage] = np.clip(raw, 0.0, ceiling) if ceiling is not None else raw
         grid[title] = (
             unit,
             stages,
             tuple((a, b, _paired_p(stages[a], stages[b])) for a, b in pairs),
+            ceiling,
         )
     return grid
 

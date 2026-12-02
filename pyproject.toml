@@ -79,8 +79,3 @@ typeCheckingMode = "standard"
 # .vertices) where the stubs are weakest, so checking them reports stub noise and no defects.
 # pytest is what catches bugs in a test. SHIPPED code is checked strictly.
 exclude = [".venv", "**/__pycache__", "examples/out", "ogviz/**/test*.py"]
-
-[dependency-groups]
-dev = [
-    "pypatree",
-]

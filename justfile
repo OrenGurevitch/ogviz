@@ -2,8 +2,8 @@
 
 # Every path the quality tools look at, named once. It was written out per recipe, and the copies
 # drifted: CI checked `ogviz` while `just` checked `ogviz examples`, so a lint error in an example
-# passed CI, and `generate_readme.py` was in neither.
-SOURCES := "ogviz examples generate_readme.py conftest.py"
+# passed CI.
+SOURCES := "ogviz examples conftest.py"
 
 # `figures` is IN the default gate on purpose. Checking that committed images match a
 # fresh render needs a tolerance for font differences across machines; regenerating them
@@ -12,7 +12,7 @@ SOURCES := "ogviz examples generate_readme.py conftest.py"
 # `strict` rather than `test`, so the default gate is at least as strict as CI. It was `test`, and
 # the difference is exactly the shape of a session that ends with a red main: everything green
 # locally, a deprecation surfacing only on the runner.
-default: lint format typecheck strict figures readme
+default: lint format typecheck strict figures
 
 # WHAT CI RUNS, and the only definition of it. CI used to list its own steps, which is how it came
 # to check fewer paths than the developer did and to typecheck nothing at all. Read-only: no `--fix`
@@ -45,10 +45,6 @@ test:
 strict:
     uv run pytest ogviz -q -W error::DeprecationWarning
 
-# rewrite README.md from README.md.in (the module tree comes from pypatree)
-readme:
-    uv run python generate_readme.py
-
-# regenerate every example image
+# regenerate every example image and examples/README.md
 figures:
     uv run python -m examples

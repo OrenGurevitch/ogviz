@@ -26,6 +26,7 @@ from ogviz.marks import (
     MEDIAN_EDGE_WIDTH,
     MEDIAN_SIZE,
     VIOLIN_ALPHA,
+    VIOLIN_EDGE_ALPHA,
     Z_IQR,
     Z_MEAN_LINE,
     Z_MEDIAN_DOT,
@@ -60,6 +61,9 @@ def half_violin(
     *,
     width: float = PAIR_WIDTH,
     alpha: float = VIOLIN_ALPHA,
+    outline: bool = True,
+    edge_width: float = 1.3,
+    edge_alpha: float = VIOLIN_EDGE_ALPHA,
 ) -> None:
     """One side of a violin, clipped at the centre line.
 
@@ -92,9 +96,17 @@ def half_violin(
             vertices[:, 0] = np.minimum(vertices[:, 0], edge)
         else:
             vertices[:, 0] = np.maximum(vertices[:, 0], edge)
-        body.set_facecolor(color)
-        body.set_alpha(alpha)
-        body.set_edgecolor("none")
+        from matplotlib.colors import to_rgba
+
+        if outline:
+            body.set_alpha(None)
+            body.set_facecolor(to_rgba(color, alpha))
+            body.set_edgecolor(to_rgba(color, edge_alpha))
+            body.set_linewidth(edge_width)
+        else:
+            body.set_facecolor(color)
+            body.set_alpha(alpha)
+            body.set_edgecolor("none")
         body.set_zorder(Z_VIOLIN)
 
 

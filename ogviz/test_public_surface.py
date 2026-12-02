@@ -124,38 +124,43 @@ def test_a_complaint_that_names_a_function_names_one_a_reader_can_import() -> No
     plt.close(fig)
 
 
-def test_every_helper_the_readme_index_names_is_importable() -> None:
-    """The README's "Find the helper" table is a promise per row, checked against the package.
-
-    Read from the TEMPLATE's text, so a row added later is held to it without anyone listing the
-    row here. A helper named there and missing from the top level is the same defect as a
-    complaint suggesting a function nobody can import.
-    """
+def test_every_ogviz_symbol_named_in_the_readme_is_importable() -> None:
+    """Every `ogviz` symbol imported or called in `README.md` must exist on the package root."""
     import re
     from pathlib import Path
 
     import ogviz
 
-    template = (Path(__file__).resolve().parent.parent / "README.md.in").read_text()
-    start = template.index("## Find the helper")
-    table = template[start : template.index("\n## ", start + 1)]
-    named = set(re.findall(r"`(?:ogviz\.)?([A-Za-z_]\w*)\(", table))
-    assert len(named) > 15, f"the premise: the table still names its helpers, found {named}"
-    missing = sorted(name for name in named if not callable(getattr(ogviz, name, None)))
-    assert missing == [], f"the README index names {missing}, which `import ogviz` cannot reach"
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text()
+    imported: set[str] = set()
+    for block in re.findall(r"from ogviz import \(([^)]+)\)", readme):
+        imported.update(re.findall(r"\b([A-Za-z_]\w*)\b", block))
+    called = set(re.findall(r"\bogviz\.([A-Za-z_]\w*)\(", readme))
+    indexed = set(re.findall(r"`([A-Za-z_]\w*)\(\)`", readme))
+    named = imported | called | indexed
+    assert len(named) >= 25, f"premise: README.md still lists its core surface, found {named}"
+    missing = sorted(name for name in named if not hasattr(ogviz, name))
+    assert missing == [], f"README.md names {missing}, which `import ogviz` cannot reach"
 
 
 def test_the_readme_quickstart_is_the_file_the_gallery_runs() -> None:
-    """The README's first code block comes from `examples/quickstart.py`, which is plate 00.
+    """The README's Quickstart block must match `examples/quickstart.py`, which is plate 00.
 
-    It was typed into the template and nothing ran it, so a check added later refused it as
-    written. The template must carry the marker, and the file the cut marker.
+    `README.md` is edited directly, so equality here keeps the copy-pasted snippet and the gated
+    file in lockstep without a template generator.
     """
+    import re
     from pathlib import Path
 
     import examples.__main__ as gallery
 
     root = Path(__file__).resolve().parent.parent
-    assert "{{QUICKSTART}}" in (root / "README.md.in").read_text()
-    assert "# --8<-- README\n" in (root / "examples" / "quickstart.py").read_text()
+    readme = (root / "README.md").read_text()
+    section = readme[readme.index("## Quickstart") :]
+    blocks = re.findall(r"```python\n(.*?)\n```", section, flags=re.DOTALL)
+    assert blocks, "README.md Quickstart section has no python code block"
+    script = (root / "examples" / "quickstart.py").read_text().strip()
+    assert blocks[0].strip() == script, (
+        "README.md's Quickstart python block drifted from examples/quickstart.py"
+    )
     assert gallery.EXAMPLES[0] is gallery.quickstart

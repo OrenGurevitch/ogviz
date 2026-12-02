@@ -38,7 +38,6 @@ from examples.data import (
     BENCHMARK_ARMS,
     BENCHMARK_GROUPS,
     BENCHMARK_METRICS,
-    BENDING_LEVELS,
     BLOCKS,
     COHORT,
     CONDITION_TINTS,
@@ -48,15 +47,16 @@ from examples.data import (
     DOMAINS,
     FORMATIONS,
     LEAGUE_AVERAGE_XG,
+    LOAD_LEVELS,
     METRICS,
-    NATIONS,
+    PROTOCOL_STAGES,
+    REGIMES,
+    SESSION_CONDITIONS,
     SPECTRAL_BANDS,
-    STAGES_OF_THE_ROAD,
     SYSTEMS,
     TREATED,
     TREATED_EDGE,
     benchmark_scores,
-    bending_by_nation,
     concentration_ppm,
     condition_measures,
     correlation_with_interval,
@@ -65,11 +65,13 @@ from examples.data import (
     effort_ladders,
     expected_goals,
     heart_rate_spectra,
-    journey_measures,
     large_magnitudes,
     metric_grid,
     paired_sensors,
+    regime_responses,
+    repeated_session,
     skewed_groups,
+    stage_endpoints,
     two_groups,
 )
 from ogviz import (
@@ -118,6 +120,7 @@ from ogviz import (
     save,
     scale_ticks,
     series_colors,
+    share_value_limits,
     slopegraph,
     spectrogram,
     split_violins,
@@ -138,6 +141,7 @@ from ogviz.tags import mark
 from ogviz.units import to_points
 
 OUT = Path(__file__).parent / "out"
+_LAST_STEM: str | None = None
 
 
 def render(fig, name: str) -> None:
@@ -150,15 +154,18 @@ def render(fig, name: str) -> None:
 
     They cannot drift apart: one call writes both, so a regenerated example regenerates the pair.
     """
+    global _LAST_STEM
     save(fig, OUT, name, formats=("png", "svg"), dpi=200)
+    _LAST_STEM = name
 
 
 def quickstart() -> None:
     """Plate 00: the README's first code block, run exactly as a reader would paste it.
 
-    The file writes `figures/two_groups.*` relative to where it is run, as the README says it does,
+    The file writes `figures/accuracy.*` relative to where it is run, as the README says it does,
     so it runs in a scratch folder and the pair is copied here under the gallery's numbering.
     """
+    global _LAST_STEM
     script = Path(__file__).parent / "quickstart.py"
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as scratch:
@@ -166,12 +173,13 @@ def quickstart() -> None:
             runpy.run_path(str(script), run_name="__main__")
         for written in sorted(Path(scratch, "figures").iterdir()):
             shutil.copyfile(written, OUT / f"00_quickstart{written.suffix}")
+    _LAST_STEM = "00_quickstart"
 
 
 def _groups(data: dict[str, np.ndarray]) -> list[tuple[float, np.ndarray, str, str]]:
     return [
-        (0.0, data["control"], CONTROL, CONTROL_EDGE),
-        (1.0, data["treated"], TREATED, TREATED_EDGE),
+        (0.0, data["control"], CONDITION_TINTS[0], page_color()),
+        (1.0, data["treated"], CONDITION_TINTS[2], page_color()),
     ]
 
 
@@ -215,16 +223,77 @@ def two_group_violin() -> None:
     """The whole panel in one call: bodies, dots, IQR, mean line, median dot, means, bracket."""
     data = two_groups()
     fig, ax = plt.subplots(figsize=(7.6, 8.0))
-    group_violins(ax, _groups(data), comparisons=[(0.0, 1.0, 0.004)])
+    group_violins(
+        ax,
+        _groups(data),
+        comparisons=[(0.0, 1.0, 0.004)],
+        point_kwargs={"size": 64.0, "edge_width": 0.55},
+    )
     ax.set_ylabel("Measurement (units)", fontsize=18, fontweight="bold", labelpad=8)
     _ticks(ax, data)
     header_bottom = titled(
         fig,
         "Two groups",
-        subtitle="invented sample; marks, limits, means, bracket",
+        subtitle="invented sample; body, dots, IQR, mean, bracket",
     )
     fit_under_header(fig, header_bottom, bottom=0.0)
     render(fig, "01_two_group_violin")
+
+
+def blocks_and_conditions() -> None:
+    """Six ordered blocks (descriptive) beside three pooled conditions on one shared y-scale."""
+    blocks, pooled, tests = repeated_session()
+    subject = identity_colors(COHORT)
+    tint_of = dict(zip(SESSION_CONDITIONS, CONDITION_TINTS, strict=True))
+    seat = {cond: float(index) for index, cond in enumerate(SESSION_CONDITIONS)}
+
+    fig, (left, right) = plt.subplots(
+        1, 2, figsize=(14.4, 6.5), gridspec_kw={"width_ratios": [1.28, 1.0], "wspace": 0.16}
+    )
+    group_violins(
+        left,
+        [
+            (float(i), vals, tint_of[cond], page_color())
+            for i, (_bid, cond, vals) in enumerate(blocks)
+        ],
+        point_colors=[subject] * len(blocks),
+        point_kwargs={"size": 52.0, "edge_width": 0.5},
+        categories=[cond for _bid, cond, _vals in blocks],
+        category_fontsize=15,
+        mean_fontsize=15,
+        mean_weight="normal",
+    )
+    group_violins(
+        right,
+        [(seat[cond], pooled[cond], tint_of[cond], page_color()) for cond in SESSION_CONDITIONS],
+        comparisons=_significant(tests, seat),
+        point_colors=[subject] * len(SESSION_CONDITIONS),
+        point_kwargs={"size": 68.0, "edge_width": 0.5},
+        categories=list(SESSION_CONDITIONS),
+        category_fontsize=15,
+        mean_fontsize=15,
+        mean_weight="normal",
+    )
+    share_value_limits([left, right], label_edge=False)
+    for ax in (left, right):
+        for label in ax.get_xticklabels():
+            label.set_fontweight("bold")
+    left.set_title("Presentation blocks (descriptive)", fontsize=17, fontweight="bold", pad=12)
+    right.set_title("Pooled conditions", fontsize=17, fontweight="bold", pad=12)
+    left.set_ylabel("Response index (units)", fontsize=17, fontweight="bold", labelpad=8)
+    style_axis_text(left, "Blocks (presentation order)", ticks=False)
+    style_axis_text(right, "Condition", ticks=False)
+    header_bottom = titled(
+        fig,
+        "Ordered blocks beside pooled conditions",
+        subtitle=(
+            f"invented cohort (n = {COHORT}); each dot colour tracks one participant "
+            "across all nine violins"
+        ),
+    )
+    fit_under_header(fig, header_bottom, bottom=0.0)
+    panel_letters([left, right], letters="ab")
+    render(fig, "21_blocks_and_conditions")
 
 
 def display_units() -> None:
@@ -242,14 +311,12 @@ def display_units() -> None:
             ax,
             _groups(values),
             comparisons=[(0.0, 1.0, 0.02)],
+            point_kwargs={"size": 48.0, "edge_width": 0.55},
             display_scale=scale,
             thousands_separator=thousands,
             mean_decimals=decimals,
         )
         value_ticks(ax, count=5, scale=scale, thousands_separator=thousands)
-        # Re-applied after choosing ticks: `value_ticks` places them across the whole axis, and the
-        # top of this one is room held open for the bracket, not values anything can take. No
-        # argument — it measures what was drawn, which is not the same as the largest observation.
         ticks_over_data(ax)
         ax.set_ylabel(label, fontsize=17, fontweight="bold", labelpad=8)
         _ticks(ax, values)
@@ -1097,6 +1164,8 @@ def the_gate() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for path, content in rendered:
         path.write_bytes(content)
+    global _LAST_STEM
+    _LAST_STEM = "13_the_gate"
 
 
 def _assert_passes(build) -> None:
@@ -1295,74 +1364,45 @@ def controlled_comparison() -> None:
 
 
 def violin_grid() -> None:
-    """One violin panel per region, EACH ON ITS OWN SCALE — and the figure says so.
+    """One violin panel per regime, EACH ON ITS OWN SCALE — and the figure says so."""
+    regimes = regime_responses()
+    subject = identity_colors(COHORT)
 
-    This grid used to share one value range across all four panels. Measured with
-    `layout.density.panel_emptiness`, that left the two quiet nations 39% and 41% empty at the top:
-    the shared limit has to contain every panel's drawn ink, and one panel's three-bracket stack
-    reaches far above data the others never approach. Roughly a third of that emptiness was bracket
-    headroom only one panel used; the rest was the honest cost of one scale.
-
-    THE COST OF FITTING EACH PANEL IS THAT THE PANELS NO LONGER COMPARE. Four violins the same size
-    on the page now span different ranges, and a reader who compares their shapes without reading
-    the ticks gets the wrong answer. That is not a thing a figure may leave implicit, so the
-    subtitle states it — the same move `controlled_comparison` makes when one of its bars is not
-    comparable with the rest.
-
-    `share_value_limits` is the other answer and is the right one whenever the panels are meant to
-    be read against each other. It is no longer exercised by any example; its tests still cover it.
-    """
-    regions = bending_by_nation()
-    subject = identity_colors(COHORT)  # one colour per bender, the same in all four panels
-
-    # NOT sharey either: a shared matplotlib axis makes the last panel drawn win, so a panel whose
-    # bracket stack is taller gets clipped by a neighbour. Each panel fits itself and keeps it.
     fig, axes = plt.subplots(2, 2, figsize=(13.0, 10.5))
-    for ax, name in zip(axes.flat, NATIONS, strict=True):
-        levels, tests = regions[name]
-        seat = {level: float(index) for index, level in enumerate(BENDING_LEVELS)}
+    for ax, name in zip(axes.flat, REGIMES, strict=True):
+        levels, tests = regimes[name]
+        seat = {level: float(index) for index, level in enumerate(LOAD_LEVELS)}
         group_violins(
             ax,
             [
                 (seat[level], levels[level], fill, page_color())
-                for level, fill in zip(BENDING_LEVELS, CONDITION_TINTS, strict=True)
+                for level, fill in zip(LOAD_LEVELS, CONDITION_TINTS, strict=True)
             ],
             comparisons=_significant(tests, seat),
             bracket_kwargs={"fontsize": GRID_STAR_SIZE},
-            # Every violin holds the same cohort in the same order, so one list of colours serves
-            # all three and a reader can follow one bender from novice to master.
-            point_colors=[subject] * len(BENDING_LEVELS),
+            point_colors=[subject] * len(LOAD_LEVELS),
             outline_violins=True,
-            # The rim is the page rather than a darker tint: at this dot size a dark rim is under a
-            # pixel wide, so it antialiases into a grey halo and the cloud reads as smudged instead
-            # of as separate dots. A page-coloured rim separates them without darkening them.
-            point_kwargs={"edge_width": 0.5, "size": 26.0},
-            categories=list(BENDING_LEVELS),
+            point_kwargs={"edge_width": 0.5, "size": 36.0},
+            categories=list(LOAD_LEVELS),
             category_fontsize=15,
-            # Turned down from the house default: this row appears in all four panels, and at full
-            # weight the twelve numbers become the loudest ink on a figure about twelve shapes.
             mean_fontsize=15,
             mean_weight="normal",
-            # PINNED across the panels even though the scales are not. `printed_means` picks its
-            # decimals from the largest value in ITS OWN row, and the four rows came out as
-            # 0.32 / 0.133 / 0.011 / 0.0120 — four spellings of one quantity, with the Fire Nation's
-            # noise-level row reading as the most precise measurement on the figure. The scales may
-            # differ; how a number is written is still one decision for the whole grid.
             mean_decimals=2,
         )
         ax.set_title(name, fontsize=17, fontweight="bold", pad=14)
         for label in ax.get_xticklabels():
             label.set_fontweight("bold")
     for ax in axes[-1]:
-        style_axis_text(ax, "Training level", ticks=False)
+        style_axis_text(ax, "Load level", ticks=False)
     for ax in axes[:, 0]:
-        ax.set_ylabel("Bending strength (arbitrary)", fontsize=16, fontweight="bold", labelpad=8)
+        ax.set_ylabel("Response gain (z)", fontsize=16, fontweight="bold", labelpad=8)
     header_bottom = titled(
         fig,
-        "Three levels of training, four nations",
+        "Three load levels across four signal regimes",
         subtitle="invented cohort, own scale per panel \u2014 brackets where p < 0.05",
     )
     fit_under_header(fig, header_bottom, bottom=0.0)
+    panel_letters(list(axes.flat), letters="abcd")
     render(fig, "03_violin_grid")
 
 
@@ -1401,163 +1441,151 @@ def effort_curves() -> None:
 
 
 def comparison_table() -> None:
-    """A table drawn as a figure, so it ships into a slide with the same type as the charts.
-
-    Carries a caption, which is off everywhere else: this is the case captions exist for, a figure
-    that travels as a file and has to say where its numbers came from. Here that means admitting
-    they came from nowhere.
-
-    The shape is the one a comparison table is for. One column dominates, so it is highlighted and
-    holds most of the shaded cells — but not all of them, and two of its columns are near-identical,
-    which is a finding the table should let the reader see rather than hide.
-    """
+    """A model-card benchmark table drawn as a figure in the house typography."""
     rows = [
         Row(
-            "Power level",
+            "Voxel overlap",
             (
-                Cell("28,000,000", best=True),
-                Cell("150,000"),
-                Cell("155,000"),
-                Cell("152,000"),
-                Cell("1,400,000"),
+                Cell("0.790", best=True),
+                Cell("0.771"),
+                Cell("0.762"),
+                Cell("0.787"),
+                Cell("0.738"),
             ),
-            sub="scouter, reads high and then explodes",
+            sub="Dice score across held-out cases",
         ),
         Row(
-            "Cool level",
-            (Cell("99.4%", best=True), Cell("71.0%"), Cell("73.0%"), Cell("88.0%"), Cell("64.0%")),
-            sub="fan poll, entirely invented",
+            "Object detection",
+            (
+                Cell("0.741", best=True),
+                Cell("0.703"),
+                Cell("0.692"),
+                Cell("0.681"),
+                Cell("0.617"),
+            ),
+            sub="instance-level F1",
         ),
         Row(
-            "Speed",
+            "Object recall",
             (
-                Cell("Mach 402", best=True),
-                Cell("Mach 61"),
-                Cell("Mach 63"),
-                Cell("Mach 62"),
-                Cell("Mach 140"),
+                Cell("0.712", best=True),
+                Cell("0.701"),
+                Cell("0.662"),
+                Cell("0.644"),
+                Cell("0.581"),
             ),
-            sub="Snake Way, one lap",
+            sub="fraction of true instances found",
         ),
         Row(
-            "Ki control",
+            "Object precision",
             (
-                Cell("96%", sub="effortless", best=True),
-                Cell("61%", sub="strained"),
-                Cell("63%", sub="strained"),
-                Cell("74%", sub="furious"),
-                Cell("91%", sub="calm"),
+                Cell("0.801", sub="2-member"),
+                Cell("0.779", sub="single"),
+                Cell("0.812", sub="single", best=True),
+                Cell("0.769", sub="5-fold"),
+                Cell("0.742", sub="5-fold"),
             ),
-            sub="share of ki that reaches the target",
+            sub="fraction of predicted instances real",
             height=1.4,
         ),
         Row(
-            "Hair",
+            "Boundary error",
             (
-                Cell("waist length", best=True),
-                Cell("spiked"),
-                Cell("spiked"),
-                Cell("spiked"),
-                Cell("spiked"),
+                Cell("4.62 mm"),
+                Cell("5.14 mm"),
+                Cell("5.38 mm"),
+                Cell("4.41 mm", best=True),
+                Cell("8.93 mm"),
             ),
-            sub="a real difference, unlike the two beside it",
+            sub="95th-percentile distance; lower is better",
         ),
         Row(
-            "Stamina drain",
+            "Volume ratio",
             (
-                Cell("14%/min"),
-                Cell("3%/min", best=True),
-                Cell("9%/min"),
-                Cell("11%/min"),
-                Cell("5%/min"),
+                Cell("1.02\u00d7", best=True),
+                Cell("1.09\u00d7"),
+                Cell("0.94\u00d7"),
+                Cell("1.14\u00d7"),
+                Cell("1.28\u00d7"),
             ),
-            sub="lower is better — the one row the fourth form loses",
+            sub="predicted / reference, 1.00\u00d7 = calibrated",
         ),
         Row(
-            "Transformation scream",
-            (Cell("42 s", best=True), Cell("18 s"), Cell("19 s"), Cell("31 s"), Cell("11 s")),
-            sub="uninterrupted, measured at the cliff edge",
-        ),
-        Row(
-            "Tail",
-            (Cell("yes", best=True), Cell(), Cell(), Cell(), Cell()),
-            sub="the em dash is 'measured, absent' — not zero",
+            "Training compute",
+            (
+                Cell("1.4 GPU-h"),
+                Cell("0.7 GPU-h"),
+                Cell("0.6 GPU-h", best=True),
+                Cell("18.5 GPU-h"),
+                Cell(),
+            ),
+            sub="em dash marks an external baseline whose training cost was not measured",
         ),
     ]
-    fig, ax = plt.subplots(figsize=(14.0, 8.4))
+    fig, ax = plt.subplots(figsize=(14.0, 8.0))
     table_panel(
         ax,
-        ["Goku SSJ4", "Goku SSJ1", "Goku SSJ2", "Vegeta SSJ2", "Gohan SSJ2"],
+        list(BENCHMARK_ARMS),
         rows,
         highlight=0,
-        highlight_color="#E8552D",
+        highlight_color=SERIES[0],
     )
     caption(
         fig,
-        "Source: nothing. Every number here is invented to show the layout. Notes: the em dash "
-        "marks a measurement that was not taken, which is not the same as a zero. Shaded cells are "
-        "the strongest value in their row, including the one row where that is not the "
-        "highlighted column. Super Saiyan 1 and 2 sit within a few percent of each other on "
-        "every row but hair.",
-        heading="Super Saiyan forms, compared",
+        "Invented numbers matching the five benchmark arms in plate 19. Shaded cells mark the "
+        "strongest value in each row — including precision, boundary error, and compute, where "
+        "other arms outperform the highlighted ensemble. An em dash marks an unmeasured quantity "
+        "rather than a zero.",
+        heading="Benchmark decomposition across five methods",
     )
     render(fig, "16_comparison_table")
 
 
-# Grouped by what the panel IS, and numbered to match. A gallery ordered by the date each example
-# was written asks the reader to hold twelve unrelated things in mind; ordered by kind, the violin
-# panels are one idea with five variations.
 def violin_grid_tall() -> None:
-    """THE CONDITION GRID: six measures of one company at the same three stages of the road.
-
-    The other grid holds one quantity and varies the panel's subject; this one varies the QUANTITY
-    and holds the comparison fixed, which is the arrangement that lets a reader read straight down
-    the column. Every panel asks the same question, so the answer is the only thing that changes.
-
-    NO SHARED SCALE HERE, and that is the difference the two grids exist to show. These measures
-    are counts, a weight, hours and a step total in five figures: put them on one axis and five
-    panels flatten into a line. So each panel carries its own scale and says its own unit in the y
-    label — short, because "hours" is the whole label a panel needs when its title is already
-    "Sleep". A long label repeated six times is six copies of the same sentence.
-    """
-    measures = journey_measures()
-    subject = identity_colors(COHORT)  # one colour per walker, the same in all six panels
+    """Six heterogeneous endpoints across three protocol stages, each on its own scale."""
+    measures = stage_endpoints()
+    subject = identity_colors(COHORT)
     fig, axes = plt.subplots(3, 2, figsize=(13.0, 15.5))
-    seat = {stage: float(index) for index, stage in enumerate(STAGES_OF_THE_ROAD)}
-    for ax, (title, (unit, stages, tests)) in zip(axes.flat, measures.items(), strict=True):
+    seat = {stage: float(index) for index, stage in enumerate(PROTOCOL_STAGES)}
+    for ax, (title, (unit, stages, tests, ceiling)) in zip(
+        axes.flat, measures.items(), strict=True
+    ):
         group_violins(
             ax,
             [
                 (seat[stage], stages[stage], fill, page_color())
-                for stage, fill in zip(STAGES_OF_THE_ROAD, CONDITION_TINTS, strict=True)
+                for stage, fill in zip(PROTOCOL_STAGES, CONDITION_TINTS, strict=True)
             ],
             comparisons=_significant(tests, seat),
             bracket_kwargs={"fontsize": GRID_STAR_SIZE},
-            point_colors=[subject] * len(STAGES_OF_THE_ROAD),
+            point_colors=[subject] * len(PROTOCOL_STAGES),
             outline_violins=True,
-            point_kwargs={"edge_width": 0.5, "size": 26.0},
-            categories=list(STAGES_OF_THE_ROAD),
+            point_kwargs={"edge_width": 0.5, "size": 34.0},
+            categories=list(PROTOCOL_STAGES),
             category_fontsize=14,
             mean_fontsize=15,
             mean_weight="normal",
+            anchor_value=0.0 if ceiling is not None else None,
         )
-        # Per-panel scales mean per-panel TICKS, and the step panel is why: matplotlib's default
-        # formatter writes 10000, which the gate refuses. Then `ticks_over_data`, because the top
-        # of each panel is room held open for the bracket stack rather than values.
-        value_ticks(ax, count=4)
-        ticks_over_data(ax)
+        if ceiling is not None:
+            ticks = scale_ticks(ceiling)
+            ax.set_yticks(ticks, [format_value(t) for t in ticks])
+        else:
+            value_ticks(ax, count=4)
+            ticks_over_data(ax)
         ax.set_title(title, fontsize=16, fontweight="bold", pad=12)
         ax.set_ylabel(unit, fontsize=14, labelpad=8)
         for label in ax.get_xticklabels():
             label.set_fontweight("bold")
     for ax in axes[-1]:
-        style_axis_text(ax, "Stage of the road", ticks=False)
+        style_axis_text(ax, "Protocol stage", ticks=False)
     header_bottom = titled(
         fig,
-        "One company, six measures, three stages of the road",
-        subtitle="invented numbers, own scale per panel; a bracket is drawn only where p < 0.05",
+        "Six synthetic endpoints across three stages",
+        subtitle="invented cohort, own scale per panel \u2014 brackets where p < 0.05",
     )
     fit_under_header(fig, header_bottom, bottom=0.0)
+    panel_letters(list(axes.flat), letters="abcdef")
     render(fig, "04_violin_grid_tall")
 
 
@@ -1592,14 +1620,54 @@ EXAMPLES = (
     controlled_comparison,
     # Time against frequency: the one panel whose whole quantity is in the colour.
     stft_spectrogram,
+    blocks_and_conditions,
 )
 
 
+GALLERY_LEAD = (
+    bar_template,
+    blocks_and_conditions,
+    quickstart,
+    condition_bars,
+    metric_grid_figure,
+    controlled_comparison,
+    bars_with_reference,
+    grouped_bars,
+    horizontal,
+    the_gate,
+    violin_grid,
+    violin_grid_tall,
+    split_violin_pair,
+    two_group_violin,
+    display_units,
+)
+
+
+def _write_gallery_readme(stems: dict[object, str]) -> None:
+    ordered = [*GALLERY_LEAD, *(ex for ex in EXAMPLES if ex not in GALLERY_LEAD)]
+    lines = [
+        "<!-- generated by `python -m examples` — do not edit -->",
+        "# Gallery",
+        "",
+        "Rendered by `uv run just figures` from [`examples/__main__.py`](__main__.py).",
+        "",
+    ]
+    for example in ordered:
+        lines.extend([f"### `{example.__name__}`", "", f"![](out/{stems[example]}.png)", ""])
+    (Path(__file__).parent / "README.md").write_text("\n".join(lines))
+
+
 def main() -> None:
+    global _LAST_STEM
     use_house_style()
+    stems: dict[object, str] = {}
     for example in EXAMPLES:
+        _LAST_STEM = None
         example()
+        assert _LAST_STEM is not None, f"{example.__name__} recorded no output stem"
+        stems[example] = _LAST_STEM
         print(f"  {example.__name__}")
+    _write_gallery_readme(stems)
     print(f"{len(EXAMPLES)} examples -> {OUT}")
 
 

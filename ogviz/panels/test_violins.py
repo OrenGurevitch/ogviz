@@ -115,6 +115,19 @@ def test_outline_violins_gives_each_body_its_own_fill_as_an_edge() -> None:
     assert np.allclose(drawn, wanted), "each body is outlined in its own fill"
     plt.close(fig)
 
+    fig_plain, ax_plain = plt.subplots()
+    group_violins(
+        ax_plain,
+        [
+            (float(i), v, fill, "#FFFFFF")
+            for i, (v, fill) in enumerate(zip(values, fills, strict=True))
+        ],
+        outline_violins=False,
+    )
+    plain_bodies = [art for art in ax_plain.collections if art not in _clouds(ax_plain)]
+    assert all(len(art.get_edgecolor()) == 0 for art in plain_bodies)
+    plt.close(fig_plain)
+
 
 def test_the_new_arguments_left_untouched_change_nothing() -> None:
     """The premise the other tests rest on: these are widenings, not a new default look.

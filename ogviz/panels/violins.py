@@ -466,7 +466,7 @@ def group_violins(
     *,
     comparisons: Sequence[tuple[float, float, float]] = (),
     point_colors: Sequence[Sequence[str] | None] | None = None,
-    outline_violins: bool = False,
+    outline_violins: bool = True,
     categories: Sequence[str] | None = None,
     category_fontsize: float | None = None,
     anchor_value: float | None = None,
@@ -501,13 +501,14 @@ def group_violins(
     one across the conditions. It is indexed against `groups` as given, before empty groups are
     dropped, so a caller need not know which of its groups turned out to have data.
 
-    `outline_violins` gives each body an outline in its OWN FILL COLOUR, for the pale-fill look: a
-    fill dropped to a low alpha so the dots on top stay legible needs an edge, or a narrow waist
-    fades out and the body stops reading as one shape. It is off by default and it is a per-group
-    fact, which is why it is a flag here rather than an `edge_color` in `violin_kwargs` — those
-    kwargs are one dict for every group, so a caller could only give all the bodies one edge. The
-    group's own `edge colour` is NOT used, because that one is the dots' rim: on a crowded cloud
-    the rim wants the page colour, to separate overlapping dots without darkening them.
+    `outline_violins` gives each body an outline in its OWN FILL COLOUR (on by default to match
+    `VIOLIN_ALPHA = 0.18`): an airy fill keeps the dots on top legible and needs a crisp edge so a
+    narrow waist reads as one continuous shape. Pass `outline_violins=False` for a borderless
+    silhouette. It is a per-group fact, which is why it is a flag here rather than an `edge_color`
+    in `violin_kwargs` — those kwargs are one dict for every group, so a caller could only give all
+    the bodies one edge. The group's own `edge colour` is NOT used, because that one is the dots'
+    rim: on a crowded cloud the rim wants the page colour, to separate overlapping dots without
+    darkening them.
     `anchor_value` forces a value into the range (0 for a zero-anchored measure).
     `label_for` overrides what a bracket's label says, the way `bracket_stack` does.
     `display_scale` converts the stored unit to the printed one — a quantity stored in ppm and

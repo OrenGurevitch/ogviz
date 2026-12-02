@@ -666,33 +666,33 @@ def test_the_gallery_uses_every_name_its_data_module_exports() -> None:
     )
 
 
-def test_every_rendered_figure_is_shown_once_and_labelled_once() -> None:
-    """The gallery labels panels 1A, 3E and so on, so one can be asked for by name.
+def test_every_rendered_figure_is_indexed_and_readme_links_resolve() -> None:
+    """`README.md` shows the lead figures and `examples/README.md` indexes all 21 plates.
 
-    Which only works if the labels and the figures stay in step, and they are maintained in two
-    different files by hand. Three figures were replaced in two days while this was being written;
-    each time the caption beside the new one still described the old, and once a figure was left
-    referenced after its file was deleted. None of that fails anything on its own.
-
-    Checks the three ways it can go wrong: a rendered figure nobody shows, a reference to a figure
-    that is not rendered, and a label used twice or missing.
+    Checks that root `README.md` never points at a missing or duplicate PNG, and that
+    `examples/README.md` lists every rendered figure in `examples/out/` once and only once.
     """
     import re
     from pathlib import Path
 
     root = Path(__file__).resolve().parent.parent.parent
-    source = (root / "README.md.in").read_text()
-    shown = re.findall(r"examples/out/(\d\d_[a-z_]+)\.png", source)
     rendered = sorted(path.stem for path in (root / "examples" / "out").glob("*.png"))
 
+    readme = (root / "README.md").read_text()
+    lead = re.findall(r"examples/out/(\d\d_[a-z_]+)\.png", readme)
+    assert lead, "README.md shows no example figures"
+    assert len(lead) == len(set(lead)), f"README.md repeats a figure: {lead}"
+    assert set(lead) <= set(rendered), (
+        f"README.md links missing figure(s): {set(lead) - set(rendered)}"
+    )
+
+    gallery_doc = (root / "examples" / "README.md").read_text()
+    shown = re.findall(r"out/(\d\d_[a-z_]+)\.png", gallery_doc)
     assert sorted(set(shown)) == rendered, (
         f"shown but not rendered: {sorted(set(shown) - set(rendered))}; "
         f"rendered but not shown: {sorted(set(rendered) - set(shown))}"
     )
-    assert len(shown) == len(set(shown)), "a figure is shown twice"
-    labels = re.findall(r"<b>(\d[A-E]?)</b>", source)
-    assert len(labels) == len(rendered), f"{len(labels)} labels for {len(rendered)} figures"
-    assert len(labels) == len(set(labels)), f"a label is used twice: {labels}"
+    assert len(shown) == len(set(shown)), "a figure is shown twice in examples/README.md"
 
 
 def test_a_buried_threshold_is_named_on_a_panel_ogviz_did_not_draw() -> None:

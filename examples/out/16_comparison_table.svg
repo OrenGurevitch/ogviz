@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="866.16pt" height="608.9184pt" viewBox="0 0 866.16 608.9184" xmlns="http://www.w3.org/2000/svg" version="1.1">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="866.16pt" height="580.608pt" viewBox="0 0 866.16 580.608" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
@@ -20,8 +20,8 @@
  </defs>
  <g id="figure_1">
   <g id="patch_1">
-   <path d="M 0 608.9184 
-L 866.16 608.9184 
+   <path d="M 0 580.608 
+L 866.16 580.608 
 L 866.16 0 
 L 0 0 
 z
@@ -29,338 +29,304 @@ z
   </g>
   <g id="axes_1">
    <g id="patch_2">
-    <path d="M 360.440423 157.174052 
-L 459.484231 157.174052 
-L 459.484231 101.995798 
-L 360.440423 101.995798 
+    <path d="M 447.687838 163.815485 
+L 528.113969 163.815485 
+L 528.113969 105.395852 
+L 447.687838 105.395852 
 z
-" clip-path="url(#p7ddeac1d0d)" style="fill: #f9e1d9"/>
+" clip-path="url(#pf25d224af1)" style="fill: #dbe8f6"/>
    </g>
    <g id="patch_3">
-    <path d="M 360.440423 212.352306 
-L 459.484231 212.352306 
-L 459.484231 157.174052 
-L 360.440423 157.174052 
+    <path d="M 447.687838 222.235117 
+L 528.113969 222.235117 
+L 528.113969 163.815485 
+L 447.687838 163.815485 
 z
-" clip-path="url(#p7ddeac1d0d)" style="fill: #f9e1d9"/>
+" clip-path="url(#pf25d224af1)" style="fill: #dbe8f6"/>
    </g>
    <g id="patch_4">
-    <path d="M 360.440423 267.53056 
-L 459.484231 267.53056 
-L 459.484231 212.352306 
-L 360.440423 212.352306 
+    <path d="M 447.687838 280.65475 
+L 528.113969 280.65475 
+L 528.113969 222.235117 
+L 447.687838 222.235117 
 z
-" clip-path="url(#p7ddeac1d0d)" style="fill: #f9e1d9"/>
+" clip-path="url(#pf25d224af1)" style="fill: #dbe8f6"/>
    </g>
    <g id="patch_5">
-    <path d="M 360.440423 344.780116 
-L 459.484231 344.780116 
-L 459.484231 267.53056 
-L 360.440423 267.53056 
+    <path d="M 609.435756 362.442235 
+L 690.757543 362.442235 
+L 690.757543 280.65475 
+L 609.435756 280.65475 
 z
-" clip-path="url(#p7ddeac1d0d)" style="fill: #f9e1d9"/>
+" clip-path="url(#pf25d224af1)" style="fill: #dbe8f6"/>
    </g>
    <g id="patch_6">
-    <path d="M 360.440423 399.95837 
-L 459.484231 399.95837 
-L 459.484231 344.780116 
-L 360.440423 344.780116 
+    <path d="M 690.757543 420.861868 
+L 778.579587 420.861868 
+L 778.579587 362.442235 
+L 690.757543 362.442235 
 z
-" clip-path="url(#p7ddeac1d0d)" style="fill: #f9e1d9"/>
+" clip-path="url(#pf25d224af1)" style="fill: #dbe8f6"/>
    </g>
    <g id="patch_7">
-    <path d="M 459.484231 455.136625 
-L 552.791884 455.136625 
-L 552.791884 399.95837 
-L 459.484231 399.95837 
+    <path d="M 447.687838 479.2815 
+L 528.113969 479.2815 
+L 528.113969 420.861868 
+L 447.687838 420.861868 
 z
-" clip-path="url(#p7ddeac1d0d)" style="fill: #f9e1d9"/>
+" clip-path="url(#pf25d224af1)" style="fill: #dbe8f6"/>
    </g>
    <g id="patch_8">
-    <path d="M 360.440423 510.314879 
-L 459.484231 510.314879 
-L 459.484231 455.136625 
-L 360.440423 455.136625 
+    <path d="M 609.435756 537.701133 
+L 690.757543 537.701133 
+L 690.757543 479.2815 
+L 609.435756 479.2815 
 z
-" clip-path="url(#p7ddeac1d0d)" style="fill: #f9e1d9"/>
-   </g>
-   <g id="patch_9">
-    <path d="M 360.440423 565.493133 
-L 459.484231 565.493133 
-L 459.484231 510.314879 
-L 360.440423 510.314879 
-z
-" clip-path="url(#p7ddeac1d0d)" style="fill: #f9e1d9"/>
+" clip-path="url(#pf25d224af1)" style="fill: #dbe8f6"/>
    </g>
    <g id="line2d_1">
-    <path d="M 77.76 101.995798 
-L 858.96 101.995798 
+    <path d="M 77.76 105.395852 
+L 858.96 105.395852 
 " style="fill: none; stroke: #e7e5dd; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_2">
-    <path d="M 77.76 157.174052 
-L 858.96 157.174052 
+    <path d="M 77.76 163.815485 
+L 858.96 163.815485 
 " style="fill: none; stroke: #e7e5dd; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_3">
-    <path d="M 77.76 212.352306 
-L 858.96 212.352306 
+    <path d="M 77.76 222.235117 
+L 858.96 222.235117 
 " style="fill: none; stroke: #e7e5dd; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_4">
-    <path d="M 77.76 267.53056 
-L 858.96 267.53056 
+    <path d="M 77.76 280.65475 
+L 858.96 280.65475 
 " style="fill: none; stroke: #e7e5dd; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_5">
-    <path d="M 77.76 344.780116 
-L 858.96 344.780116 
+    <path d="M 77.76 362.442235 
+L 858.96 362.442235 
 " style="fill: none; stroke: #e7e5dd; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_6">
-    <path d="M 77.76 399.95837 
-L 858.96 399.95837 
+    <path d="M 77.76 420.861868 
+L 858.96 420.861868 
 " style="fill: none; stroke: #e7e5dd; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_7">
-    <path d="M 77.76 455.136625 
-L 858.96 455.136625 
+    <path d="M 77.76 479.2815 
+L 858.96 479.2815 
 " style="fill: none; stroke: #e7e5dd; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_8">
-    <path d="M 77.76 510.314879 
-L 858.96 510.314879 
+    <path d="M 77.76 537.701133 
+L 858.96 537.701133 
 " style="fill: none; stroke: #e7e5dd; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
-   <g id="line2d_9">
-    <path d="M 77.76 565.493133 
-L 858.96 565.493133 
-" style="fill: none; stroke: #e7e5dd; stroke-width: 0.8; stroke-linecap: square"/>
-   </g>
-   <g id="patch_10">
-    <path d="M 369.814823 565.493133 
-L 450.109831 565.493133 
-Q 459.484231 565.493133 459.484231 559.136598 
-L 459.484231 42.138428 
-Q 459.484231 35.781893 450.109831 35.781893 
-L 369.814823 35.781893 
-Q 360.440423 35.781893 360.440423 42.138428 
-L 360.440423 559.136598 
-Q 360.440423 565.493133 369.814823 565.493133 
-L 369.814823 565.493133 
+   <g id="patch_9">
+    <path d="M 457.062238 537.701133 
+L 518.739569 537.701133 
+Q 528.113969 537.701133 528.113969 531.672227 
+L 528.113969 41.321199 
+Q 528.113969 35.292293 518.739569 35.292293 
+L 457.062238 35.292293 
+Q 447.687838 35.292293 447.687838 41.321199 
+L 447.687838 531.672227 
+Q 447.687838 537.701133 457.062238 537.701133 
+L 457.062238 537.701133 
 z
-" style="fill: none; stroke: #e8552d; stroke-width: 1.8; stroke-linejoin: miter"/>
+" style="fill: none; stroke: #2e7ce0; stroke-width: 1.8; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="409.962327" y="68.683619" transform="rotate(-0 409.962327 68.683619)">Goku SSJ4</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="487.900903" y="69.944363" transform="rotate(-0 487.900903 69.944363)">Ensemble</text>
    </g>
    <g id="text_2">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="506.138058" y="68.683619" transform="rotate(-0 506.138058 68.683619)">Goku SSJ1</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="568.774863" y="69.944363" transform="rotate(-0 568.774863 69.944363)">Method A</text>
    </g>
    <g id="text_3">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="600.412116" y="68.683619" transform="rotate(-0 600.412116 68.683619)">Goku SSJ2</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="650.096649" y="69.944363" transform="rotate(-0 650.096649 69.944363)">Method B</text>
    </g>
    <g id="text_4">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="701.357596" y="68.683502" transform="rotate(-0 701.357596 68.683502)">Vegeta SSJ2</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="734.668565" y="69.944363" transform="rotate(-0 734.668565 69.944363)">Baseline 1</text>
    </g>
    <g id="text_5">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="806.821422" y="68.683619" transform="rotate(-0 806.821422 68.683619)">Gohan SSJ2</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="818.769793" y="69.944363" transform="rotate(-0 818.769793 69.944363)">Baseline 2</text>
    </g>
    <g id="text_6">
-    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="126.191215" transform="rotate(-0 84.0096 126.191215)">Power level</text>
+    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="131.238197" transform="rotate(-0 84.0096 131.238197)">Voxel overlap</text>
    </g>
    <g id="text_7">
-    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="142.62172" transform="rotate(-0 84.0096 142.62172)">scouter, reads high and then explodes</text>
+    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="147.598982" transform="rotate(-0 84.0096 147.598982)">Dice score across held-out cases</text>
    </g>
    <g id="text_8">
-    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="409.962327" y="132.690394" transform="rotate(-0 409.962327 132.690394)">28,000,000</text>
+    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="487.900903" y="137.711137" transform="rotate(-0 487.900903 137.711137)">0.790</text>
    </g>
    <g id="text_9">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="506.138058" y="132.690394" transform="rotate(-0 506.138058 132.690394)">150,000</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="568.774863" y="137.711137" transform="rotate(-0 568.774863 137.711137)">0.771</text>
    </g>
    <g id="text_10">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="600.412116" y="132.690394" transform="rotate(-0 600.412116 132.690394)">155,000</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="650.096649" y="137.711137" transform="rotate(-0 650.096649 137.711137)">0.762</text>
    </g>
    <g id="text_11">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="701.357596" y="132.690394" transform="rotate(-0 701.357596 132.690394)">152,000</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="734.668565" y="137.711137" transform="rotate(-0 734.668565 137.711137)">0.787</text>
    </g>
    <g id="text_12">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="806.821422" y="132.690394" transform="rotate(-0 806.821422 132.690394)">1,400,000</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="818.769793" y="137.711137" transform="rotate(-0 818.769793 137.711137)">0.738</text>
    </g>
    <g id="text_13">
-    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="181.369469" transform="rotate(-0 84.0096 181.369469)">Cool level</text>
+    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="189.660974" transform="rotate(-0 84.0096 189.660974)">Object detection</text>
    </g>
    <g id="text_14">
-    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="197.799974" transform="rotate(-0 84.0096 197.799974)">fan poll, entirely invented</text>
+    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="206.018614" transform="rotate(-0 84.0096 206.018614)">instance-level F1</text>
    </g>
    <g id="text_15">
-    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="409.962327" y="187.868648" transform="rotate(-0 409.962327 187.868648)">99.4%</text>
+    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="487.900903" y="196.13077" transform="rotate(-0 487.900903 196.13077)">0.741</text>
    </g>
    <g id="text_16">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="506.138058" y="187.868648" transform="rotate(-0 506.138058 187.868648)">71.0%</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="568.774863" y="196.13077" transform="rotate(-0 568.774863 196.13077)">0.703</text>
    </g>
    <g id="text_17">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="600.412116" y="187.868648" transform="rotate(-0 600.412116 187.868648)">73.0%</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="650.096649" y="196.13077" transform="rotate(-0 650.096649 196.13077)">0.692</text>
    </g>
    <g id="text_18">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="701.357596" y="187.868648" transform="rotate(-0 701.357596 187.868648)">88.0%</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="734.668565" y="196.13077" transform="rotate(-0 734.668565 196.13077)">0.681</text>
    </g>
    <g id="text_19">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="806.821422" y="187.868648" transform="rotate(-0 806.821422 187.868648)">64.0%</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="818.769793" y="196.13077" transform="rotate(-0 818.769793 196.13077)">0.617</text>
    </g>
    <g id="text_20">
-    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="236.547724" transform="rotate(-0 84.0096 236.547724)">Speed</text>
+    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="248.080606" transform="rotate(-0 84.0096 248.080606)">Object recall</text>
    </g>
    <g id="text_21">
-    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="252.978228" transform="rotate(-0 84.0096 252.978228)">Snake Way, one lap</text>
+    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="264.438247" transform="rotate(-0 84.0096 264.438247)">fraction of true instances found</text>
    </g>
    <g id="text_22">
-    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="409.962327" y="243.046902" transform="rotate(-0 409.962327 243.046902)">Mach 402</text>
+    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="487.900903" y="254.550402" transform="rotate(-0 487.900903 254.550402)">0.712</text>
    </g>
    <g id="text_23">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="506.138058" y="243.046902" transform="rotate(-0 506.138058 243.046902)">Mach 61</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="568.774863" y="254.550402" transform="rotate(-0 568.774863 254.550402)">0.701</text>
    </g>
    <g id="text_24">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="600.412116" y="243.046902" transform="rotate(-0 600.412116 243.046902)">Mach 63</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="650.096649" y="254.550402" transform="rotate(-0 650.096649 254.550402)">0.662</text>
    </g>
    <g id="text_25">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="701.357596" y="243.046902" transform="rotate(-0 701.357596 243.046902)">Mach 62</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="734.668565" y="254.550402" transform="rotate(-0 734.668565 254.550402)">0.644</text>
    </g>
    <g id="text_26">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="806.821422" y="243.046902" transform="rotate(-0 806.821422 243.046902)">Mach 140</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="818.769793" y="254.550402" transform="rotate(-0 818.769793 254.550402)">0.581</text>
    </g>
    <g id="text_27">
-    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="302.761628" transform="rotate(-0 84.0096 302.761628)">Ki control</text>
+    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="318.184165" transform="rotate(-0 84.0096 318.184165)">Object precision</text>
    </g>
    <g id="text_28">
-    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="319.192133" transform="rotate(-0 84.0096 319.192133)">share of ki that reaches the target</text>
+    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="334.541806" transform="rotate(-0 84.0096 334.541806)">fraction of predicted instances real</text>
    </g>
    <g id="text_29">
-    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="409.962327" y="302.891023" transform="rotate(-0 409.962327 302.891023)">96%</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="487.900903" y="318.310415" transform="rotate(-0 487.900903 318.310415)">0.801</text>
    </g>
    <g id="text_30">
-    <text style="font-size: 8.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="409.962327" y="318.933437" transform="rotate(-0 409.962327 318.933437)">effortless</text>
+    <text style="font-size: 8.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="487.900903" y="334.283017" transform="rotate(-0 487.900903 334.283017)">2-member</text>
    </g>
    <g id="text_31">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="506.138058" y="302.891023" transform="rotate(-0 506.138058 302.891023)">61%</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="568.774863" y="318.310415" transform="rotate(-0 568.774863 318.310415)">0.779</text>
    </g>
    <g id="text_32">
-    <text style="font-size: 8.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="506.138058" y="318.933437" transform="rotate(-0 506.138058 318.933437)">strained</text>
+    <text style="font-size: 8.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="568.774863" y="334.282934" transform="rotate(-0 568.774863 334.282934)">single</text>
    </g>
    <g id="text_33">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="600.412116" y="302.891023" transform="rotate(-0 600.412116 302.891023)">63%</text>
+    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="650.096649" y="318.310415" transform="rotate(-0 650.096649 318.310415)">0.812</text>
    </g>
    <g id="text_34">
-    <text style="font-size: 8.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="600.412116" y="318.933437" transform="rotate(-0 600.412116 318.933437)">strained</text>
+    <text style="font-size: 8.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="650.096649" y="334.282934" transform="rotate(-0 650.096649 334.282934)">single</text>
    </g>
    <g id="text_35">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="701.357596" y="302.891023" transform="rotate(-0 701.357596 302.891023)">74%</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="734.668565" y="318.310415" transform="rotate(-0 734.668565 318.310415)">0.769</text>
    </g>
    <g id="text_36">
-    <text style="font-size: 8.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="701.357596" y="318.933437" transform="rotate(-0 701.357596 318.933437)">furious</text>
+    <text style="font-size: 8.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="734.668565" y="334.283017" transform="rotate(-0 734.668565 334.283017)">5-fold</text>
    </g>
    <g id="text_37">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="806.821422" y="302.891023" transform="rotate(-0 806.821422 302.891023)">91%</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="818.769793" y="318.310415" transform="rotate(-0 818.769793 318.310415)">0.742</text>
    </g>
    <g id="text_38">
-    <text style="font-size: 8.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="806.821422" y="318.933437" transform="rotate(-0 806.821422 318.933437)">calm</text>
+    <text style="font-size: 8.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="818.769793" y="334.283017" transform="rotate(-0 818.769793 334.283017)">5-fold</text>
    </g>
    <g id="text_39">
-    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="368.975533" transform="rotate(-0 84.0096 368.975533)">Hair</text>
+    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="388.284467" transform="rotate(-0 84.0096 388.284467)">Boundary error</text>
    </g>
    <g id="text_40">
-    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="385.406131" transform="rotate(-0 84.0096 385.406131)">a real difference, unlike the two beside it</text>
+    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="404.645365" transform="rotate(-0 84.0096 404.645365)">95th-percentile distance; lower is better</text>
    </g>
    <g id="text_41">
-    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="409.962327" y="375.474595" transform="rotate(-0 409.962327 375.474595)">waist length</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="487.900903" y="394.75752" transform="rotate(-0 487.900903 394.75752)">4.62 mm</text>
    </g>
    <g id="text_42">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="506.138058" y="375.474712" transform="rotate(-0 506.138058 375.474712)">spiked</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="568.774863" y="394.75752" transform="rotate(-0 568.774863 394.75752)">5.14 mm</text>
    </g>
    <g id="text_43">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="600.412116" y="375.474712" transform="rotate(-0 600.412116 375.474712)">spiked</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="650.096649" y="394.75752" transform="rotate(-0 650.096649 394.75752)">5.38 mm</text>
    </g>
    <g id="text_44">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="701.357596" y="375.474712" transform="rotate(-0 701.357596 375.474712)">spiked</text>
+    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="734.668565" y="394.75752" transform="rotate(-0 734.668565 394.75752)">4.41 mm</text>
    </g>
    <g id="text_45">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="806.821422" y="375.474712" transform="rotate(-0 806.821422 375.474712)">spiked</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="818.769793" y="394.75752" transform="rotate(-0 818.769793 394.75752)">8.93 mm</text>
    </g>
    <g id="text_46">
-    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="424.153788" transform="rotate(-0 84.0096 424.153788)">Stamina drain</text>
+    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="446.704212" transform="rotate(-0 84.0096 446.704212)">Volume ratio</text>
    </g>
    <g id="text_47">
-    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="440.584385" transform="rotate(-0 84.0096 440.584385)">lower is better — the one row the fourth form loses</text>
+    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="463.064997" transform="rotate(-0 84.0096 463.064997)">predicted / reference, 1.00× = calibrated</text>
    </g>
    <g id="text_48">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="409.962327" y="430.652966" transform="rotate(-0 409.962327 430.652966)">14%/min</text>
+    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="487.900903" y="453.177153" transform="rotate(-0 487.900903 453.177153)">1.02×</text>
    </g>
    <g id="text_49">
-    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="506.138058" y="430.652966" transform="rotate(-0 506.138058 430.652966)">3%/min</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="568.774863" y="453.177153" transform="rotate(-0 568.774863 453.177153)">1.09×</text>
    </g>
    <g id="text_50">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="600.412116" y="430.652966" transform="rotate(-0 600.412116 430.652966)">9%/min</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="650.096649" y="453.177153" transform="rotate(-0 650.096649 453.177153)">0.94×</text>
    </g>
    <g id="text_51">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="701.357596" y="430.652966" transform="rotate(-0 701.357596 430.652966)">11%/min</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="734.668565" y="453.177153" transform="rotate(-0 734.668565 453.177153)">1.14×</text>
    </g>
    <g id="text_52">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="806.821422" y="430.652966" transform="rotate(-0 806.821422 430.652966)">5%/min</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="818.769793" y="453.177153" transform="rotate(-0 818.769793 453.177153)">1.28×</text>
    </g>
    <g id="text_53">
-    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="479.332042" transform="rotate(-0 84.0096 479.332042)">Transformation scream</text>
+    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="505.123732" transform="rotate(-0 84.0096 505.123732)">Training compute</text>
    </g>
    <g id="text_54">
-    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="495.762546" transform="rotate(-0 84.0096 495.762546)">uninterrupted, measured at the cliff edge</text>
+    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="521.484537" transform="rotate(-0 84.0096 521.484537)">em dash marks an external baseline whose training cost was not measured</text>
    </g>
    <g id="text_55">
-    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="409.962327" y="485.83122" transform="rotate(-0 409.962327 485.83122)">42 s</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="487.900903" y="511.596785" transform="rotate(-0 487.900903 511.596785)">1.4 GPU-h</text>
    </g>
    <g id="text_56">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="506.138058" y="485.83122" transform="rotate(-0 506.138058 485.83122)">18 s</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="568.774863" y="511.596785" transform="rotate(-0 568.774863 511.596785)">0.7 GPU-h</text>
    </g>
    <g id="text_57">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="600.412116" y="485.83122" transform="rotate(-0 600.412116 485.83122)">19 s</text>
+    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="650.096649" y="511.596785" transform="rotate(-0 650.096649 511.596785)">0.6 GPU-h</text>
    </g>
    <g id="text_58">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="701.357596" y="485.83122" transform="rotate(-0 701.357596 485.83122)">31 s</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="734.668565" y="511.596785" transform="rotate(-0 734.668565 511.596785)">18.5 GPU-h</text>
    </g>
    <g id="text_59">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="806.821422" y="485.83122" transform="rotate(-0 806.821422 485.83122)">11 s</text>
-   </g>
-   <g id="text_60">
-    <text style="font-size: 11.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="84.0096" y="534.510296" transform="rotate(-0 84.0096 534.510296)">Tail</text>
-   </g>
-   <g id="text_61">
-    <text style="font-size: 9.5px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #5c5b57" x="84.0096" y="550.940893" transform="rotate(-0 84.0096 550.940893)">the em dash is 'measured, absent' — not zero</text>
-   </g>
-   <g id="text_62">
-    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="409.962327" y="541.009357" transform="rotate(-0 409.962327 541.009357)">yes</text>
-   </g>
-   <g id="text_63">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="506.138058" y="541.009474" transform="rotate(-0 506.138058 541.009474)">—</text>
-   </g>
-   <g id="text_64">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="600.412116" y="541.009474" transform="rotate(-0 600.412116 541.009474)">—</text>
-   </g>
-   <g id="text_65">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="701.357596" y="541.009474" transform="rotate(-0 701.357596 541.009474)">—</text>
-   </g>
-   <g id="text_66">
-    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="806.821422" y="541.009474" transform="rotate(-0 806.821422 541.009474)">—</text>
+    <text style="font-size: 12px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #5c5b57" x="818.769793" y="511.596785" transform="rotate(-0 818.769793 511.596785)">—</text>
    </g>
   </g>
-  <g id="text_67">
-   <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="7.2" y="19.713896" transform="rotate(-0 7.2 19.713896)">Super Saiyan forms, compared</text>
+  <g id="text_60">
+   <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="7.2" y="19.799209" transform="rotate(-0 7.2 19.799209)">Benchmark decomposition across five methods</text>
   </g>
-  <g id="text_68">
-   <text style="font-size: 9px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; fill: #5c5b57" transform="translate(7.2 585.043)">Source: nothing. Every number here is invented to show the layout. Notes: the em dash marks a measurement that was not taken, which is not the same as a zero. Shaded cells are the strongest value in their</text>
-   <text style="font-size: 9px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; fill: #5c5b57" transform="translate(7.2 597.712433)">row, including the one row where that is not the highlighted column. Super Saiyan 1 and 2 sit within a few percent of each other on every row but hair.</text>
+  <g id="text_61">
+   <text style="font-size: 9px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; fill: #5c5b57" transform="translate(7.2 556.7326)">Invented numbers matching the five benchmark arms in plate 19. Shaded cells mark the strongest value in each row — including precision, boundary error, and compute, where other arms outperform the</text>
+   <text style="font-size: 9px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; fill: #5c5b57" transform="translate(7.2 569.347189)">highlighted ensemble. An em dash marks an unmeasured quantity rather than a zero.</text>
   </g>
  </g>
  <defs>
-  <clipPath id="p7ddeac1d0d">
-   <rect x="77.76" y="35.781893" width="781.2" height="529.71124"/>
+  <clipPath id="pf25d224af1">
+   <rect x="77.76" y="35.292293" width="781.2" height="502.40884"/>
   </clipPath>
  </defs>
 </svg>

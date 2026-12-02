@@ -62,18 +62,18 @@ Z_MEDIAN_DOT = 8
 # consume this package converged on these values independently of it, one porting the other whole
 # after matching them by hand did not work; they are the defaults here so nobody ports them again.
 VIOLIN_WIDTH = 0.8
-# 0.46, up from 0.28. At 0.28 a body is 72% page, so a muted hue washes out and no choice of colour
-# fixes it: a project that consumes this package kept 0.28 for a while, found its figures too pale
-# to read, and moved to 0.46 with darker group colours; the poster-scale violins that followed read
-# well. The body stays under the dots and well under the mean line, so the stronger fill costs the
-# marks nothing, and the gate's colour-vision check reads the fill colour, which has not moved.
-VIOLIN_ALPHA = 0.46
+# 0.18 paired with a matching 1.3 pt outline (`group_violins(outline_violins=True)`). A heavy fill
+# (0.46) competes with per-observation dots and washes pastel subject palettes out; at 0.18 the
+# body reads as a luminous tint behind the cloud while the matching outline keeps narrow waists
+# crisp, and three condition hues stay well separated on white or warm paper.
+VIOLIN_ALPHA = 0.18
+VIOLIN_EDGE_ALPHA = 0.78
 POINT_SIZE = 30
 POINT_ALPHA = 0.85
 POINT_EDGE_WIDTH = 0.8
 JITTER_FILL = 0.82  # fraction of the local half-width dots may occupy (<1 keeps them inside)
 CENTER_GAP = 0.08  # min x-gap dots keep from the centre marks where the violin is wide
-BOX_COLOR = "#6E6E6E"
+BOX_COLOR = "#5A5852"
 # A short mean TICK, not a second bar. At the 0.15 this was, the mean spanned a quarter of the slot
 # and read as a box drawn over the IQR box; at 0.085 it is a marker ON that box, which is what the
 # mark means — the mean is one number, and a wide bar claims an extent it does not have.
@@ -85,7 +85,7 @@ BOX_WIDTH = 6.0
 WHISKER_WIDTH = 1.5
 MEDIAN_SIZE = 6.0
 MEDIAN_EDGE_WIDTH = 1.6
-MEAN_LINEWIDTH = 2.8
+MEAN_LINEWIDTH = 3.6
 
 # THE CATEGORY AXIS IS PINNED TO THE CELL, and this is the half-slot it is pinned to.
 #
@@ -125,6 +125,7 @@ __all__ = [
     "POINT_EDGE_WIDTH",
     "POINT_SIZE",
     "VIOLIN_ALPHA",
+    "VIOLIN_EDGE_ALPHA",
     "VIOLIN_WIDTH",
     "WHISKER_WIDTH",
     "Z_ERROR",
@@ -155,6 +156,7 @@ def violin(
     alpha: float = VIOLIN_ALPHA,
     edge_color: str | None = None,
     edge_width: float = 1.3,
+    edge_alpha: float = VIOLIN_EDGE_ALPHA,
     zorder: float = Z_VIOLIN,
     orientation: Orientation = "vertical",
 ) -> None:
@@ -163,7 +165,12 @@ def violin(
     `width` is an argument because it is a layout fact, not a house fact: three conditions in a
     cell want a wider body than two groups in a tall panel. Anything a project must be able to
     set per panel belongs in the signature; the default is the house value.
+
+    When `edge_color` is set, fill and edge alphas are written as explicit RGBA colours rather than
+    through `PolyCollection.set_alpha`, which clobbers the outline's opacity to the pale fill's.
     """
+    from matplotlib.colors import to_rgba
+
     parts = ax.violinplot(
         [values],
         positions=[position],
@@ -174,10 +181,14 @@ def violin(
         **violin_orientation_kwarg(orientation),  # type: ignore[arg-type]
     )
     for body in parts["bodies"]:  # type: ignore[union-attr]
-        body.set_facecolor(color)
-        body.set_alpha(alpha)
-        body.set_edgecolor(edge_color if edge_color is not None else "none")
-        if edge_color is not None:
+        if edge_color is None:
+            body.set_facecolor(color)
+            body.set_alpha(alpha)
+            body.set_edgecolor("none")
+        else:
+            body.set_alpha(None)
+            body.set_facecolor(to_rgba(color, alpha))
+            body.set_edgecolor(to_rgba(edge_color, edge_alpha))
             body.set_linewidth(edge_width)
         body.set_zorder(zorder)
 

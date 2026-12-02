@@ -133,13 +133,14 @@ def test_a_narrower_violin_narrows_its_own_jitter() -> None:
 
 
 def test_a_violin_can_carry_a_coloured_outline() -> None:
-    """A lighter fill with a matching edge is a legitimate house variant, not a fork."""
+    """A pale fill with a crisp matching edge must not clobber the edge's opacity."""
     values = np.random.default_rng(2).normal(0.0, 1.0, 30)
     _fig, ax = plt.subplots()
     violin(ax, values, 0.0, "#3FA372", alpha=0.28, edge_color="#3FA372", edge_width=1.3)
     body = ax.collections[0]
-    assert body.get_alpha() == pytest.approx(0.28)
+    assert body.get_facecolor()[0, 3] == pytest.approx(0.28)
     assert body.get_edgecolor().shape[0] == 1
+    assert body.get_edgecolor()[0, 3] > body.get_facecolor()[0, 3]
     plt.close("all")
 
 

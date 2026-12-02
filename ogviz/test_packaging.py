@@ -95,5 +95,5 @@ def test_the_python_floor_is_stated_where_a_reader_will_look(config: dict) -> No
     """The README told readers the matplotlib floor and not the stricter Python one, so someone on
     3.11 met a resolver error from the page that was supposed to tell them what they needed."""
     floor = config["project"]["requires-python"].lstrip(">=")
-    readme = (Path(__file__).resolve().parent.parent / "README.md.in").read_text()
-    assert f"Python ≥ {floor}" in readme, f"README.md.in should state Python ≥ {floor}"
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text()
+    assert f"Python ≥ {floor}" in readme, f"README.md should state Python ≥ {floor}"
