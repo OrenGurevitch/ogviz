@@ -135,7 +135,7 @@ def test_every_ogviz_symbol_named_in_the_readme_is_importable() -> None:
     imported: set[str] = set()
     for block in re.findall(r"from ogviz import \(([^)]+)\)", readme):
         imported.update(re.findall(r"\b([A-Za-z_]\w*)\b", block))
-    called = set(re.findall(r"\bogviz\.([A-Za-z_]\w*)\(", readme))
+    called = set(re.findall(r"\b(?:ogviz|og)\.([A-Za-z_]\w*)\(", readme))
     indexed = set(re.findall(r"`([A-Za-z_]\w*)\(\)`", readme))
     named = imported | called | indexed
     assert len(named) >= 25, f"premise: README.md still lists its core surface, found {named}"

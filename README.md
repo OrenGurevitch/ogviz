@@ -21,20 +21,18 @@
 
 ![](examples/out/21_blocks_and_conditions.png)
 
-<table>
-<tr>
-<td width="49%"><img src="examples/out/20_condition_bars.png" width="100%" alt="Condition bars with range-framed spines and contrast brackets"></td>
-<td width="51%"><img src="examples/out/03_violin_grid.png" width="100%" alt="Multi-panel repeated-measures violin grid"></td>
-</tr>
-<tr>
-<td width="57%"><img src="examples/out/12_coupling_panels.png" width="100%" alt="Pairwise scatters over a shared correlation forest strip"></td>
-<td width="43%"><img src="examples/out/16_comparison_table.png" width="100%" alt="Model-card benchmark table rendered in house typography"></td>
-</tr>
-<tr>
-<td width="50%"><img src="examples/out/09_metric_grid.png" width="100%" alt="Eight-panel direction-aware benchmark bar grid"></td>
-<td width="50%"><img src="examples/out/05_split_violins.png" width="100%" alt="Paired split violins sharing a central spine"></td>
-</tr>
-</table>
+<p align="center">
+  <img src="examples/out/20_condition_bars.png" width="47.5%" alt="Condition bars with range-framed spines and contrast brackets">&nbsp;
+  <img src="examples/out/03_violin_grid.png" width="50.3%" alt="Multi-panel repeated-measures violin grid">
+</p>
+<p align="center">
+  <img src="examples/out/12_coupling_panels.png" width="55.4%" alt="Pairwise scatters over a shared correlation forest strip">&nbsp;
+  <img src="examples/out/16_comparison_table.png" width="42.4%" alt="Model-card benchmark table rendered in house typography">
+</p>
+<p align="center">
+  <img src="examples/out/09_metric_grid.png" width="49.0%" alt="Eight-panel direction-aware benchmark bar grid">&nbsp;
+  <img src="examples/out/05_split_violins.png" width="48.6%" alt="Paired split violins sharing a central spine">
+</p>
 
 <p align="right"><a href="examples/README.md"><b>Browse all 22 rendered plates in <code>examples/</code> →</b></a></p>
 
@@ -69,35 +67,22 @@ uv add "ogviz @ git+https://github.com/OrenGurevitch/ogviz"
 
 Requires Python ≥ 3.12 and matplotlib ≥ 3.10.
 
-<table>
-<tr>
-<td width="56%" valign="top">
-
 ```python
 import matplotlib.pyplot as plt
 
-from ogviz import (
-    Series,
-    bar_panel,
-    bracket_stack,
-    finish,
-    save,
-    scale_ticks,
-    style_axis_text,
-    use_house_style,
-)
+import ogviz as og
 
-use_house_style()
+og.use_house_style()
 fig, ax = plt.subplots(figsize=(8.2, 5.6))
-bar_panel(
+og.bar_panel(
     ax,
     [
-        Series(
+        og.Series(
             "Accuracy",
             [64.2, 71.8, 76.5, 85.9],
             ["#C9C6BB", "#8FA9C9", "#5C82B5", "#2E7CE0"],
             errors=[3.8, 3.5, 3.1, 2.7],
-        ),
+        )
     ],
     ["Baseline", "Variant A", "Variant B", "Combined"],
     rounded=True,
@@ -105,30 +90,18 @@ bar_panel(
     reference=(75.0, "target"),
     reference_side="right",
 )
-ax.set_yticks(scale_ticks(100))
+ax.set_yticks(og.scale_ticks(100))
 ax.set_ylim(0.0, 114.0)
-bracket_stack(
-    ax,
-    [(0, 3, 0.0004)],
-    start=105.0,
-    span=100.0,
-)
+og.bracket_stack(ax, [(0, 3, 0.0004)], start=105.0, span=100.0)
 ax.set_ylabel("Accuracy (%)")
-style_axis_text(ax, "Method")
-finish(
-    fig,
-    "Accuracy by method",
-    subtitle="mean and 95% interval across 120 cases",
-)
-save(fig, "figures", "accuracy")
+og.style_axis_text(ax, "Method")
+og.finish(fig, "Accuracy by method", subtitle="mean and 95% interval across 120 cases")
+og.save(fig, "figures", "accuracy")
 ```
 
-</td>
-<td width="44%" valign="middle">
-<img src="examples/out/00_quickstart.png" width="100%" alt="Accuracy by method bar plot">
-</td>
-</tr>
-</table>
+<p align="center">
+  <img src="examples/out/00_quickstart.png" width="660" alt="Accuracy by method bar plot">
+</p>
 
 ---
 
