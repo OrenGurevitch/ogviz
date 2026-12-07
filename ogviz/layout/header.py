@@ -16,7 +16,15 @@ from ogviz.layout.render import attach_canvas, render_now
 from ogviz.layout.titles import axes_titles
 from ogviz.require import require
 from ogviz.tags import mark, marked
-from ogviz.theme import INK, MUTED_INK, SUBTITLE_SIZE, TITLE_SIZE
+from ogviz.theme import (
+    DARK_INK,
+    DARK_MUTED_INK,
+    INK,
+    MUTED_INK,
+    SUBTITLE_SIZE,
+    TITLE_SIZE,
+    is_dark_color,
+)
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -89,8 +97,11 @@ def titled(
     figure_points = units.inches_to_points(fig.get_figheight())
     horizontal = "left" if align == "left" else "center"
     x = panel_left_edge(fig) if align == "left" else 0.5
+    dark = is_dark_color(fig.get_facecolor())
+    title_ink = DARK_INK if dark else INK
+    subtitle_ink = DARK_MUTED_INK if dark else MUTED_INK
     heading = fig.suptitle(
-        title, fontsize=size, fontweight="bold", color=INK, x=x, y=title_y, ha=horizontal
+        title, fontsize=size, fontweight="bold", color=title_ink, x=x, y=title_y, ha=horizontal
     )
     header_bottom = title_y - size * 1.25 / figure_points
     lines = [heading]
@@ -104,7 +115,7 @@ def titled(
                 va="top",
                 fontsize=subtitle_size,
                 family="serif",
-                color=MUTED_INK,
+                color=subtitle_ink,
             )
         )
         header_bottom -= subtitle_size * 1.35 / figure_points

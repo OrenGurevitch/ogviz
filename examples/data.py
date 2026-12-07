@@ -638,3 +638,219 @@ def condition_measures() -> dict[str, dict[str, object]]:
         "p": (0.03, 0.0002, 0.04),
     }
     return out
+
+
+def _ellipse_mask(
+    xx: np.ndarray,
+    yy: np.ndarray,
+    cx: float,
+    cy: float,
+    rx: float,
+    ry: float,
+    angle_deg: float = 0.0,
+) -> np.ndarray:
+    rad = np.deg2rad(angle_deg)
+    dx = xx - cx
+    dy = yy - cy
+    xr = dx * np.cos(rad) + dy * np.sin(rad)
+    yr = -dx * np.sin(rad) + dy * np.cos(rad)
+    return (xr / rx) ** 2 + (yr / ry) ** 2 <= 1.0
+
+
+def _smooth_texture(shape: tuple[int, int], sigma: float, rng: np.random.Generator) -> np.ndarray:
+    from scipy.ndimage import gaussian_filter
+
+    raw = rng.normal(0.0, 1.0, size=shape)
+    smooth = gaussian_filter(raw, sigma=sigma)
+    std = float(smooth.std())
+    return smooth / std if std > 0.0 else smooth
+
+
+def synthetic_quantitative_slices(size: int = 192, seed: int = 7) -> dict[str, np.ndarray]:
+    """Pure-math 2-D multi-compartment imaging phantom with signed quantitative field maps.
+
+    Analytic ellipses and smooth harmonic fields (in the tradition of numerical Shepp-Logan
+    phantoms) — zero real scans, zero external files, deterministic from `seed`. Built to exercise
+    grayscale windowing, dark imaging plates, masked diverging/sequential heatmaps and smooth ROI
+    contours on a clean clone.
+    """
+    from scipy.ndimage import gaussian_filter
+
+    rng = np.random.default_rng(seed)
+    coords = np.linspace(-1.0, 1.0, size)
+    xx, yy = np.meshgrid(coords, coords)
+
+    # Outer shell + soft parenchymal interior + symmetric bright core + dark central cavities
+    outer = _ellipse_mask(xx, yy, 0.0, 0.0, 0.72, 0.86)
+    interior = _ellipse_mask(xx, yy, 0.0, 0.0, 0.65, 0.79)
+    inner_core = _ellipse_mask(xx, yy, 0.0, -0.02, 0.44, 0.56)
+    vent_l = _ellipse_mask(xx, yy, -0.11, 0.08, 0.075, 0.22, angle_deg=-16.0)
+    vent_r = _ellipse_mask(xx, yy, 0.11, 0.08, 0.075, 0.22, angle_deg=16.0)
+    cavity = vent_l | vent_r
+
+    # Target ROIs: bilateral paramagnetic-like nuclei + posterior diamagnetic-like band
+    roi_deep_l = _ellipse_mask(xx, yy, -0.25, 0.02, 0.085, 0.145, angle_deg=14.0)
+    roi_deep_r = _ellipse_mask(xx, yy, 0.25, 0.02, 0.085, 0.145, angle_deg=-14.0)
+    roi_deep = (roi_deep_l | roi_deep_r) & interior & ~cavity
+    roi_band = _ellipse_mask(xx, yy, 0.0, -0.34, 0.23, 0.12) & interior & ~cavity
+    roi_rim = _ellipse_mask(xx, yy, 0.0, 0.42, 0.20, 0.095) & interior & ~cavity
+
+    # Structural grayscale contrast with gentle low-frequency texture and mild sensor noise
+    tex_coarse = _smooth_texture((size, size), sigma=6.0, rng=rng)
+    tex_fine = _smooth_texture((size, size), sigma=1.8, rng=rng)
+    base = np.zeros((size, size), dtype=np.float64)
+    base[outer] = 0.28
+    base[interior] = 0.56
+    base[inner_core & interior] = 0.76
+    base[roi_deep] = 0.46
+    base[roi_band] = 0.68
+    base[roi_rim] = 0.50
+    base[cavity] = 0.16
+    base = gaussian_filter(base, sigma=1.0)
+    base = np.where(
+        outer,
+        np.clip(
+            base + 0.045 * tex_coarse + 0.022 * tex_fine + rng.normal(0.0, 0.014, base.shape),
+            0.04,
+            1.0,
+        ),
+        0.0,
+    )
+
+    # Signed ground-truth quantitative field (arbitrary units, e.g. ppb shift)
+    truth = np.zeros((size, size), dtype=np.float64)
+    truth[interior] = -4.0 * (yy[interior] + 0.15) + 6.0 * tex_coarse[interior]
+    truth[roi_deep] = 36.0 + 5.0 * tex_fine[roi_deep]
+    truth[roi_band] = -32.0 + 4.0 * tex_fine[roi_band]
+    truth[roi_rim] = 24.0 + 3.5 * tex_fine[roi_rim]
+    truth[cavity] = 0.0
+    truth = gaussian_filter(truth, sigma=1.4)
+    tissue_mask = interior & ~cavity
+
+    # Baseline solver: attenuates deep/band interior contrast and introduces smooth boundary drift
+    boundary_drift = 16.0 * np.exp(-((np.hypot(xx / 0.65, yy / 0.79) - 0.88) ** 2) / 0.026)
+    baseline = (
+        0.42 * gaussian_filter(truth, sigma=3.2)
+        + 0.28 * truth
+        - boundary_drift * np.tanh(2.4 * (yy + 0.05))
+        + rng.normal(0.0, 3.0, truth.shape)
+    )
+    # Proposed solver: closely recovers both positive nuclei and negative central band
+    proposed = 0.94 * truth + rng.normal(0.0, 1.8, truth.shape)
+
+    return {
+        "underlay": base,
+        "tissue_mask": tissue_mask,
+        "roi_deep": roi_deep,
+        "roi_band": roi_band,
+        "roi_rim": roi_rim,
+        "truth": truth,
+        "baseline": baseline,
+        "proposed": proposed,
+        "err_baseline": np.abs(baseline - truth),
+        "err_proposed": np.abs(proposed - truth),
+    }
+
+
+def synthetic_segmentation_cases(size: int = 168, seed: int = 19) -> list[dict[str, object]]:
+    """Two pure-math structural slices with focal bright targets and binary predictions.
+
+    Zero real scans: analytic ellipses plus smooth texture, with exact Dice scores computed from
+    the drawn binary masks so every printed metric agrees with the pixels shown.
+    """
+    from scipy.ndimage import binary_dilation, binary_erosion, gaussian_filter
+
+    rng = np.random.default_rng(seed)
+    coords = np.linspace(-1.0, 1.0, size)
+    xx, yy = np.meshgrid(coords, coords)
+
+    def _dice(pred: np.ndarray, ref: np.ndarray) -> float:
+        inter = int(np.count_nonzero(pred & ref))
+        total = int(np.count_nonzero(pred)) + int(np.count_nonzero(ref))
+        return 2.0 * inter / total if total else 1.0
+
+    configs = [
+        (
+            "Case A: confluent targets",
+            [
+                (-0.27, 0.28, 0.11, 0.075, -24.0),
+                (0.28, 0.26, 0.10, 0.070, 22.0),
+                (-0.24, -0.22, 0.09, 0.060, 28.0),
+                (0.23, -0.25, 0.085, 0.055, -25.0),
+                (-0.36, 0.02, 0.055, 0.045, 0.0),
+                (0.35, -0.04, 0.050, 0.040, 0.0),
+            ],
+            [4, 5],  # indices missed by baseline
+            (0.02, -0.44, 0.07, 0.045, 0.0),  # false alarm blob for baseline
+        ),
+        (
+            "Case B: small focal targets",
+            [
+                (-0.31, 0.22, 0.050, 0.042, -15.0),
+                (0.30, 0.24, 0.046, 0.038, 18.0),
+                (-0.28, -0.18, 0.045, 0.040, 10.0),
+                (0.27, -0.20, 0.048, 0.038, -12.0),
+                (-0.18, 0.42, 0.042, 0.035, 0.0),
+                (0.21, 0.40, 0.040, 0.034, 0.0),
+                (0.34, 0.03, 0.038, 0.034, 0.0),
+            ],
+            [0, 4, 5, 6],  # baseline misses several small focal spots
+            (-0.04, 0.48, 0.055, 0.035, 0.0),
+        ),
+    ]
+
+    cases: list[dict[str, object]] = []
+    for title, blobs, missed_idx, fp_blob in configs:
+        outer = _ellipse_mask(xx, yy, 0.0, 0.0, 0.72, 0.85)
+        interior = _ellipse_mask(xx, yy, 0.0, 0.0, 0.64, 0.77)
+        core = _ellipse_mask(xx, yy, 0.0, 0.0, 0.44, 0.56)
+        cav_l = _ellipse_mask(xx, yy, -0.10, 0.07, 0.072, 0.21, angle_deg=-15.0)
+        cav_r = _ellipse_mask(xx, yy, 0.10, 0.07, 0.072, 0.21, angle_deg=15.0)
+        cavity = cav_l | cav_r
+
+        blob_masks = [
+            _ellipse_mask(xx, yy, cx, cy, rx, ry, ang) & interior & ~cavity
+            for cx, cy, rx, ry, ang in blobs
+        ]
+        reference = np.logical_or.reduce(blob_masks)
+
+        # Underlay where target spots are genuinely hyperintense against darker tissue
+        tex = _smooth_texture((size, size), sigma=4.5, rng=rng)
+        underlay = np.zeros((size, size), dtype=np.float64)
+        underlay[outer] = 0.20
+        underlay[interior] = 0.42
+        underlay[core & interior] = 0.54
+        underlay[cavity] = 0.10
+        underlay[reference] = 0.92
+        underlay = gaussian_filter(underlay, sigma=0.9)
+        underlay = np.where(
+            outer,
+            np.clip(underlay + 0.035 * tex + rng.normal(0.0, 0.016, underlay.shape), 0.03, 1.0),
+            0.0,
+        )
+
+        # Baseline: misses `missed_idx`, slightly shrinks kept targets, adds one false alarm
+        kept = [m for i, m in enumerate(blob_masks) if i not in missed_idx]
+        fp_mask = _ellipse_mask(xx, yy, *fp_blob) & interior & ~cavity
+        base_pred = binary_erosion(np.logical_or.reduce(kept), iterations=1) | fp_mask
+
+        # Proposed: recovers all targets with a minor 1-px boundary wiggle on one blob
+        wiggle = binary_dilation(blob_masks[0], iterations=1) & ~blob_masks[0]
+        wiggle &= xx < -0.26
+        prop_pred = (
+            reference & ~(binary_dilation(blob_masks[-1], iterations=1) & (yy > 0.43))
+        ) | wiggle
+
+        cases.append(
+            {
+                "title": title,
+                "underlay": underlay,
+                "outer": outer,
+                "reference": reference,
+                "baseline": base_pred,
+                "proposed": prop_pred,
+                "dice_baseline": _dice(base_pred, reference),
+                "dice_proposed": _dice(prop_pred, reference),
+            }
+        )
+    return cases

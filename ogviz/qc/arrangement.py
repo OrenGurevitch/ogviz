@@ -29,6 +29,16 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
 
 
+def _is_tickless_image_panel(ax: Axes) -> bool:
+    """Whether `ax` is a 2-D spatial image slice with no tick scale of its own.
+
+    A slice panel shows a full image frame (`imshow`) with ticks hidden; any contour or ROI patch
+    drawn over the slice sits inside that fixed field of view rather than defining a 1-D value
+    scale whose limits should be tightened around the contour.
+    """
+    return bool(ax.images) and len(ax.get_xticks()) == 0 and len(ax.get_yticks()) == 0
+
+
 def _draws_anything(ax: Axes) -> bool:
     """Whether this axes carries VISIBLE marks of any kind, whatever kind they are."""
     return any(artist.get_visible() for artist in (*ax.collections, *ax.patches, *ax.lines))
@@ -345,10 +355,13 @@ def value_label_off_its_marks(fig: Figure, *, floor: float = LABEL_OFF_ITS_MARKS
     leaving them to find it.
     """
     from ogviz.layout.axis import marks_span_px
+    from ogviz.layout.frame import is_color_scale
 
     ensure_rendered(fig)
     complaints: list[str] = []
     for ax in fig.axes:
+        if is_color_scale(ax) or _is_tickless_image_panel(ax):
+            continue
         for axis, along, name in ((ax.xaxis, 0, "x"), (ax.yaxis, 1, "y")):
             label = axis.label
             if not label.get_text().strip() or not label.get_visible():
@@ -438,10 +451,12 @@ def unused_value_headroom(fig: Figure, *, floor: float = EMPTY_HEADROOM) -> list
     Everything drawn counts as using the space, brackets and reference levels included, because
     they are what headroom is normally FOR. What is reported is room nobody asked for.
     """
+    from ogviz.layout.frame import is_color_scale
+
     ensure_rendered(fig)
     complaints: list[str] = []
     for ax in fig.axes:
-        if not ax.axison:
+        if not ax.axison or is_color_scale(ax) or _is_tickless_image_panel(ax):
             continue
         # In-panel TEXT occupies the axis as surely as a mark does — a printed mean, a bracket's
         # star, an annotation. Left out, a panel whose top band holds a row of labels and nothing

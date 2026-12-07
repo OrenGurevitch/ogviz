@@ -9,7 +9,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal
 
 from ogviz.require import require
-from ogviz.theme import GRID, MUTED_INK, PANEL_FILL, TICK_SIZE
+from ogviz.theme import (
+    DARK_BORDER,
+    DARK_INK,
+    GRID,
+    MUTED_INK,
+    PANEL_FILL,
+    TICK_SIZE,
+    is_dark_color,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -173,49 +181,131 @@ def _row_color(row_color, column: int) -> str | None:
     return row_color[column]
 
 
+def _format_scale_tick(value: float, spec: str) -> str:
+    """Format one colourbar tick with true Unicode minus and no signed zero (`+0` / `-0`)."""
+    from ogviz.layout.ticks import typeset
+
+    if abs(value) < 1e-9:
+        cleaned = spec.replace("+", "")
+        rendered = cleaned.format(0.0) if "{" in cleaned else (cleaned % 0.0)
+        return rendered.replace("-0", "0").replace("\u22120", "0")
+    rendered = spec.format(value) if "{" in spec else (spec % value)
+    return typeset(rendered)
+
+
 def color_scale(
-    ax: Axes,
+    ax: Axes | None,
     mappable: ScalarMappable,
     *,
+    cax: Axes | None = None,
+    orientation: Literal["vertical", "horizontal"] = "vertical",
     label: str | None = None,
     ticks: Sequence[float] | None = None,
     tick_labels: Sequence[str] | None = None,
+    value_format: str | None = None,
+    tick_position: Literal["auto", "left", "right", "top", "bottom"] = "auto",
     width: float = 0.030,
     pad: float = 0.02,
+    tick_size: float | None = None,
+    label_size: float | None = None,
+    label_pad: float | None = None,
+    dark: bool | None = None,
 ) -> Colorbar:
     """The key that says what the colours MEAN, set in the house style.
 
     A colour scale is furniture, like the legend pill: it carries no value of its own and decides
     how hard the marks have to work. matplotlib's default bar is a boxed, black-outlined slab about
     twice this wide with tick marks on it, which on a warm page reads as a second panel competing
-    with the one it describes. This is a thin strip with no outline and no tick marks — the numbers
-    alone — in the muted ink the axes already use.
+    with the one it describes. This is a thin strip with no outline on a light page — or a hairline
+    slate frame on a dark imaging plate — and typeset minus signs throughout.
+
+    Pass `cax` (a dedicated axes from `fig.add_axes` or a reserved `GridSpec` slot) for a shared
+    scale across multiple panels, or `orientation="horizontal"` to avoid vertical pole-label
+    inversion under multi-panel imaging plates. When `cax` is supplied, `ax` may be `None`.
 
     `ticks` names the values worth reading rather than letting matplotlib choose: on a diverging
-    scale the three that matter are the two ends and the neutral point, and an automatic locator
-    puts five evenly spaced numbers there instead, none of which is the neutral value.
+    scale the ends and neutral point matter, and an automatic locator often misses them. Pass
+    `value_format` (such as `"{:+.0f}"` or `"{:.1f}%"`) to format ticks with U+2212 minus signs
+    while keeping zero unsigned (`0`, never `+0`).
 
     Returns the `Colorbar` so a caller can do more to it. Its axes is a real axes on the figure, so
     every QC check sees it — which is the point, and was checked: a scale added this way leaves the
     gate clean rather than being excused from it.
     """
+    from matplotlib.ticker import FuncFormatter
+
     from ogviz.layout.ticks import typeset
 
-    figure = ax.get_figure(root=True)
+    require(
+        ax is not None or cax is not None,
+        "color_scale needs either `ax` to attach beside or a dedicated `cax`",
+    )
+    require(
+        orientation in ("vertical", "horizontal"),
+        f"orientation must be 'vertical' or 'horizontal', got {orientation!r}",
+    )
+    owner = cax if cax is not None else ax
+    assert owner is not None
+    figure = owner.get_figure(root=True)
     require(figure is not None, "the axes must belong to a figure")
-    bar = figure.colorbar(mappable, ax=ax, fraction=width, pad=pad, ticks=ticks)  # type: ignore[union-attr]
-    # matplotlib 3.10's stubs type `outline` so that this call does not check; 3.11's do. The
-    # 3.10 CI leg never ran 3.10 until the workflow stopped `uv run` re-syncing, so it went unseen.
-    bar.outline.set_visible(False)  # type: ignore[operator]
-    bar.ax.tick_params(length=0.0, colors=MUTED_INK, labelsize=TICK_SIZE * SCALE_TYPE)
+    if cax is not None:
+        bar = figure.colorbar(  # type: ignore[union-attr]
+            mappable, cax=cax, orientation=orientation, ticks=ticks
+        )
+    else:
+        bar = figure.colorbar(  # type: ignore[union-attr]
+            mappable, ax=ax, orientation=orientation, fraction=width, pad=pad, ticks=ticks
+        )
+    on_dark = is_dark_color(figure.get_facecolor()) if dark is None else dark  # type: ignore[union-attr]
+    ink = DARK_INK if on_dark else MUTED_INK
+    t_size = TICK_SIZE * SCALE_TYPE if tick_size is None else tick_size
+    l_size = TICK_SIZE * SCALE_TYPE if label_size is None else label_size
+
+    if on_dark:
+        # Subtle hairline border keeps dark stops of a colourmap (e.g. inferno/magma zero) from
+        # dissolving into the dark slate plate.
+        bar.outline.set_visible(True)  # type: ignore[operator]
+        bar.outline.set_edgecolor(DARK_BORDER)  # type: ignore[operator]
+        bar.outline.set_linewidth(0.7)  # type: ignore[operator]
+        bar.ax.tick_params(length=3.0, width=0.7, pad=3.0, colors=ink, labelsize=t_size)
+    else:
+        # matplotlib 3.10's stubs type `outline` so that this call does not check; 3.11's do. The
+        # 3.10 CI leg never ran 3.10 until the workflow stopped `uv run` re-syncing, so it went
+        # unseen.
+        bar.outline.set_visible(False)  # type: ignore[operator]
+        bar.ax.tick_params(length=0.0, colors=ink, labelsize=t_size)
+
+    if tick_position != "auto":
+        if orientation == "vertical":
+            if tick_position not in ("left", "right"):
+                raise AssertionError(
+                    "vertical color_scale tick_position must be 'left' or 'right', "
+                    f"got {tick_position!r}"
+                )
+            bar.ax.yaxis.set_ticks_position(tick_position)
+            bar.ax.yaxis.set_label_position(tick_position)
+        else:
+            if tick_position not in ("top", "bottom"):
+                raise AssertionError(
+                    "horizontal color_scale tick_position must be 'top' or 'bottom', "
+                    f"got {tick_position!r}"
+                )
+            bar.ax.xaxis.set_ticks_position(tick_position)
+            bar.ax.xaxis.set_label_position(tick_position)
+
     if tick_labels is not None:
         # Passed through `typeset`, so a negative bound on the scale carries the same minus sign as
         # every other number in the figure. A bar labelled with an ASCII hyphen beside axis ticks
         # using U+2212 is exactly what `one_minus_sign` exists to catch, and it would be catching
         # this package rather than a caller. The caller supplies the WORDING; this owns the glyph.
         bar.set_ticklabels([typeset(text) for text in tick_labels])
+    elif value_format is not None:
+        axis = bar.ax.xaxis if orientation == "horizontal" else bar.ax.yaxis
+        axis.set_major_formatter(
+            FuncFormatter(lambda value, _pos, _spec=value_format: _format_scale_tick(value, _spec))
+        )
     if label:
-        bar.set_label(label, color=MUTED_INK, size=TICK_SIZE * SCALE_TYPE)
+        bar.set_label(typeset(label), color=ink, size=l_size, labelpad=label_pad)
     return bar
 
 

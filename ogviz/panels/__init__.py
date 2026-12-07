@@ -54,6 +54,17 @@ from ogviz.panels.reference import (
     reference_line,
     slide_label_clear,
 )
+from ogviz.panels.slices import (
+    SEG_FALSE_ALARM,
+    SEG_FOUND,
+    SEG_MISSED,
+    Contour,
+    crop_bounds,
+    draw_contour,
+    intensity_window,
+    segmentation_overlay,
+    slice_panel,
+)
 from ogviz.panels.slopegraph import Strand, crowded_ends, null_distance, slopegraph
 from ogviz.panels.spectrogram import spectrogram, to_decibels
 from ogviz.panels.split import half_marks, half_violin, split_violins
@@ -66,10 +77,14 @@ from ogviz.panels.violins import (
 )
 
 __all__ = [
+    "SEG_FALSE_ALARM",
+    "SEG_FOUND",
+    "SEG_MISSED",
     "Arm",
     "Benchmark",
     "Cell",
     "Cloud",
+    "Contour",
     "Estimate",
     "Leg",
     "Line",
@@ -85,8 +100,10 @@ __all__ = [
     "bonferroni_threshold",
     "broken_zero",
     "coupling_panels",
+    "crop_bounds",
     "crowded_ends",
     "diverging_map",
+    "draw_contour",
     "effect_heatmap",
     "error_bars",
     "estimate_strip",
@@ -96,6 +113,7 @@ __all__ = [
     "group_violins",
     "half_marks",
     "half_violin",
+    "intensity_window",
     "label_line_ends",
     "label_shared_scale_once",
     "leaders",
@@ -110,9 +128,11 @@ __all__ = [
     "reference_line",
     "rounded_free_end",
     "scatter_panel",
+    "segmentation_overlay",
     "series_colors",
     "share_value_limits",
     "shared_limits",
+    "slice_panel",
     "slide_label_clear",
     "slopegraph",
     "spectrogram",

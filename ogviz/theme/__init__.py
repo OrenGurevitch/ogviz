@@ -34,6 +34,14 @@ MUTED_INK = "#5C5B57"
 GRID = "#E7E5DD"
 PANEL_FILL = "#F3F2EC"
 
+# Dark imaging plate palette — reserved for grayscale tomographic/microscopy slices whose black
+# background merges cleanly into a dark slate plate instead of punching a harsh hole in paper.
+DARK_CANVAS = "#111317"
+DARK_INK = "#EDEFF2"
+DARK_MUTED_INK = "#A7B0BC"
+DARK_BORDER = "#444B56"
+ORIENT_ACCENT = "#D8C27A"
+
 DISPLAY_FONTS: tuple[str, ...] = ("Arial", "Verdana", "DejaVu Sans")
 SERIF_FONTS: tuple[str, ...] = ("Georgia", "DejaVu Serif")
 
@@ -213,6 +221,14 @@ def page_color() -> str:
     return str(mpl.rcParams["figure.facecolor"])
 
 
+def is_dark_color(color: object) -> bool:
+    """Whether `color` has low enough luminance to need light ink on top of it."""
+    from matplotlib.colors import to_rgba
+
+    red, green, blue, _alpha = to_rgba(color)  # type: ignore[arg-type]
+    return (0.2126 * red + 0.7152 * green + 0.0722 * blue) < 0.30
+
+
 SVG_SALT = "ogviz"  # the default id salt; any fixed string gives reproducible bytes
 
 
@@ -335,6 +351,43 @@ def house_style(canvas: str = CANVAS, *, svg_salt: str = SVG_SALT) -> Iterator[N
     """
     with mpl.rc_context():
         use_house_style(canvas, svg_salt=svg_salt)
+        yield
+
+
+def use_dark_style(canvas: str = DARK_CANVAS, *, svg_salt: str = SVG_SALT) -> None:
+    """House typography paired with the dark imaging-plate palette (`DARK_CANVAS` / `DARK_INK`).
+
+    Intended for grayscale image slices and quantitative overlays whose air background is dark.
+    Standard charts stay on the light page via `use_house_style`.
+    """
+    use_house_type(svg_salt=svg_salt)
+    mpl.rcParams.update(
+        {
+            "figure.facecolor": canvas,
+            "savefig.facecolor": canvas,
+            "axes.facecolor": canvas,
+            "text.color": DARK_INK,
+            "axes.labelcolor": DARK_INK,
+            "axes.edgecolor": DARK_BORDER,
+            "axes.linewidth": 1.0,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "xtick.color": DARK_INK,
+            "ytick.color": DARK_INK,
+            "xtick.major.size": 3.0,
+            "ytick.major.size": 3.0,
+            "grid.color": DARK_BORDER,
+            "grid.linewidth": 0.8,
+            "legend.frameon": False,
+        }
+    )
+
+
+@contextmanager
+def dark_style(canvas: str = DARK_CANVAS, *, svg_salt: str = SVG_SALT) -> Iterator[None]:
+    """`use_dark_style()` scoped to a `with` block, restoring prior rcParams on exit."""
+    with mpl.rc_context():
+        use_dark_style(canvas, svg_salt=svg_salt)
         yield
 
 

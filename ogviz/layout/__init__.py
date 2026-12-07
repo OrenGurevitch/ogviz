@@ -47,6 +47,7 @@ from ogviz.layout.density import measure as measure_density
 from ogviz.layout.finish import finish
 from ogviz.layout.frame import (
     baseline,
+    color_scale,
     hairline_grid,
     label_rows,
     legend_pill,
@@ -90,6 +91,7 @@ __all__ = [
     "ceiling_ticks",
     "clear_position",
     "clipped_artists",
+    "color_scale",
     "dead_space",
     "drawn_value_extent",
     "figure_margins",

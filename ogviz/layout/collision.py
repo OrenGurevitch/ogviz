@@ -102,7 +102,9 @@ def decoration_ids(ax: Axes) -> set[int]:
     """
     lines = [*ax.get_xgridlines(), *ax.get_ygridlines()]
     shaded = [
-        artist for artist in [*ax.patches, *ax.collections, *ax.lines] if marked(artist, "backdrop")
+        artist
+        for artist in [*ax.patches, *ax.collections, *ax.lines, *ax.images]
+        if marked(artist, "backdrop")
     ]
     return {id(artist) for artist in (*lines, *shaded)}
 

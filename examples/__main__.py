@@ -72,18 +72,27 @@ from examples.data import (
     repeated_session,
     skewed_groups,
     stage_endpoints,
+    synthetic_quantitative_slices,
+    synthetic_segmentation_cases,
     two_groups,
 )
 from ogviz import (
+    DARK_CANVAS,
+    DARK_INK,
+    DARK_MUTED_INK,
     INK,
     LARGE_AXIS_TEXT,
     MUTED_INK,
+    SEG_FALSE_ALARM,
+    SEG_FOUND,
+    SEG_MISSED,
     SERIES,
     SMALL_AXIS_TEXT,
     TEMPLATE_AXIS_TEXT,
     Arm,
     Cell,
     Cloud,
+    Contour,
     Estimate,
     Leg,
     Line,
@@ -98,7 +107,10 @@ from ogviz import (
     broken_zero,
     caption,
     ceiling_ticks,
+    color_scale,
     coupling_panels,
+    crop_bounds,
+    dark_style,
     effect_heatmap,
     error_bars,
     featured_grid,
@@ -108,6 +120,7 @@ from ogviz import (
     group_violins,
     hairline_grid,
     identity_colors,
+    intensity_window,
     label_line_ends,
     label_rows,
     legend_pill,
@@ -119,8 +132,10 @@ from ogviz import (
     reproducible_metadata,
     save,
     scale_ticks,
+    segmentation_overlay,
     series_colors,
     share_value_limits,
+    slice_panel,
     slopegraph,
     spectrogram,
     split_violins,
@@ -1589,6 +1604,204 @@ def violin_grid_tall() -> None:
     render(fig, "04_violin_grid_tall")
 
 
+def quantitative_slices() -> None:
+    """Dark plate: grayscale structural underlay with signed quantitative maps and contours."""
+    phantom = synthetic_quantitative_slices()
+    underlay = phantom["underlay"]
+    tissue = phantom["tissue_mask"]
+    win = intensity_window(underlay, low=1.5, high=98.5)
+    xlim, ylim = crop_bounds(underlay > 0.02, pad=10, square=True)
+
+    contours = [
+        Contour(phantom["roi_deep"], "#F4C430", linewidth=1.4, smooth_sigma=1.1, halo=DARK_CANVAS),
+        Contour(phantom["roi_band"], "#38BDF8", linewidth=1.4, smooth_sigma=1.1, halo=DARK_CANVAS),
+        Contour(
+            phantom["roi_rim"],
+            "#6EE7B7",
+            linewidth=1.2,
+            linestyle="--",
+            smooth_sigma=1.1,
+            halo=DARK_CANVAS,
+        ),
+    ]
+    rmse_base = float(np.sqrt(np.mean(phantom["err_baseline"][tissue] ** 2)))
+    rmse_prop = float(np.sqrt(np.mean(phantom["err_proposed"][tissue] ** 2)))
+
+    with dark_style():
+        fig = plt.figure(figsize=(14.0, 5.6), facecolor=DARK_CANVAS)
+        grid = fig.add_gridspec(1, 4, left=0.025, right=0.985, top=0.80, bottom=0.28, wspace=0.055)
+        panels = [
+            ("Structural underlay", None, "Synthetic phantom (1.0 mm)"),
+            ("Ground-truth field", phantom["truth"], "Deep +36 | Band -32 ppb"),
+            ("Sequential filter", phantom["baseline"], f"Interior RMSE: {rmse_base:.1f} ppb"),
+            ("Joint inversion", phantom["proposed"], f"Interior RMSE: {rmse_prop:.1f} ppb"),
+        ]
+        mappable = None
+        for idx, (ttl, ov, sub_lbl) in enumerate(panels):
+            ax = fig.add_subplot(grid[0, idx])
+            im = slice_panel(
+                ax,
+                underlay,
+                overlay=ov,
+                overlay_mask=tissue if ov is not None else None,
+                window=win,
+                cmap="RdBu_r",
+                vmin=-45.0,
+                vmax=45.0,
+                alpha=0.84,
+                contours=contours,
+                xlim=xlim,
+                ylim=ylim,
+                title=ttl,
+                label=sub_lbl,
+                orient=("L", "R") if idx == 0 else None,
+                scale_bar=(28.0, "20 mm") if idx == 0 else None,
+                title_size=13.5,
+                label_size=10.5,
+            )
+            if ov is not None:
+                mappable = im
+        assert mappable is not None
+        cax = fig.add_axes((0.24, 0.145, 0.52, 0.030))
+        color_scale(
+            None,
+            mappable,
+            cax=cax,
+            orientation="horizontal",
+            label="Quantitative field shift (ppb)   [blue = negative pole, red = positive pole]",
+            ticks=[-40, -20, 0, 20, 40],
+            value_format="{:+.0f}",
+            tick_size=11.0,
+            label_size=11.5,
+            label_pad=5.0,
+        )
+        fig.text(
+            0.50,
+            0.018,
+            "Pure-math synthetic phantom (zero real scans)   |   "
+            "Contours: gold = deep nuclei, cyan = posterior band, mint dashed = anterior rim",
+            color=DARK_MUTED_INK,
+            fontsize=10.0,
+            ha="center",
+            va="bottom",
+        )
+        titled(
+            fig,
+            "Quantitative field maps over a grayscale structural underlay",
+            subtitle=(
+                "Joint inversion preserves interior dipolar contrast where sequential filtering "
+                "attenuates the core and drifts at the boundary"
+            ),
+            size=17.5,
+            subtitle_size=11.5,
+            title_y=0.965,
+        )
+        render(fig, "22_quantitative_slices")
+
+
+def segmentation_overlays() -> None:
+    """Dark imaging plate: qualitative segmentation error overlays (TP / FP / FN) over slices."""
+    from matplotlib.patches import Patch
+
+    cases = synthetic_segmentation_cases()
+    with dark_style():
+        fig = plt.figure(figsize=(13.6, 8.3), facecolor=DARK_CANVAS)
+        grid = fig.add_gridspec(
+            len(cases),
+            4,
+            left=0.125,
+            right=0.985,
+            top=0.79,
+            bottom=0.055,
+            wspace=0.055,
+            hspace=0.22,
+        )
+        for row_idx, case in enumerate(cases):
+            underlay = np.asarray(case["underlay"])
+            outer = np.asarray(case["outer"])
+            ref = np.asarray(case["reference"])
+            base_pred = np.asarray(case["baseline"])
+            prop_pred = np.asarray(case["proposed"])
+            dice_base = float(case["dice_baseline"])  # type: ignore[arg-type]
+            dice_prop = float(case["dice_proposed"])  # type: ignore[arg-type]
+            win = intensity_window(underlay, low=1.0, high=99.0)
+            xlim, ylim = crop_bounds(outer, pad=8, square=True)
+
+            cols = [
+                ("Structural slice" if row_idx == 0 else "", None, "Native grid"),
+                (
+                    "Reference mask" if row_idx == 0 else "",
+                    segmentation_overlay(ref),
+                    f"{int(ref.sum())} target pixels",
+                ),
+                (
+                    "Baseline model" if row_idx == 0 else "",
+                    segmentation_overlay(ref, base_pred),
+                    f"Dice {dice_base:.3f}",
+                ),
+                (
+                    "Proposed model" if row_idx == 0 else "",
+                    segmentation_overlay(ref, prop_pred),
+                    f"Dice {dice_prop:.3f}",
+                ),
+            ]
+            for col_idx, (ttl, rgba, sub_lbl) in enumerate(cols):
+                ax = fig.add_subplot(grid[row_idx, col_idx])
+                slice_panel(
+                    ax,
+                    underlay,
+                    rgba_overlay=rgba,
+                    window=win,
+                    xlim=xlim,
+                    ylim=ylim,
+                    title=ttl,
+                    label=sub_lbl,
+                    orient=("L", "R") if col_idx == 0 else None,
+                    title_size=13.5,
+                    label_size=10.5,
+                )
+                if col_idx == 0:
+                    row_lbl = ax.text(
+                        -0.08,
+                        0.50,
+                        str(case["title"]).replace(": ", "\n"),
+                        transform=ax.transAxes,
+                        color=DARK_INK,
+                        fontsize=11.5,
+                        fontweight="bold",
+                        ha="right",
+                        va="center",
+                    )
+                    mark(row_lbl, "anchored")
+
+        handles = [
+            Patch(facecolor=SEG_FOUND, edgecolor="none", label="Reference / true positive"),
+            Patch(facecolor=SEG_MISSED, edgecolor="none", label="Missed (false negative)"),
+            Patch(
+                facecolor=SEG_FALSE_ALARM, edgecolor="none", label="False alarm (false positive)"
+            ),
+        ]
+        fig.legend(
+            handles=handles,
+            loc="upper center",
+            ncol=3,
+            frameon=False,
+            fontsize=11.5,
+            labelcolor=DARK_INK,
+            bbox_to_anchor=(0.55, 0.885),
+            columnspacing=2.0,
+        )
+        titled(
+            fig,
+            "Qualitative segmentation error maps on synthetic structural slices",
+            subtitle="Okabe-Ito colourblind-safe TP / FN / FP overlays; pure-math phantom targets",
+            size=17.5,
+            subtitle_size=11.5,
+            title_y=0.975,
+        )
+        render(fig, "23_segmentation_overlays")
+
+
 EXAMPLES = (
     # The README's own first example, so the code a new reader copies is gated like every plate.
     quickstart,
@@ -1621,11 +1834,16 @@ EXAMPLES = (
     # Time against frequency: the one panel whose whole quantity is in the colour.
     stft_spectrogram,
     blocks_and_conditions,
+    # Structural imaging & overlays.
+    quantitative_slices,
+    segmentation_overlays,
 )
 
 
 GALLERY_LEAD = (
     bar_template,
+    quantitative_slices,
+    segmentation_overlays,
     blocks_and_conditions,
     quickstart,
     condition_bars,

@@ -9,7 +9,7 @@
 ![matplotlib ≥ 3.10](https://img.shields.io/badge/matplotlib-%E2%89%A5%203.10-blue)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Showcase](#showcase) · [The Gate](#the-gate) · [Quickstart](#quickstart) · [Primitives](#primitives) · [Full Gallery (22 plates)](examples/README.md)
+[Showcase](#showcase) · [The Gate](#the-gate) · [Quickstart](#quickstart) · [Primitives](#primitives) · [Full Gallery (24 plates)](examples/README.md)
 
 </div>
 
@@ -19,8 +19,12 @@
 
 ![](examples/out/19_bar_template.png)
 
-![](examples/out/21_blocks_and_conditions.png)
+![](examples/out/22_quantitative_slices.png)
 
+<p align="center">
+  <img src="examples/out/23_segmentation_overlays.png" width="45.9%" alt="Qualitative segmentation TP, FN, and FP overlays on dark imaging plates">&nbsp;
+  <img src="examples/out/21_blocks_and_conditions.png" width="52.1%" alt="Paired blocks and condition-average violins sharing a scale">
+</p>
 <p align="center">
   <img src="examples/out/20_condition_bars.png" width="47.5%" alt="Condition bars with range-framed spines and contrast brackets">&nbsp;
   <img src="examples/out/03_violin_grid.png" width="50.3%" alt="Multi-panel repeated-measures violin grid">
@@ -34,7 +38,7 @@
   <img src="examples/out/05_split_violins.png" width="48.6%" alt="Paired split violins sharing a central spine">
 </p>
 
-<p align="right"><a href="examples/README.md"><b>Browse all 22 rendered plates in <code>examples/</code> →</b></a></p>
+<p align="right"><a href="examples/README.md"><b>Browse all 24 rendered plates in <code>examples/</code> →</b></a></p>
 
 ---
 
@@ -110,10 +114,11 @@ og.save(fig, "figures", "accuracy")
 | Surface | Top-level imports |
 |---|---|
 | **Bars & benchmarks** | `featured_grid()`, `benchmark_panel()`, `bar_panel()`, `mark_leaders()`, `stripe_bars()`, `group_bands()` |
+| **Imaging & slices** | `slice_panel()`, `Contour()`, `draw_contour()`, `segmentation_overlay()`, `intensity_window()`, `crop_bounds()`, `color_scale()`, `dark_style()` |
 | **Violins & distributions** | `group_violins()`, `split_violins()`, `violin_cells()`, `share_value_limits()`, `identity_colors()` |
 | **Relationships & change** | `coupling_panels()`, `scatter_panel()`, `estimate_strip()`, `line_panel()`, `label_line_ends()`, `slopegraph()` |
 | **Tables, matrices & spectra** | `table_panel()`, `effect_heatmap()`, `spectrogram()`, `reference_line()`, `reference_band()` |
 | **Layout, scales & type** | `finish()`, `settle()`, `titled()`, `fit_under_header()`, `fit_titles()`, `panel_letters()`, `scale_ticks()`, `ceiling_ticks()`, `bound_value_spines()`, `format_value()` |
 | **Gate & verification** | `save()`, `guard()`, `audit()`, `assert_clean()`, `complaints_by_check()`, `assert_printed()` |
 
-**Development:** `uv run just` runs lint, format, typecheck, tests, and regenerates all 22 plates in [`examples/`](examples/README.md) (`uv run just ci` for the read-only CI gate). MIT license.
+**Development:** `uv run just` runs lint, format, typecheck, tests, and regenerates all 24 plates in [`examples/`](examples/README.md) (`uv run just ci` for the read-only CI gate). MIT license.

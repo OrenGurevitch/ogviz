@@ -29,7 +29,7 @@ from ogviz import units
 from ogviz.layout.bounds import figure_text
 from ogviz.layout.panels import CAPTION_CLEARANCE_PX, text_width_points, wrap_to_width
 from ogviz.layout.render import ensure_rendered
-from ogviz.theme import INK, MUTED_INK
+from ogviz.theme import DARK_INK, DARK_MUTED_INK, INK, MUTED_INK, is_dark_color
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure
@@ -119,6 +119,9 @@ def caption(
     height_px = fig.get_figheight() * fig.dpi
     limit_px = width_px * (1.0 - 2.0 * margin)
     available_pt = units.to_points(limit_px, fig=fig)
+    dark = is_dark_color(fig.get_facecolor())
+    heading_ink = DARK_INK if dark else INK
+    note_ink = DARK_MUTED_INK if dark else MUTED_INK
 
     if heading is not None:
         lines = wrap_to_width(heading, available_pt, heading_size)
@@ -130,7 +133,7 @@ def caption(
             va="top",
             fontsize=heading_size,
             fontweight="bold",
-            color=INK,
+            color=heading_ink,
             linespacing=LINE_SPACING,
         )
         if not _fit_within(fig, drawn, heading, heading_size, limit_px):
@@ -160,7 +163,7 @@ def caption(
             ha="left",
             va="bottom",
             fontsize=note_size,
-            color=MUTED_INK,
+            color=note_ink,
             linespacing=LINE_SPACING,
         )
         if not _fit_within(fig, drawn, note, note_size, limit_px):

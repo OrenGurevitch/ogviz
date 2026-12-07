@@ -7,6 +7,14 @@ Rendered by `uv run just figures` from [`examples/__main__.py`](__main__.py).
 
 ![](out/19_bar_template.png)
 
+### `quantitative_slices`
+
+![](out/22_quantitative_slices.png)
+
+### `segmentation_overlays`
+
+![](out/23_segmentation_overlays.png)
+
 ### `blocks_and_conditions`
 
 ![](out/21_blocks_and_conditions.png)
