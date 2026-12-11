@@ -108,6 +108,7 @@ def test_a_complaint_that_names_a_function_names_one_a_reader_can_import() -> No
     fig, ax = plt.subplots(figsize=(5.0, 6.0))
     ax.plot([0.0, 1.0], [0.0, 1.0])
     ax.set_ylim(0.0, 4.0)
+    ax.set_yticks([0.0, 0.5, 1.0])
     ax.set_ylabel("named so the axis check fires")
     ax.set_xlabel("time (s)")
     fig.canvas.draw()

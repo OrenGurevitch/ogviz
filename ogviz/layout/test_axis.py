@@ -250,3 +250,50 @@ def test_a_horizontal_panel_keeps_the_value_ticks_its_data_reaches() -> None:
     ticks = [float(tick) for tick in ax.get_xticks()]
     assert max(ticks) >= reach - 1.0, f"the data reaches {reach:.2f} and the ticks stop at {ticks}"
     assert sum(tick <= reach for tick in ticks) >= 3, ticks
+
+
+def test_bar_panel_label_centres_on_visible_tick_scale_not_tallest_bar() -> None:
+    """Bars reaching 44% on a 0-60% axis must centre the y-label at 30%, not pull it down to 22%."""
+    from ogviz import Series, bar_panel
+
+    fig, ax = plt.subplots(figsize=(4.5, 4.5))
+    bar_panel(ax, [Series("Prevalence", [44.0, 29.0], ["#6E8EA8", "#D47A53"])], ["A", "B"])
+    ax.set_ylim(0.0, 62.0)
+    ax.set_yticks([0.0, 20.0, 40.0, 60.0])
+    ax.set_ylabel("Pooled Long COVID prevalence (%)")
+    settle_axis_labels(fig)
+    fig.canvas.draw()
+
+    label = ax.yaxis.label.get_window_extent()
+    label_mid = (label.y0 + label.y1) / 2.0
+    scale_mid = ax.transData.transform((0.0, 30.0))[1]
+    assert abs(label_mid - scale_mid) < 2.0, f"label_mid={label_mid:.1f} vs 30%={scale_mid:.1f}"
+    plt.close(fig)
+
+
+def test_shared_zero_scatter_and_upper_line_panel_stay_centred_on_ticks() -> None:
+    """Near-zero scatters on 0-2 and upper lines on 0-10 stay centred on their tick scale."""
+    fig, (ax_low, ax_high) = plt.subplots(1, 2, figsize=(8.0, 4.0))
+    ax_low.scatter([0.0, 1.0], [-0.25, 0.25])
+    ax_low.set_ylim(-0.5, 2.5)
+    ax_low.set_yticks([0.0, 1.0, 2.0])
+    ax_low.set_ylabel("Shift (mm)")
+
+    ax_high.plot([0.0, 5.0], [4.4, 9.6])
+    ax_high.set_ylim(0.0, 11.2)
+    ax_high.set_yticks([0.0, 2.0, 4.0, 6.0, 8.0, 10.0])
+    ax_high.set_ylabel("Residual SD (ppb)")
+
+    settle_axis_labels(fig)
+    fig.canvas.draw()
+
+    low_lbl = ax_low.yaxis.label.get_window_extent()
+    low_mid = (low_lbl.y0 + low_lbl.y1) / 2.0
+    low_target = ax_low.transData.transform((0.0, (-0.25 + 2.0) / 2.0))[1]
+    assert abs(low_mid - low_target) < 2.0, (low_mid, low_target)
+
+    high_lbl = ax_high.yaxis.label.get_window_extent()
+    high_mid = (high_lbl.y0 + high_lbl.y1) / 2.0
+    high_target = ax_high.transData.transform((0.0, 5.0))[1]
+    assert abs(high_mid - high_target) < 2.0, (high_mid, high_target)
+    plt.close(fig)

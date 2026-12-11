@@ -232,23 +232,42 @@ def drawn_value_extent(
 
 
 def marks_span_px(ax: Axes, *, along: int) -> tuple[float, float] | None:
-    """Where the marks reach along one axis, in display pixels, or None if that cannot be said.
+    """Where the visible scale (marks and in-view ticks) reaches along one axis, in display px.
 
     CLAMPED TO THE VIEW before it is transformed, and that is not tidiness. `drawn_value_extent`
     answers in data units and a mark may sit outside the limits — a line reaching zero on a LOG
     axis is the ordinary case, and `transData` maps zero there to minus infinity. Unclamped, a log
     panel in the gallery put its y-label 419443 px off the page, which `text_off_canvas` caught on
-    the very next save. Clamping asks the question that was meant anyway: the label names the marks
+    the very next save. Clamping asks the question that was meant anyway: the label names the scale
     a reader can SEE, and one off the bottom of the axis is not among them.
+
+    UNION WITH IN-VIEW MAJOR TICKS: centering on marks alone pulls a bar panel's y-label down below
+    zero when the tallest bar sits below the top tick (e.g. 44% on a 0-60% axis), pulls a shared
+    zero-baseline scatter panel's y-label onto the bottom corner, and pulls an upper-half line
+    panel's y-label up into the top corner. Unioning the clamped mark extent with in-view major
+    ticks keeps every tick-bounded scale centered while still excluding empty bracket headroom above
+    the top tick (where `value_ticks` / `ticks_over_data` places no ticks) and any printed-mean lane
+    below the bottom tick.
     """
     orientation = "vertical" if along else "horizontal"
     extent = drawn_value_extent(ax, orientation=orientation)
     if extent is None:
         return None
-    low, high = sorted((ax.yaxis if along else ax.xaxis).get_view_interval())
-    inside = (max(extent[0], low), min(extent[1], high))
-    if not inside[0] <= inside[1]:
+    axis = ax.yaxis if along else ax.xaxis
+    low, high = sorted(float(edge) for edge in axis.get_view_interval())
+    inside_lo = max(extent[0], low)
+    inside_hi = min(extent[1], high)
+    if not inside_lo <= inside_hi:
         return None  # every mark is outside the view; there is nothing on screen to centre on
+    ticks = [
+        float(tick)
+        for tick in axis.get_majorticklocs()
+        if np.isfinite(tick) and low <= float(tick) <= high
+    ]
+    if ticks:
+        inside_lo = min(inside_lo, min(ticks))
+        inside_hi = max(inside_hi, max(ticks))
+    inside = (inside_lo, inside_hi)
     ends = [
         ax.transData.transform((0.0, value) if along else (value, 0.0))[along] for value in inside
     ]
