@@ -210,7 +210,7 @@ def band_panel(
                 band.x,
                 band.low,
                 band.high,
-                where=valid,
+                where=valid.tolist(),
                 color=band.color,
                 alpha=band.alpha,
                 linewidth=0.0,

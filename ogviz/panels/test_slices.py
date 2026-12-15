@@ -126,7 +126,7 @@ def test_slice_panel_with_norm_and_segmentation_overlay_passes_gate(tmp_path) ->
 
     with og.dark_style():
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.2, 4.4), facecolor=og.DARK_CANVAS)
-        fig.subplots_adjust(left=0.05, right=0.88, top=0.80, bottom=0.14, wspace=0.10)
+        fig.subplots_adjust(left=0.05, right=0.84, top=0.80, bottom=0.14, wspace=0.10)
         im = og.slice_panel(
             ax1,
             underlay,
@@ -143,7 +143,7 @@ def test_slice_panel_with_norm_and_segmentation_overlay_passes_gate(tmp_path) ->
             title="Segmentation error map",
             label="Dice 0.84",
         )
-        cax = fig.add_axes((0.90, 0.18, 0.022, 0.58))
+        cax = fig.add_axes((0.86, 0.18, 0.022, 0.58))
         og.color_scale(None, im, cax=cax, label="Shift", ticks=[-40, 0, 40], value_format="{:+.0f}")
         og.titled(fig, "Norm and segmentation overlay", size=16.0)
         assert og.audit(fig) == []

@@ -1714,7 +1714,7 @@ def segmentation_overlays() -> None:
         grid = fig.add_gridspec(
             len(cases),
             4,
-            left=0.125,
+            left=0.155,
             right=0.985,
             top=0.79,
             bottom=0.055,

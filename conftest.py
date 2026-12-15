@@ -51,11 +51,17 @@ def house_style():
 
 
 @pytest.fixture
-def pinned_font(house_style):
+def pinned_font(house_style, monkeypatch):
     """Pin the bundled font, for tests whose assertions are about rendered text.
 
     Depends on `house_style` explicitly rather than relying on fixture ordering: `use_house_style`
-    sets `font.sans-serif` itself, so this has to run after it or the pin is overwritten.
+    sets `font.sans-serif` itself, so this has to run after it or the pin is overwritten. Also
+    patches `ogviz.theme.DISPLAY_FONTS` so calls to `use_house_style()` or `dark_style()` inside a
+    test body cannot silently switch back to a system font (such as Arial on macOS) that Linux CI
+    lacks.
     """
+    import ogviz.theme as theme
+
     del house_style  # ordering only
+    monkeypatch.setattr(theme, "DISPLAY_FONTS", (PINNED_FAMILY,))
     mpl.rcParams["font.sans-serif"] = [PINNED_FAMILY]

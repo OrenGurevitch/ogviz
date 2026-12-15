@@ -38,6 +38,7 @@ has to be measured in COLOUR: which pixels change value when the artist is taken
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -48,7 +49,7 @@ from ogviz.layout.raster import INK_TOLERANCE, frame_rgb, ink_of
 from ogviz.layout.render import ensure_rendered
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Iterator, Sequence
 
     from matplotlib.artist import Artist
     from matplotlib.figure import Figure
@@ -60,6 +61,30 @@ HIDDEN_FRACTION = 0.05  # below this share of its own footprint, an artist is co
 
 def _render(fig: Figure) -> NDArray[np.bool_]:
     return ink_of(frame_rgb(fig))
+
+
+@contextmanager
+def _frozen_titles(fig: Figure) -> Iterator[None]:
+    """Keep Matplotlib from repositioning axes titles while visibility is toggled.
+
+    `Axes._update_title_position` runs on every `canvas.draw()` and checks `title.get_text()`
+    without checking `title.get_visible()`. A hidden title reports `Bbox(0, 0, 0, 0)` (`ymin = 0
+    < top`), so Matplotlib pushes every title on that axes up to `2 * top` (off the top of the
+    canvas) and leaves it there after visibility is restored.
+    """
+    from ogviz.layout.titles import axes_titles
+
+    prior_auto = [(ax, getattr(ax, "_autotitlepos", None)) for ax in fig.axes]
+    prior_pos = [(title, title.get_position()) for ax in fig.axes for title in axes_titles(ax)]
+    for ax, _ in prior_auto:
+        ax._autotitlepos = False  # type: ignore[attr-defined]
+    try:
+        yield
+    finally:
+        for title, pos in prior_pos:
+            title.set_position(pos)
+        for ax, auto in prior_auto:
+            ax._autotitlepos = auto  # type: ignore[attr-defined]
 
 
 def _footprints(
@@ -95,23 +120,24 @@ def _footprints(
             seen.add(id(item))
             pool.append(item)
     prior = [(item, item.get_visible()) for item in pool]
-    for item, visible in prior:
-        if visible:
-            item.set_visible(False)
-    try:
-        # The frame is drawn on every render — spines, ticks, the background — and it is not an
-        # artist in this list, so without subtracting it every "alone" mask would contain it and
-        # every pair would appear to share the axes furniture.
-        bare = _render(fig)
-        masks: list[NDArray[np.bool_]] = []
-        for target in targets:
-            target.set_visible(True)
-            alone = _render(fig)
-            target.set_visible(False)
-            masks.append(alone & ~bare)
-    finally:
+    with _frozen_titles(fig):
         for item, visible in prior:
-            item.set_visible(visible)
+            if visible:
+                item.set_visible(False)
+        try:
+            # The frame is drawn on every render — spines, ticks, the background — and it is not an
+            # artist in this list, so without subtracting it every "alone" mask would contain it and
+            # every pair would appear to share the axes furniture.
+            bare = _render(fig)
+            masks: list[NDArray[np.bool_]] = []
+            for target in targets:
+                target.set_visible(True)
+                alone = _render(fig)
+                target.set_visible(False)
+                masks.append(alone & ~bare)
+        finally:
+            for item, visible in prior:
+                item.set_visible(visible)
     return masks
 
 
@@ -220,14 +246,15 @@ def visible_contribution(
     report almost every artist as buried.
     """
     was_visible = artist.get_visible()
-    try:
-        if with_it is None or not was_visible:
-            artist.set_visible(True)
-            with_it = _frame(fig)
-        artist.set_visible(False)
-        without = _frame(fig)
-    finally:
-        artist.set_visible(was_visible)
+    with _frozen_titles(fig):
+        try:
+            if with_it is None or not was_visible:
+                artist.set_visible(True)
+                with_it = _frame(fig)
+            artist.set_visible(False)
+            without = _frame(fig)
+        finally:
+            artist.set_visible(was_visible)
     # Two RENDERS compared with each other rather than a render compared with the page, which is why
     # this cannot go through `ink_of` — but it takes the same tolerance from the same place, or an
     # artist could contribute a pixel by one measure and not by the other.

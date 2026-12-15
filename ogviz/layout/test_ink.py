@@ -114,3 +114,34 @@ def test_visibility_is_measured_in_colour_not_in_ink() -> None:
     in_colour = int(visible_contribution(fig, on_top).sum())
     assert footprint > 100
     assert in_colour / footprint > 0.9, "it decides the colour of nearly all of its own footprint"
+
+
+def test_footprints_do_not_displace_axes_titles() -> None:
+    """Hiding titles during `_footprints` must not let Matplotlib launch them off the canvas."""
+    from ogviz.layout.bounds import text_off_canvas
+    from ogviz.qc import audit
+
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    ax.plot([0, 1], [0, 1], label="line")
+    ax.legend(loc="center")
+    title = ax.set_title("Left panel title", loc="left")
+    fig.canvas.draw()
+    pos_before = title.get_position()
+
+    issues = audit(fig)
+
+    assert title.get_position() == pos_before
+    assert text_off_canvas(fig) == []
+    assert not any("runs " in msg and "off the page" in msg for msg in issues)
+
+
+def test_exact_overlaps_measures_title_at_its_drawn_position() -> None:
+    """When a title itself collides with another text, its footprint is measured in place."""
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    title = ax.set_title("Panel title", loc="left", pad=4)
+    intruder = ax.text(0.0, 1.01, "Intruder text", transform=ax.transAxes, va="bottom")
+    fig.canvas.draw()
+
+    hits = exact_overlaps(fig, [title, intruder])
+    assert len(hits) == 1
+    assert hits[0][2] > 10
