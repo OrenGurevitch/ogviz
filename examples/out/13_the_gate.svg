@@ -601,7 +601,7 @@ L 890.140449 137.544493
      </g>
     </g>
     <g id="text_47">
-     <text style="font-weight: 700; font-size: 15px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="476.958873" y="300.00103" transform="rotate(-90 476.958873 300.00103)">Cost per task (USD)</text>
+     <text style="font-weight: 700; font-size: 15px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="476.958873" y="288.366212" transform="rotate(-90 476.958873 288.366212)">Cost per task (USD)</text>
     </g>
    </g>
    <g id="text_48">
@@ -749,7 +749,7 @@ L 890.140449 512.544994
     <text style="font-weight: 700; font-size: 12.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: start; fill: #141413" x="81.598449" y="605.783217" transform="rotate(-0 81.598449 605.783217)">value_label_off_its_marks</text>
    </g>
    <g id="text_59">
-    <text style="font-size: 11.2px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; fill: #5c5b57" transform="translate(81.598449 624.523818)">the y-label 'cost per task (USD)' sits 118 px above the middle of the marks it</text>
+    <text style="font-size: 11.2px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; fill: #5c5b57" transform="translate(81.598449 624.523818)">the y-label 'cost per task (USD)' sits 14 px above the middle of the marks it</text>
     <text style="font-size: 11.2px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; fill: #5c5b57" transform="translate(81.598449 637.875005)">names — it is centred on the axes box, which is not where the data is.</text>
     <text style="font-size: 11.2px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; fill: #5c5b57" transform="translate(81.598449 650.590943)">`settle_axis_labels(fig)` moves it; `save` and `repair` already do</text>
    </g>

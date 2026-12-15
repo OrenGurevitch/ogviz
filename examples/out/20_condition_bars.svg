@@ -123,7 +123,7 @@ L 403.402517 160.252473
      </g>
     </g>
     <g id="text_8">
-     <text style="font-weight: 700; font-size: 16px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="18.848438" y="258.750486" transform="rotate(-90 18.848438 258.750486)">events per minute</text>
+     <text style="font-weight: 700; font-size: 16px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="18.848438" y="247.697441" transform="rotate(-90 18.848438 247.697441)">events per minute</text>
     </g>
    </g>
    <g id="patch_3">
@@ -359,7 +359,7 @@ L 832.710625 160.252473
      </g>
     </g>
     <g id="text_23">
-     <text style="font-weight: 700; font-size: 16px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="457.054046" y="264.74921" transform="rotate(-90 457.054046 264.74921)">events per minute</text>
+     <text style="font-weight: 700; font-size: 16px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="457.054046" y="247.697441" transform="rotate(-90 457.054046 247.697441)">events per minute</text>
     </g>
    </g>
    <g id="patch_12">
@@ -852,7 +852,7 @@ L 832.710625 500.596696
      </g>
     </g>
     <g id="text_57">
-     <text style="font-weight: 700; font-size: 16px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="439.259046" y="589.077846" transform="rotate(-90 439.259046 589.077846)">% of participants</text>
+     <text style="font-weight: 700; font-size: 16px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="439.259046" y="579.598284" transform="rotate(-90 439.259046 579.598284)">% of participants</text>
     </g>
    </g>
    <g id="patch_30">
