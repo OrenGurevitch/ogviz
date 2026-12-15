@@ -40,6 +40,7 @@ from ogviz.layout.render import ensure_rendered, one_render
 from ogviz.qc.arrangement import (
     category_axis_untitled,
     header_crowds_the_panels,
+    label_intrudes_neighbor,
     layout_not_applied,
     mean_rows_unaligned,
     panels_disagree_about_ticks,
@@ -104,6 +105,7 @@ __all__ = [
     "is_backdrop",
     "is_excused",
     "knocked_out_over",
+    "label_intrudes_neighbor",
     "layout_not_applied",
     "legend_colors",
     "mean_rows_unaligned",
@@ -151,6 +153,7 @@ CHECKS = (
     clipped_artists,
     text_off_canvas,
     text_wider_than_its_panel,
+    label_intrudes_neighbor,
     text_hidden_behind_knockouts,
     significance_gaps,
     stack_spacing,

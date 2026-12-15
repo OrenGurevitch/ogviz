@@ -54,7 +54,13 @@ def mean_rows_unaligned(fig: Figure) -> list[str]:
     Only checked where the panels genuinely share a scale — panels on different scales are separate
     figures that happen to share a page, and there is no line for them to share.
     """
-    rows = [(ax, text) for ax in fig.axes for text in ax.texts if marked(text, "mean_row")]
+    rows = [
+        (ax, text)
+        for ax in fig.axes
+        if ax.get_visible()
+        for text in ax.texts
+        if marked(text, "mean_row")
+    ]
     if len({id(ax) for ax, _text in rows}) < 2:
         return []
     # The VALUE axis, whichever screen axis that is. A row of printed means only exists on a
@@ -93,6 +99,8 @@ def rows_outside_their_panel(fig: Figure) -> list[str]:
     """
     complaints: list[str] = []
     for ax in fig.axes:
+        if not ax.get_visible():
+            continue
         rows = [text for text in ax.texts if marked(text, "mean_row")]
         if not rows:
             continue
@@ -161,7 +169,7 @@ def panels_disagree_about_ticks(fig: Figure) -> list[str]:
     """
     scales: dict[tuple[float, float], set[tuple[float, ...]]] = {}
     for ax in fig.axes:
-        if not ax.axison or not _draws_anything(ax):
+        if not ax.axison or not ax.get_visible() or not _draws_anything(ax):
             continue
         upright = orientation_of(ax) == "vertical"
         low, high = ax.get_ylim() if upright else ax.get_xlim()
@@ -236,7 +244,12 @@ def ticks_in_the_headroom(fig: Figure) -> list[str]:
     ensure_rendered(fig)
     complaints: list[str] = []
     for ax in fig.axes:
-        if not ax.axison or not bracket_tops_px(ax):
+        if (
+            not ax.axison
+            or not ax.get_visible()
+            or marked(ax, "pinned_scale")
+            or not bracket_tops_px(ax)
+        ):
             # A panel with its axis off shows no ticks to be in anyone's headroom.
             # No stack, so nothing is being held open. A scatter with a top margin is ordinary
             # breathing room, not reserved space, and ticks in it are the axis doing its job.
@@ -301,8 +314,8 @@ def header_crowds_the_panels(fig: Figure, *, floor: float = CROWDED_HEADER_PX) -
     """
     ensure_rendered(fig)
     header = _visible(fig.texts)
-    panel = _visible([text for ax in fig.axes for text in ax.texts])
-    panel += [text for ax in fig.axes for text in axes_titles(ax)]
+    panel = _visible([text for ax in fig.axes if ax.get_visible() for text in ax.texts])
+    panel += [text for ax in fig.axes if ax.get_visible() for text in axes_titles(ax)]
     if not header or not panel:
         return []
     lowest = min(text.get_window_extent().y0 for text in header)
@@ -360,7 +373,7 @@ def value_label_off_its_marks(fig: Figure, *, floor: float = LABEL_OFF_ITS_MARKS
     ensure_rendered(fig)
     complaints: list[str] = []
     for ax in fig.axes:
-        if is_color_scale(ax) or _is_tickless_image_panel(ax):
+        if not ax.get_visible() or is_color_scale(ax) or _is_tickless_image_panel(ax):
             continue
         for axis, along, name in ((ax.xaxis, 0, "x"), (ax.yaxis, 1, "y")):
             label = axis.label
@@ -456,7 +469,13 @@ def unused_value_headroom(fig: Figure, *, floor: float = EMPTY_HEADROOM) -> list
     ensure_rendered(fig)
     complaints: list[str] = []
     for ax in fig.axes:
-        if not ax.axison or is_color_scale(ax) or _is_tickless_image_panel(ax):
+        if (
+            not ax.axison
+            or not ax.get_visible()
+            or marked(ax, "pinned_scale")
+            or is_color_scale(ax)
+            or _is_tickless_image_panel(ax)
+        ):
             continue
         # In-panel TEXT occupies the axis as surely as a mark does — a printed mean, a bracket's
         # star, an annotation. Left out, a panel whose top band holds a row of labels and nothing
@@ -564,3 +583,45 @@ def category_axis_untitled(fig: Figure) -> list[str]:
             'and no title; set one with `style_axis_text(ax, "Method")`'
         )
     return out
+
+
+INTRUSION_TOLERANCE_PX = 1.0  # rendering rounds to the pixel grid
+
+
+def label_intrudes_neighbor(fig: Figure) -> list[str]:
+    """An axis label whose rendered box reaches into another panel's plot frame.
+
+    `text_wider_than_its_panel` checks a label against its own panel width, and `text_overlaps`
+    checks text against text. On a tight grid with small `wspace` or `hspace`, a y-axis label can
+    extend into the column to its left (or an x-axis label into the row below) and sit on top of
+    the adjacent panel's plot area while passing both checks.
+
+    Overlapping axes (such as `twinx`/`twiny` twins or inset axes) are skipped because their frames
+    intentionally share screen space.
+    """
+    ensure_rendered(fig)
+    visible = [(ax, ax.get_window_extent()) for ax in fig.axes if ax.get_visible() and ax.axison]
+    if len(visible) < 2:
+        return []
+    complaints: list[str] = []
+    for ax, own_box in visible:
+        for axis_name, label in (("x", ax.xaxis.label), ("y", ax.yaxis.label)):
+            if not label.get_visible() or not label.get_text().strip():
+                continue
+            box = label.get_window_extent()
+            if box.width <= 0 or box.height <= 0:
+                continue
+            for other, other_box in visible:
+                if other is ax or own_box.overlaps(other_box):
+                    continue
+                over_x = min(box.x1, other_box.x1) - max(box.x0, other_box.x0)
+                over_y = min(box.y1, other_box.y1) - max(box.y0, other_box.y0)
+                if over_x > INTRUSION_TOLERANCE_PX and over_y > INTRUSION_TOLERANCE_PX:
+                    depth = over_x if axis_name == "y" else over_y
+                    target = panel_prefix(fig, other).rstrip(": ") or "an adjacent panel"
+                    complaints.append(
+                        f"{panel_prefix(fig, ax)}the {axis_name}-label "
+                        f"{quoted(label.get_text())!r} reaches {depth:.0f} px into {target} "
+                        "- widen `wspace` or `hspace`, or shorten the label"
+                    )
+    return complaints

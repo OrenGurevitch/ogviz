@@ -98,9 +98,13 @@ def _legends(fig: Figure) -> list:
     the root's, so a confusable pair in one was never compared. `fig.axes` already covers the axes
     inside subfigures.
     """
-    found = [legend for ax in fig.axes if (legend := ax.get_legend()) is not None]
+    found = [
+        legend
+        for ax in fig.axes
+        if ax.get_visible() and (legend := ax.get_legend()) is not None and legend.get_visible()
+    ]
     for level in figure_levels(fig):
-        found.extend(level.legends)
+        found.extend(legend for legend in level.legends if legend.get_visible())
     return found
 
 

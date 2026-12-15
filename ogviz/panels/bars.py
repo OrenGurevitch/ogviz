@@ -54,12 +54,14 @@ from ogviz.theme import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Callable, Iterable, Sequence
 
     from matplotlib.axes import Axes
     from numpy.typing import ArrayLike, NDArray
 
     from ogviz.orientation import Orientation
+
+    ValueFormat = str | Callable[[float], str]
 
 BAR_WIDTH = 0.62  # one series; grouped series divide this between them
 BAR_ALPHA = 0.85
@@ -302,10 +304,6 @@ def _auto_decimals(values: NDArray[np.float64]) -> int:
     return row_decimals(values)
 
 
-def _format_of(values: NDArray[np.float64], given: str | None) -> str:
-    return given if given is not None else default_value_format(values)
-
-
 def interval_decimals(errors: Sequence[ArrayLike | None]) -> int | None:
     """The decimals the narrowest interval on the panel can support, or None with no interval.
 
@@ -370,13 +368,25 @@ def _knockout_style(halo: object) -> str:
     return str(halo)
 
 
+def _format_bar_value(
+    value: float,
+    value_format: ValueFormat | None,
+    fallback: str,
+) -> str:
+    """Format one bar value via format string or callable, applying house typesetting."""
+    if callable(value_format):
+        return typeset(str(value_format(float(value))))
+    template = fallback if value_format is None else value_format
+    return typeset(template.format(value))
+
+
 def value_labels(
     ax: Axes,
     positions: NDArray[np.float64],
     values: NDArray[np.float64],
     *,
     errors: NDArray[np.float64] | None = None,
-    value_format: str | None = None,
+    value_format: ValueFormat | None = None,
     halo: Literal["box", "stroke", "none"] | bool = "box",
     emphasis: int | Iterable[int] | None = None,
     knockout_colors: Sequence[str] | None = None,
@@ -415,10 +425,13 @@ def value_labels(
     # whether it does depends on the font — these labels fitted in Arial and reached 66 px onto the
     # next bar in DejaVu, which is the wider font the figures are checked against.
     fitted_size = fontsize
+    fallback_format = default_value_format(values) if value_format is None else ""
     if slot_points is not None:
-        spelling = _format_of(values, value_format)
         widest = max(
-            text_width_points(typeset(spelling.format(value)), fontsize) for value in values
+            text_width_points(
+                _format_bar_value(float(value), value_format, fallback_format), fontsize
+            )
+            for value in values
         )
         if widest > slot_points:
             fitted_size = max(fontsize * slot_points / widest, fontsize * 0.6)
@@ -442,8 +455,6 @@ def value_labels(
     # text was created, drawn nowhere, and the gate reported a clean figure.
     caps = np.nan_to_num(_error_pairs(values, errors), nan=0.0)
     upright = is_vertical(orientation)
-    if value_format is None:
-        value_format = default_value_format(values)
     for index, (position, value, low, high) in enumerate(
         zip(positions, values, caps[0], caps[1], strict=True)
     ):
@@ -454,7 +465,7 @@ def value_labels(
         drawn = ax.text(
             horizontal,
             vertical,
-            typeset(value_format.format(value)),
+            _format_bar_value(float(value), value_format, fallback_format),
             ha=("center" if upright else ("right" if beyond else "left")),
             va=(("top" if beyond else "bottom") if upright else "center"),
             fontsize=fitted_size,
@@ -522,7 +533,7 @@ def bar_panel(
     categories: Sequence[str],
     *,
     width: float = BAR_WIDTH,
-    value_format: str | None = None,
+    value_format: ValueFormat | None = None,
     show_values: bool = True,
     reference: tuple[float, str] | None = None,
     reference_band: tuple[float, float, str] | None = None,

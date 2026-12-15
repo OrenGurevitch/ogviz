@@ -134,12 +134,23 @@ def artist_ink(fig: Figure, artist: Artist, *, others: list[Artist] | None = Non
 
 def _every_artist(fig: Figure) -> list[Artist]:
     """Everything drawable on the figure, so rendering one alone really is alone."""
+    from ogviz.layout.titles import axes_titles
+
     found: list[Artist] = []
     for level in figure_levels(fig):
         found.extend(level.texts)
         found.extend(level.legends)
     for ax in fig.axes:
-        found += [*ax.texts, *ax.lines, *ax.patches, *ax.collections, *ax.images]
+        found += [
+            *ax.texts,
+            *axes_titles(ax),
+            ax.xaxis.label,
+            ax.yaxis.label,
+            *ax.lines,
+            *ax.patches,
+            *ax.collections,
+            *ax.images,
+        ]
         legend = ax.get_legend()
         if legend is not None:
             found.append(legend)

@@ -261,3 +261,77 @@ def test_every_style_function_hands_a_projects_svg_salt_through() -> None:
             assert mpl.rcParams["svg.hashsalt"] == "mine"
         use_house_style()
         assert mpl.rcParams["svg.hashsalt"] == SVG_SALT
+
+
+def test_glyphs_must_render_isolates_concurrent_threads() -> None:
+    """Concurrent threads must not leak missing-glyph warnings across each other."""
+    import threading
+    import warnings
+
+    prior_showwarning = warnings.showwarning
+    prior_filters_len = len(warnings.filters)
+    barrier = threading.Barrier(2)
+    results: dict[str, str] = {}
+
+    def clean_worker() -> None:
+        try:
+            with glyphs_must_render():
+                barrier.wait(timeout=5.0)
+            results["clean"] = "ok"
+        except Exception as exc:  # pragma: no cover - diagnostic on failure
+            results["clean"] = f"unexpected: {exc}"
+
+    def bad_worker() -> None:
+        try:
+            with glyphs_must_render():
+                barrier.wait(timeout=5.0)
+                warnings.warn(
+                    "Glyph 8315 (superscript minus) missing from font(s).",
+                    UserWarning,
+                    stacklevel=1,
+                )
+            results["bad"] = "missed"
+        except AssertionError as exc:
+            results["bad"] = f"caught: {exc}"
+
+    t1 = threading.Thread(target=clean_worker)
+    t2 = threading.Thread(target=bad_worker)
+    t1.start()
+    t2.start()
+    t1.join(timeout=5.0)
+    t2.join(timeout=5.0)
+
+    assert results["clean"] == "ok", results
+    assert results["bad"].startswith("caught:"), results
+    assert warnings.showwarning is prior_showwarning
+    assert len(warnings.filters) == prior_filters_len
+
+
+def test_knockout_bbox_tracks_active_page_color() -> None:
+    from ogviz.theme import DARK_CANVAS, dark_style, house_style, knockout_bbox
+
+    with house_style(PAPER_WHITE):
+        assert knockout_bbox()["facecolor"] == PAPER_WHITE
+        assert knockout_bbox()["edgecolor"] == "none"
+    with dark_style():
+        assert knockout_bbox()["facecolor"] == DARK_CANVAS
+
+
+def test_style_scale_presets_and_numeric_factors() -> None:
+    from ogviz.theme import AXIS_LABEL_SIZE, STYLE_SCALES, TICK_SIZE, house_style
+
+    with house_style(scale="compact"):
+        assert mpl.rcParams["axes.labelsize"] == pytest.approx(
+            AXIS_LABEL_SIZE * STYLE_SCALES["compact"]
+        )
+        assert mpl.rcParams["xtick.labelsize"] == pytest.approx(TICK_SIZE * STYLE_SCALES["compact"])
+    with house_style(scale="slide"):
+        assert mpl.rcParams["axes.labelsize"] == pytest.approx(
+            AXIS_LABEL_SIZE * STYLE_SCALES["slide"]
+        )
+    with house_style(scale=0.75):
+        assert mpl.rcParams["ytick.labelsize"] == pytest.approx(TICK_SIZE * 0.75)
+    with pytest.raises(AssertionError, match="unknown typography scale"):
+        use_house_style(scale="huge")  # type: ignore[arg-type]
+    with pytest.raises(AssertionError, match="must be positive"):
+        use_house_style(scale=0.0)

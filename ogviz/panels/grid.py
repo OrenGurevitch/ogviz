@@ -318,10 +318,13 @@ def align_ticks(axes: Iterable[Axes], *, orientation: Orientation = "vertical") 
     upright = is_vertical(orientation)
     # Along the VALUE axis. Read without `orientation` this measured y, which on a horizontal grid
     # is the category positions, and trimmed the ticks against a number with no meaning.
-    extents = (drawn_value_extent(ax, orientation=orientation) for ax in panels)
-    reaches = [extent[1] for extent in extents if extent]
-    if not reaches:
+    extents = [
+        extent for ax in panels if (extent := drawn_value_extent(ax, orientation=orientation))
+    ]
+    if not extents:
         return []
+    data_low = min(extent[0] for extent in extents)
+    data_high = max(extent[1] for extent in extents)
 
     reference = panels[0]
     figure = reference.get_figure(root=True)
@@ -331,7 +334,7 @@ def align_ticks(axes: Iterable[Axes], *, orientation: Orientation = "vertical") 
     axis.set_major_locator(AutoLocator())
     if figure is not None:
         render_now(figure)
-    ticks_over_data(reference, max(reaches), orientation=orientation)
+    ticks_over_data(reference, data_high, data_low=data_low, orientation=orientation)
     picked = reference.get_yticks() if upright else reference.get_xticks()
     chosen = [float(tick) for tick in picked]
 

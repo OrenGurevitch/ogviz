@@ -15,6 +15,10 @@ Rendered by `uv run just figures` from [`examples/__main__.py`](__main__.py).
 
 ![segmentation overlays](out/23_segmentation_overlays.png)
 
+### `timecourse_bands`
+
+![timecourse bands](out/24_timecourse_bands.png)
+
 ### `blocks_and_conditions`
 
 ![blocks and conditions](out/21_blocks_and_conditions.png)

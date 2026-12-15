@@ -154,6 +154,91 @@ def settle(fig: Figure) -> list[str]:
     return moved
 
 
+def render_bytes(
+    fig: Figure,
+    format: str = "svg",
+    *,
+    dpi: int = 200,
+    check_overlap: bool = True,
+    close: bool = False,
+    crop: bool = True,
+    settled: Callable[[str], None] | None = None,
+    metadata: Mapping[str, Any] | None = None,
+    skip: str | Iterable[str] | None = None,
+    extra_checks: Iterable[Callable[..., list[str]]] = (),
+) -> bytes:
+    """Settle, audit, and render `fig` into memory under the glyph gate. Returns raw bytes.
+
+    The in-memory sibling of `save()`, intended for web apps and notebooks that stream PNG or SVG
+    without writing a file to disk. Runs the exact same settle passes, QC gate, reproducible
+    metadata stripping, and unconditional missing-glyph gate as `save()`. Unlike `save()`, `close`
+    defaults to `False` so the caller may inspect or reuse the figure.
+    """
+    attach_canvas(fig)
+    fmt = _format_of(format)
+    supported = fig.canvas.get_supported_filetypes()
+    require(
+        fmt in supported,
+        f"render_bytes cannot write {format!r}: matplotlib writes {', '.join(sorted(supported))}",
+    )
+    if metadata:
+        require(
+            fmt in _STAMPS,
+            f"render_bytes cannot attach metadata to {format!r}: matplotlib writes "
+            f"metadata only for {', '.join(_STAMPS)}",
+        )
+    moved = settle(fig)
+    if settled is not None:
+        for line in moved:
+            settled(line)
+    if check_overlap:
+        from ogviz.qc import assert_clean
+
+        assert_clean(fig, skip=skip, extra_checks=extra_checks)
+    stamps = reproducible_metadata(Path(f"figure.{fmt}"))
+    if stamps is not None and metadata:
+        stamps = {**stamps, **metadata}
+    extra: dict[str, Any] = {} if stamps is None else {"metadata": stamps}
+    options: dict[str, Any] = {
+        "format": fmt,
+        "bbox_inches": "tight" if crop else None,
+        "facecolor": fig.get_facecolor(),
+        "dpi": dpi,
+        **extra,
+    }
+    buffer = io.BytesIO()
+    with glyphs_must_render(), gate_already_run():
+        fig.savefig(buffer, **options)
+    if close:
+        plt.close(fig)
+    return buffer.getvalue()
+
+
+def render_svg(
+    fig: Figure,
+    *,
+    check_overlap: bool = True,
+    close: bool = False,
+    crop: bool = True,
+    settled: Callable[[str], None] | None = None,
+    metadata: Mapping[str, Any] | None = None,
+    skip: str | Iterable[str] | None = None,
+    extra_checks: Iterable[Callable[..., list[str]]] = (),
+) -> str:
+    """Settle, audit, and render `fig` into a UTF-8 SVG string with reproducible metadata."""
+    return render_bytes(
+        fig,
+        format="svg",
+        check_overlap=check_overlap,
+        close=close,
+        crop=crop,
+        settled=settled,
+        metadata=metadata,
+        skip=skip,
+        extra_checks=extra_checks,
+    ).decode("utf-8")
+
+
 def save(
     fig: Figure,
     directory: str | os.PathLike[str],

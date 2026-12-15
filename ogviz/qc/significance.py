@@ -74,6 +74,8 @@ def significance_gaps(fig: Figure) -> list[str]:
     px_per_point = units.px_per_point(fig)
     complaints: list[str] = []
     for ax in fig.axes:
+        if not ax.get_visible():
+            continue
         tops = bracket_tops_px(ax)
         gaps: list[tuple[str, float]] = []
         for star in _stars(ax):
@@ -137,6 +139,8 @@ def stack_spacing(fig: Figure) -> list[str]:
     ensure_rendered(fig)
     complaints: list[str] = []
     for ax in fig.axes:
+        if not ax.get_visible():
+            continue
         for column in _overlapping_columns(bracket_spans_px(ax)):
             tops = _levels(sorted(column))
             if len(tops) < 2:

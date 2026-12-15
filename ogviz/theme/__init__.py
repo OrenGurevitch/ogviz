@@ -14,10 +14,12 @@ figures render the same on a machine with no system fonts.
 from __future__ import annotations
 
 import colorsys
+import threading
 import warnings
 from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Literal
 
 import matplotlib as mpl
 
@@ -221,6 +223,25 @@ def page_color() -> str:
     return str(mpl.rcParams["figure.facecolor"])
 
 
+def knockout_bbox(
+    *,
+    facecolor: str | None = None,
+    pad: float = KNOCKOUT_PAD,
+    boxstyle: str = "square",
+) -> dict[str, Any]:
+    """Opaque page-coloured `bbox` dict for direct labels crossing gridlines or reference lines.
+
+    Pass the returned dict straight to `ax.text(..., bbox=knockout_bbox())`. Defaults to the active
+    `page_color()` so light, paper-white, and dark canvases match automatically.
+    """
+    return {
+        "facecolor": page_color() if facecolor is None else facecolor,
+        "edgecolor": "none",
+        "pad": pad,
+        "boxstyle": boxstyle,
+    }
+
+
 def is_dark_color(color: object) -> bool:
     """Whether `color` has low enough luminance to need light ink on top of it."""
     from matplotlib.colors import to_rgba
@@ -263,7 +284,30 @@ def use_reproducible_svg(salt: str = SVG_SALT) -> None:
     mpl.rcParams["svg.fonttype"] = "none"
 
 
-def use_house_type(*, svg_salt: str = SVG_SALT) -> None:
+StyleScale = Literal["plate", "slide", "compact"]
+
+STYLE_SCALES: dict[str, float] = {
+    "plate": 1.0,
+    "slide": 0.80,
+    "compact": 0.68,
+}
+
+
+def _resolve_scale(scale: float | StyleScale) -> float:
+    if isinstance(scale, str):
+        require(
+            scale in STYLE_SCALES,
+            f"unknown typography scale {scale!r}; choose one of {tuple(STYLE_SCALES)} or a float",
+        )
+        return STYLE_SCALES[scale]
+    require(
+        not isinstance(scale, bool) and scale > 0.0,
+        f"typography scale must be positive, got {scale!r}",
+    )
+    return float(scale)
+
+
+def use_house_type(*, svg_salt: str = SVG_SALT, scale: float | StyleScale = 1.0) -> None:
     """Set the TYPOGRAPHY every house figure shares: families, sizes, weight.
 
     Separate from the ink because a project can be unable to take it. One that stacks its
@@ -271,6 +315,10 @@ def use_house_type(*, svg_salt: str = SVG_SALT) -> None:
     font's metrics — change the family and its stars collide — and one that needs byte-identical
     SVGs across machines must resolve to matplotlib's bundled DejaVu rather than to a font that may
     or may not be installed. Either has to pin its own family.
+
+    Pass `scale="slide"` (0.80x), `scale="compact"` (0.68x), or a positive float to scale the
+    house font sizes uniformly for smaller single-panel figures or slide inserts without manually
+    overriding each rcParam.
 
     Bundled with the colours, that meant such a project could call NOTHING, and one did: it
     hand-rolled the ink instead, in one of its two renderers, so its two-panel figures used the
@@ -280,16 +328,17 @@ def use_house_type(*, svg_salt: str = SVG_SALT) -> None:
     `svg.fonttype` used to be set here, and moved to `use_reproducible_svg` on 2026-08-07 — see
     there for why keeping it with the type was exactly backwards.
     """
+    factor = _resolve_scale(scale)
     mpl.rcParams.update(
         {
             "font.family": "sans-serif",
             "font.sans-serif": list(DISPLAY_FONTS),
             "font.serif": list(SERIF_FONTS),
-            "axes.labelsize": AXIS_LABEL_SIZE,
+            "axes.labelsize": AXIS_LABEL_SIZE * factor,
             "axes.labelweight": "bold",
-            "xtick.labelsize": TICK_SIZE,
-            "ytick.labelsize": TICK_SIZE,
-            "legend.fontsize": TICK_SIZE,
+            "xtick.labelsize": TICK_SIZE * factor,
+            "ytick.labelsize": TICK_SIZE * factor,
+            "legend.fontsize": TICK_SIZE * factor,
         }
     )
     use_reproducible_svg(svg_salt)
@@ -332,35 +381,50 @@ def use_house_ink(canvas: str = CANVAS, *, svg_salt: str = SVG_SALT) -> None:
     use_reproducible_svg(svg_salt)
 
 
-def use_house_style(canvas: str = CANVAS, *, svg_salt: str = SVG_SALT) -> None:
+def use_house_style(
+    canvas: str = CANVAS,
+    *,
+    svg_salt: str = SVG_SALT,
+    scale: float | StyleScale = 1.0,
+) -> None:
     """Both halves, which is what a project with no constraint on its font wants. Call once.
 
     Unchanged in what it sets — `use_house_ink` plus `use_house_type` is exactly the set this always
     wrote, and a test holds that so the split cannot drift into a difference.
     """
     use_house_ink(canvas, svg_salt=svg_salt)
-    use_house_type(svg_salt=svg_salt)
+    use_house_type(svg_salt=svg_salt, scale=scale)
 
 
 @contextmanager
-def house_style(canvas: str = CANVAS, *, svg_salt: str = SVG_SALT) -> Iterator[None]:
+def house_style(
+    canvas: str = CANVAS,
+    *,
+    svg_salt: str = SVG_SALT,
+    scale: float | StyleScale = 1.0,
+) -> Iterator[None]:
     """`use_house_style()` for the duration of a `with` block, then put rcParams back.
 
     `use_house_style()` writes global state, so a process that renders one figure in this style
     and another in a project's own cannot use it twice. This scopes it.
     """
     with mpl.rc_context():
-        use_house_style(canvas, svg_salt=svg_salt)
+        use_house_style(canvas, svg_salt=svg_salt, scale=scale)
         yield
 
 
-def use_dark_style(canvas: str = DARK_CANVAS, *, svg_salt: str = SVG_SALT) -> None:
+def use_dark_style(
+    canvas: str = DARK_CANVAS,
+    *,
+    svg_salt: str = SVG_SALT,
+    scale: float | StyleScale = 1.0,
+) -> None:
     """House typography paired with the dark imaging-plate palette (`DARK_CANVAS` / `DARK_INK`).
 
     Intended for grayscale image slices and quantitative overlays whose air background is dark.
     Standard charts stay on the light page via `use_house_style`.
     """
-    use_house_type(svg_salt=svg_salt)
+    use_house_type(svg_salt=svg_salt, scale=scale)
     mpl.rcParams.update(
         {
             "figure.facecolor": canvas,
@@ -384,11 +448,40 @@ def use_dark_style(canvas: str = DARK_CANVAS, *, svg_salt: str = SVG_SALT) -> No
 
 
 @contextmanager
-def dark_style(canvas: str = DARK_CANVAS, *, svg_salt: str = SVG_SALT) -> Iterator[None]:
+def dark_style(
+    canvas: str = DARK_CANVAS,
+    *,
+    svg_salt: str = SVG_SALT,
+    scale: float | StyleScale = 1.0,
+) -> Iterator[None]:
     """`use_dark_style()` scoped to a `with` block, restoring prior rcParams on exit."""
     with mpl.rc_context():
-        use_dark_style(canvas, svg_salt=svg_salt)
+        use_dark_style(canvas, svg_salt=svg_salt, scale=scale)
         yield
+
+
+_GLYPH_CAPTURE: ContextVar[list[str] | None] = ContextVar("glyph_capture", default=None)
+_GLYPH_LOCK = threading.RLock()
+_GLYPH_DEPTH = 0
+_PRIOR_SHOWWARNING: Any = None
+_ADDED_GLYPH_FILTER: Any = None
+
+
+def _dispatch_glyph_warning(
+    message: Warning | str,
+    category: type[Warning],
+    filename: str,
+    lineno: int,
+    file: Any = None,
+    line: str | None = None,
+) -> None:
+    text = str(message)
+    bucket = _GLYPH_CAPTURE.get()
+    if bucket is not None and "missing from font" in text:
+        bucket.append(text)
+        return
+    if _PRIOR_SHOWWARNING is not None:
+        _PRIOR_SHOWWARNING(message, category, filename, lineno, file=file, line=line)
 
 
 @contextmanager
@@ -396,23 +489,42 @@ def glyphs_must_render() -> Iterator[None]:
     """Turn matplotlib's missing-glyph warning into a failure for the wrapped save.
 
     A character absent from the resolved font is drawn as a tofu box and the figure ships
-    looking broken — "R2* (s⁻¹)" did, because Arial has no U+207B. Matplotlib only warns, and a
+    looking broken - "R2* (s⁻¹)" did, because Arial has no U+207B. Matplotlib only warns, and a
     warning in a figure build scrolls past. Write the exponent as mathtext instead.
+
+    Thread-safe and context-isolated via a ContextVar bucket and lock-guarded hook refcount, so
+    concurrent renders in a web server cannot attribute one thread's missing glyph to another or
+    clobber each other's warning filters, while leaving unrelated filters (such as
+    `-W error::DeprecationWarning`) untouched.
     """
-    # ONLY the glyph message is forced to "always"; every other filter the caller installed stays in
-    # force. This was `simplefilter("always")`, which replaced the caller's filters for the whole
-    # block: under `-W error::DeprecationWarning` — what `just strict` and CI run — a matplotlib
-    # deprecation raised during `savefig` no longer raised where it happened, and if a glyph was
-    # also missing the AssertionError below went out first and the deprecation was lost entirely.
-    # Measured on 2026-09-01 with a warning raised inside the block: "inside: did not raise".
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.filterwarnings("always", message=".*missing from font.*")
+    global _GLYPH_DEPTH, _PRIOR_SHOWWARNING, _ADDED_GLYPH_FILTER
+
+    bucket: list[str] = []
+    token = _GLYPH_CAPTURE.set(bucket)
+    with _GLYPH_LOCK:
+        if _GLYPH_DEPTH == 0:
+            _PRIOR_SHOWWARNING = warnings.showwarning
+            warnings.showwarning = _dispatch_glyph_warning
+            warnings.filterwarnings("always", message=".*missing from font.*")
+            _ADDED_GLYPH_FILTER = warnings.filters[0]
+        _GLYPH_DEPTH += 1
+    try:
         yield
-    missing = sorted({str(w.message) for w in caught if "missing from font" in str(w.message)})
+    finally:
+        _GLYPH_CAPTURE.reset(token)
+        with _GLYPH_LOCK:
+            _GLYPH_DEPTH -= 1
+            if _GLYPH_DEPTH == 0:
+                if isinstance(warnings.filters, list) and _ADDED_GLYPH_FILTER in warnings.filters:
+                    warnings.filters.remove(_ADDED_GLYPH_FILTER)
+                    mutated = getattr(warnings, "_filters_mutated", None)
+                    if callable(mutated):
+                        mutated()
+                _ADDED_GLYPH_FILTER = None
+                if _PRIOR_SHOWWARNING is not None:
+                    warnings.showwarning = _PRIOR_SHOWWARNING
+                    _PRIOR_SHOWWARNING = None
+    missing = sorted(set(bucket))
     if missing:
         # Raised, not asserted: `python -O` deletes an `assert` and would let the tofu through.
         raise AssertionError("figure text has no glyph in the house font: " + "; ".join(missing))
-    # Anything else that was recorded rather than raised is handed on, so a caller's "default" or
-    # "once" filter still sees it.
-    for other in (w for w in caught if "missing from font" not in str(w.message)):
-        warnings.warn_explicit(other.message, other.category, other.filename, other.lineno)

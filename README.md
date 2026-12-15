@@ -118,10 +118,10 @@ og.save(fig, "figures", "accuracy")
 | **Bars & benchmarks** | `featured_grid()`, `benchmark_panel()`, `bar_panel()`, `mark_leaders()`, `stripe_bars()`, `group_bands()` |
 | **Imaging & slices** | `slice_panel()`, `Contour()`, `draw_contour()`, `segmentation_overlay()`, `intensity_window()`, `crop_bounds()`, `color_scale()`, `dark_style()` |
 | **Violins & distributions** | `group_violins()`, `split_violins()`, `violin_cells()`, `share_value_limits()`, `identity_colors()` |
-| **Relationships & change** | `coupling_panels()`, `scatter_panel()`, `estimate_strip()`, `line_panel()`, `label_line_ends()`, `slopegraph()` |
+| **Relationships & change** | `coupling_panels()`, `scatter_panel()`, `estimate_strip()`, `line_panel()`, `band_panel()`, `label_line_ends()`, `label_band_ends()`, `slopegraph()` |
 | **Tables, matrices & spectra** | `table_panel()`, `effect_heatmap()`, `spectrogram()`, `reference_line()`, `reference_band()` |
-| **Layout, scales & type** | `finish()`, `settle()`, `titled()`, `fit_under_header()`, `fit_titles()`, `panel_letters()`, `scale_ticks()`, `ceiling_ticks()`, `bound_value_spines()`, `format_value()` |
-| **Gate & verification** | `save()`, `guard()`, `audit()`, `assert_clean()`, `complaints_by_check()`, `assert_printed()` |
+| **Layout, scales & type** | `finish()`, `settle()`, `titled()`, `fit_under_header()`, `fit_titles()`, `panel_letters()`, `scale_ticks()`, `ceiling_ticks()`, `bound_value_spines()`, `format_value()`, `knockout_bbox()` |
+| **Gate & verification** | `save()`, `render_svg()`, `render_bytes()`, `guard()`, `audit()`, `assert_clean()`, `complaints_by_check()`, `assert_printed()` |
 
 ## Development
 

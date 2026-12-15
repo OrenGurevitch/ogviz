@@ -74,7 +74,7 @@ from ogviz.layout.panels import (
 from ogviz.layout.stacking import place_end_labels, stack_without_overlap
 from ogviz.layout.ticks import auto_decimals, format_value, round_ticks, value_ticks
 from ogviz.layout.titles import fit_titles
-from ogviz.layout.write import reproducible_metadata, save, settle
+from ogviz.layout.write import render_bytes, render_svg, reproducible_metadata, save, settle
 
 __all__ = [
     "LARGE_AXIS_TEXT",
@@ -112,6 +112,8 @@ __all__ = [
     "pill_frame",
     "place_end_labels",
     "point_offsets",
+    "render_bytes",
+    "render_svg",
     "reproducible_metadata",
     "required_margins",
     "room_below",

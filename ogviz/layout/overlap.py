@@ -157,6 +157,8 @@ def clipped_artists(fig: Figure) -> list[str]:
     renderer = fig.canvas.get_renderer()  # type: ignore[attr-defined]
     escaped = []
     for ax in fig.axes:
+        if not ax.get_visible():
+            continue
         frame = ax.get_window_extent(renderer)
         for line in ax.lines:
             vertices = np.asarray(line.get_path().vertices)

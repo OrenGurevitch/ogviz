@@ -14,7 +14,7 @@ the same number, which is why a caller cannot place a bracket on a violin's tail
 from __future__ import annotations
 
 from itertools import pairwise
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -472,6 +472,8 @@ def group_violins(
     anchor_value: float | None = None,
     seed: int | np.random.Generator = 0,
     show_means: bool | None = None,
+    centre: Literal["mean", "median"] = "mean",
+    only_significant: bool = False,
     mean_fontsize: float = MEAN_LABEL_SIZE,
     mean_weight: str = "bold",
     mean_decimals: int | None = None,
@@ -510,6 +512,10 @@ def group_violins(
     rim: on a crowded cloud the rim wants the page colour, to separate overlapping dots without
     darkening them.
     `anchor_value` forces a value into the range (0 for a zero-anchored measure).
+    `centre` selects whether the printed summary row below the violins reports each group's
+    `"mean"` (default) or `"median"` (for skewed distributions).
+    `only_significant` drops comparisons with `p >= 0.05` before reserving headroom or drawing
+    brackets, so panels with no significant pairwise difference stay compact without empty space.
     `label_for` overrides what a bracket's label says, the way `bracket_stack` does.
     `display_scale` converts the stored unit to the printed one — a quantity stored in ppm and
     written in ppb — and applies to the printed means. Pair it with `value_ticks(scale=...)`
@@ -533,6 +539,10 @@ def group_violins(
     # In a vertical panel the printed means get a row beneath the violins. A horizontal panel
     # has no such room: the space past the low end of the value axis is where the category tick
     # labels sit, so the default is off there rather than colliding by default.
+    require(
+        centre in ("mean", "median"),
+        f"centre must be 'mean' or 'median', got {centre!r}",
+    )
     if show_means is None:
         show_means = orientation == "vertical"
 
@@ -570,13 +580,18 @@ def group_violins(
     # its number fell: `(0, 5, p)` on groups at 0 and 1 ran a bracket 825 px off the side of the
     # panel and put its star past the page, and the gate's complaints named a line and a star but
     # not the comparison that caused them. An empty group is not drawn, so it cannot be compared.
-    for x_left, x_right, _p in comparisons:
+    for x_left, x_right, p in comparisons:
+        if only_significant or label_for is None:
+            require(0.0 <= p <= 1.0, f"comparison p-value must be in [0, 1], got {p}")
         for end in (x_left, x_right):
             require(
                 any(np.isclose(end, seat) for seat in seats),
                 f"comparison ({x_left:g}, {x_right:g}) names {end:g}, and no group is drawn at "
                 f"{end:g} — the drawn groups sit at {seats}.",
             )
+    active_comparisons = (
+        [comp for comp in comparisons if comp[2] < 0.05] if only_significant else list(comparisons)
+    )
     for position, values, _f, _e in populated:
         missing = int(np.count_nonzero(~np.isfinite(values)))
         require(
@@ -618,10 +633,10 @@ def group_violins(
         # A fixed fraction covered ONE bracket, so from the third up the stack ran past the
         # limit — and because matplotlib clips Line2D but not Text, the line vanished while its
         # star stayed, leaving a star floating over nothing.
-        if comparisons:
+        if active_comparisons:
             headroom, stack_start = _fit_bracket_stack(
                 ax,
-                comparisons,
+                active_comparisons,
                 low=low,
                 high=high,
                 span=span,
@@ -662,10 +677,11 @@ def group_violins(
         mean_line(ax, values, position, **mean_kwargs)  # type: ignore[arg-type]
 
     if show_means:
+        summary = np.median if centre == "median" else np.mean
         printed_means(
             ax,
             [position for position, *_rest in populated],
-            [float(np.mean(sample)) for _p, sample, _f, _e in populated],
+            [float(summary(sample)) for _p, sample, _f, _e in populated],
             low - mean_row_offset * span,
             fontsize=mean_fontsize,
             weight=mean_weight,
@@ -692,7 +708,7 @@ def group_violins(
             **({} if category_fontsize is None else {"fontsize": category_fontsize}),
         )
 
-    if not comparisons:
+    if not active_comparisons:
         _finish(ax, orientation, grid=grid)
         # The topmost DRAWN value, as the docstring promises — not the data maximum, which sits
         # below a violin body's top on any panel with a kernel body. With brackets the answer was
@@ -701,7 +717,7 @@ def group_violins(
         return drawn[1] if drawn is not None else high
     reached = bracket_stack(
         ax,
-        comparisons,
+        active_comparisons,
         start=stack_start,
         span=span,
         label_for=label_for,

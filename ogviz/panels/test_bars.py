@@ -509,3 +509,16 @@ def test_a_label_prints_no_more_digits_than_its_interval_supports() -> None:
     assert default_value_format(np.array([412.0, 388.0]), errors=[[0.004, 0.004]]) == "{:,.0f}"
     # NaN means "no interval" on a bar, and does not vote.
     assert interval_decimals([[np.nan, 0.1]]) == 2
+
+
+def test_bar_panel_accepts_callable_value_format() -> None:
+    fig, ax = plt.subplots(figsize=(6.5, 4.2))
+    bar_panel(
+        ax,
+        [Series("Change", [-12.5, 4.0, 18.2], SERIES[0])],
+        ["A", "B", "C"],
+        value_format=lambda v: f"{v:+.1f}%",
+    )
+    texts = sorted(t.get_text() for t in ax.texts)
+    assert texts == ["+18.2%", "+4.0%", "\u221212.5%"], texts
+    plt.close(fig)

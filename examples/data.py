@@ -854,3 +854,37 @@ def synthetic_segmentation_cases(size: int = 168, seed: int = 19) -> list[dict[s
             }
         )
     return cases
+
+
+def epoch_timecourse() -> tuple[
+    np.ndarray,
+    dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]],
+    tuple[tuple[float, float, str], ...],
+]:
+    """Synthetic three-epoch continuous traces with 95% confidence ribbons.
+
+    Pure math curves across a 180-second baseline / challenge / recovery window.
+    """
+    t = np.linspace(0.0, 180.0, 181)
+    # Reference cohort: brisk rise during challenge and full recovery
+    ref_mean = (
+        66.0
+        + 12.5 * np.exp(-(((t - 82.0) / 24.0) ** 2))
+        - 2.2 * np.exp(-(((t - 142.0) / 20.0) ** 2))
+    )
+    ref_half = 1.6 + 0.7 * np.exp(-(((t - 85.0) / 30.0) ** 2))
+    # Comparison cohort: elevated baseline, blunted peak, slower recovery
+    cmp_mean = (
+        70.5 + 7.2 * np.exp(-(((t - 96.0) / 30.0) ** 2)) + 2.4 / (1.0 + np.exp(-(t - 110.0) / 14.0))
+    )
+    cmp_half = 1.9 + 0.8 * np.exp(-(((t - 96.0) / 32.0) ** 2))
+    traces = {
+        "Reference group": (ref_mean, ref_mean - ref_half, ref_mean + ref_half),
+        "Comparison group": (cmp_mean, cmp_mean - cmp_half, cmp_mean + cmp_half),
+    }
+    epochs = (
+        (0.0, 45.0, "Baseline"),
+        (45.0, 115.0, "Challenge"),
+        (115.0, 180.0, "Recovery"),
+    )
+    return t, traces, epochs

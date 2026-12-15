@@ -72,7 +72,7 @@ def panel_text(ax: Axes, *, ticks: bool = False, legend: bool = False) -> Iterat
         yield from drawn_tick_labels(ax)
     if legend:
         drawn = ax.get_legend()
-        if drawn is not None:
+        if drawn is not None and drawn.get_visible():
             yield from drawn.get_texts()
 
 
@@ -107,6 +107,13 @@ def figure_text(
         for text in level.texts:
             if text.get_visible() and text.get_text().strip():
                 yield text, None
+        if legend:
+            for drawn in level.legends:
+                if not drawn.get_visible():
+                    continue
+                for text in drawn.get_texts():
+                    if text.get_visible() and text.get_text().strip():
+                        yield text, None
     for ax in fig.axes:
         if not ax.get_visible():
             continue

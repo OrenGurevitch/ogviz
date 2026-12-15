@@ -38,6 +38,8 @@ def dots_off_the_marks(fig: Figure) -> list[str]:
     ensure_rendered(fig)
     complaints: list[str] = []
     for ax in fig.axes:
+        if not ax.get_visible():
+            continue
         upright = orientation_of(ax) == "vertical"
         across = 0 if upright else 1
         for collection in ax.collections:
@@ -105,7 +107,7 @@ def buried_baselines(fig: Figure) -> list[str]:
     ensure_rendered(fig)
     complaints: list[str] = []
     for ax in fig.axes:
-        if not ax.axison:
+        if not ax.axison or not ax.get_visible():
             continue  # `ax.axis("off")` leaves the spine objects visible but draws none of them
         upright = orientation_of(ax) == "vertical"
         for side, spine in ax.spines.items():

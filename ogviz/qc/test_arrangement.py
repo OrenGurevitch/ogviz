@@ -296,3 +296,127 @@ def test_headroom_on_a_log_axis_is_measured_as_the_reader_sees_it() -> None:
     found = unused_value_headroom(fig)
     assert found and found[0].startswith("49%"), found
     plt.close(fig)
+
+
+def test_label_intrudes_neighbor_catches_tight_wspace_and_ignores_twinx() -> None:
+    from ogviz.qc.arrangement import label_intrudes_neighbor
+
+    fig, (left, right) = plt.subplots(1, 2, figsize=(7.0, 3.6))
+    left.plot([0.0, 1.0], [0.0, 1.0])
+    right.plot([0.0, 1.0], [0.0, 1000.0])
+    right.set_ylabel("Measurement (units)")
+    fig.subplots_adjust(wspace=0.05)
+    assert label_intrudes_neighbor(fig), "premise: tight wspace lets right y-label enter left panel"
+
+    fig.subplots_adjust(wspace=0.55)
+    assert label_intrudes_neighbor(fig) == []
+    plt.close(fig)
+
+    # Overlapping twin axes share screen space on purpose and must not trigger intrusion.
+    fig2, ax = plt.subplots(figsize=(6.0, 4.0))
+    ax.plot([0.0, 1.0], [0.0, 1.0])
+    ax.set_ylabel("Left metric")
+    twin = ax.twinx()
+    twin.plot([0.0, 1.0], [0.0, 10.0])
+    twin.set_ylabel("Right metric")
+    assert label_intrudes_neighbor(fig2) == []
+    plt.close(fig2)
+
+
+def test_pinned_scale_excuses_intentional_headroom_and_endpoint_ticks() -> None:
+    import numpy as np
+
+    from ogviz import Series, bar_panel, group_violins, mark
+    from ogviz.qc.arrangement import ticks_in_the_headroom, unused_value_headroom
+
+    fig, ax = plt.subplots(figsize=(6.0, 4.5))
+    bar_panel(
+        ax,
+        [Series("Effect", [-1.2, 0.2], "#2E7CE0")],
+        ["A", "B"],
+        orientation="horizontal",
+        show_values=False,
+    )
+    ax.set_xlim(-1.5, 1.5)
+    assert unused_value_headroom(fig), "premise: symmetric limit looks empty on the positive side"
+    mark(ax, "pinned_scale")
+    assert unused_value_headroom(fig) == []
+    plt.close(fig)
+
+    rng = np.random.default_rng(7)
+    fig2, ax2 = plt.subplots(figsize=(6.0, 5.0))
+    group_violins(
+        ax2,
+        [
+            (0.0, rng.uniform(10.0, 45.0, 20), "#2E7CE0", "#1C56A8"),
+            (1.0, rng.uniform(15.0, 55.0, 20), "#EFA607", "#A87000"),
+        ],
+        comparisons=[(0.0, 1.0, 0.001)],
+    )
+    ax2.set_ylim(0.0, 100.0)
+    ax2.set_yticks([0.0, 20.0, 40.0, 60.0, 80.0, 100.0])
+    assert ticks_in_the_headroom(fig2), "premise: instrument ticks climb above data"
+    mark(ax2, "pinned_scale")
+    assert ticks_in_the_headroom(fig2) == []
+    plt.close(fig2)
+
+
+def test_invisible_axes_are_ignored_by_full_audit() -> None:
+    from ogviz.qc import audit
+
+    fig, (good, hidden) = plt.subplots(1, 2, figsize=(8.0, 4.2))
+    good.plot([0.0, 1.0], [0.0, 1.0])
+    good.set_xlabel("Time (s)")
+    good.set_ylabel("Value")
+    fig.subplots_adjust(left=0.12, right=0.96, top=0.92, bottom=0.18)
+
+    # Fill the hidden slot with multiple deliberate QC violations.
+    hidden.plot([0.0, 1.0], [0.0, 5.0])
+    hidden.set_ylim(0.0, 1.0)  # clipped line
+    hidden.text(0.5, 0.5, "on data")  # text over data
+    hidden.set_visible(False)
+
+    assert audit(fig) == []
+    plt.close(fig)
+
+
+def test_colliding_ink_catches_legend_and_furniture_collisions() -> None:
+    from ogviz.qc.ink import colliding_ink
+
+    # 1. Axes legend sitting directly on a data line.
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    ax.plot([0.0, 1.0], [0.5, 0.5], lw=3.0, label="Measured series")
+    ax.set_ylim(0.0, 1.0)
+    ax.legend(loc="center")
+    hits = colliding_ink(fig)
+    assert any("Legend" in h for h in hits), hits
+    plt.close(fig)
+
+    # 2. Axes legend placed directly over the x-axis label.
+    fig2, ax2 = plt.subplots(figsize=(6.0, 4.0))
+    ax2.plot([0.0, 1.0], [0.2, 0.8], label="Model A")
+    ax2.set_xlabel("Model")
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.02))
+    hits2 = colliding_ink(fig2)
+    assert any("Legend" in h and "Model" in h for h in hits2), hits2
+    plt.close(fig2)
+
+    # 3. Figure-level legend colliding with a panel title.
+    fig3, ax3 = plt.subplots(figsize=(6.0, 4.0))
+    ax3.plot([0.0, 1.0], [0.2, 0.8], label="Cohort A")
+    ax3.set_title("Panel Heading", pad=6)
+    fig3.subplots_adjust(top=0.84)
+    fig3.legend(loc="center", bbox_to_anchor=(0.5, 0.87))
+    hits3 = colliding_ink(fig3)
+    assert any("Legend" in h and "Panel Heading" in h for h in hits3), hits3
+    plt.close(fig3)
+
+    # 4. Figure-level subtitle colliding with panel title.
+    fig4, ax4 = plt.subplots(figsize=(6.0, 4.0))
+    ax4.plot([0.0, 1.0], [0.2, 0.8])
+    ax4.set_title("Panel Title")
+    fig4.subplots_adjust(top=0.88)
+    fig4.text(0.5, 0.90, "Overlapping figure subtitle", ha="center", va="center", fontsize=16)
+    hits4 = colliding_ink(fig4)
+    assert any("Panel Title" in h for h in hits4), hits4
+    plt.close(fig4)

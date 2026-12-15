@@ -1,4 +1,5 @@
 from ogviz.marks import error_bars
+from ogviz.panels.bands import Band, Phase, band_panel, label_band_ends
 from ogviz.panels.bars import (
     Series,
     bar_panel,
@@ -81,6 +82,7 @@ __all__ = [
     "SEG_FOUND",
     "SEG_MISSED",
     "Arm",
+    "Band",
     "Benchmark",
     "Cell",
     "Cloud",
@@ -88,12 +90,14 @@ __all__ = [
     "Estimate",
     "Leg",
     "Line",
+    "Phase",
     "Row",
     "Series",
     "Strand",
     "align_brackets",
     "align_mean_rows",
     "align_ticks",
+    "band_panel",
     "bar_panel",
     "benchmark_panel",
     "benjamini_hochberg_rank",
@@ -114,6 +118,7 @@ __all__ = [
     "half_marks",
     "half_violin",
     "intensity_window",
+    "label_band_ends",
     "label_line_ends",
     "label_shared_scale_once",
     "leaders",

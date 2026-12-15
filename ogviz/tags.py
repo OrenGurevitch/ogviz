@@ -71,6 +71,10 @@ Tag = Literal[
     # subplotspec instead, which a colourbar also does — so one colourbar made the empty-slot
     # arithmetic go NEGATIVE and the warning read "leaves -1 slot(s) empty".
     "grid_cell",
+    # Set on an axes whose value limits are fixed by an instrument range (e.g. 0..100) or symmetry
+    # around zero (e.g. -r..+r), excusing deliberate empty headroom and endpoint ticks from
+    # `unused_value_headroom` and `ticks_in_the_headroom`.
+    "pinned_scale",
 ]
 
 PREFIX = "ogviz_"

@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from matplotlib.legend import Legend
+
+from ogviz.layout.bounds import figure_levels
 from ogviz.layout.ink import exact_overlaps, hidden_artists
 from ogviz.qc.reading import (
     artist_name,
@@ -35,6 +38,8 @@ def drawn_but_invisible(fig: Figure) -> list[str]:
     """
     complaints: list[str] = []
     for ax in fig.axes:
+        if not ax.get_visible():
+            continue
         artists = [
             artist
             for artist in [*ax.lines, *ax.collections, *ax.patches]
@@ -51,6 +56,10 @@ def drawn_but_invisible(fig: Figure) -> list[str]:
     return complaints
 
 
+def _is_label_or_legend(artist) -> bool:
+    return is_text(artist) or isinstance(artist, Legend)
+
+
 def colliding_ink(fig: Figure) -> list[str]:
     """Artists that genuinely share pixels, decided by the renderer rather than by their boxes.
 
@@ -65,11 +74,15 @@ def colliding_ink(fig: Figure) -> list[str]:
     properly.
     """
     complaints: list[str] = []
+    panel_artists: list = []
     for ax in fig.axes:
+        if not ax.get_visible():
+            continue
         artists = drawn_artists(ax)
+        panel_artists.extend(artists)
         # BY TYPE. `hasattr(a, "get_text")` counted a `QuadContourSet` as text, because it
         # inherits `ContourLabeler.get_text` — a formatter taking `(lev, fmt)`. See `is_text`.
-        text_index = {index for index, a in enumerate(artists) if is_text(a)}
+        label_index = {index for index, a in enumerate(artists) if _is_label_or_legend(a)}
 
         # Filtered BEFORE `exact_overlaps` renders per-artist footprints rather than after: mark-on-
         # mark pairs (violin bodies, clouds, boxes, whiskers, bars and stripes), backdrops, anchored
@@ -77,8 +90,8 @@ def colliding_ink(fig: Figure) -> list[str]:
         # renders per panel only to be discarded here. Together with `artist_reaches_box` and a
         # single bare-frame render in `_footprints`, `audit` across the six heaviest gallery plates
         # dropped from 99,991 ms to 1,141 ms (87.7x; 36,317 ms to 336 ms on the 8-panel bar grid).
-        def worth_checking(first: int, second: int, *, _a=artists, _t=text_index) -> bool:
-            if first not in _t and second not in _t:
+        def worth_checking(first: int, second: int, *, _a=artists, _l=label_index) -> bool:
+            if first not in _l and second not in _l:
                 return False  # two marks may overlap; that is a chart, not a defect
             left, right = _a[first], _a[second]
             if is_backdrop(left) or is_backdrop(right):
@@ -94,11 +107,37 @@ def colliding_ink(fig: Figure) -> list[str]:
             # conjunction — "'0.341 units': and Rectangle share 412 px of ink" — and, where the
             # text happened to be the second of the pair, an "and" stranded mid-sentence. It was
             # visible in this package's own gallery plate of the gate's output. This shape reads
-            # correctly both grouped and alone, and at least one of the pair is always text
-            # because `worth_checking` skips two marks.
-            subject, other = (first, second) if first in text_index else (second, first)
+            # correctly both grouped and alone, and at least one of the pair is always text or a
+            # legend because `worth_checking` skips two marks.
+            subject, other = (first, second) if first in label_index else (second, first)
             complaints.append(
                 f"{artist_name(artists[subject])} shares {shared} px of ink "
                 f"with {artist_name(artists[other])}"
+            )
+
+    # Figure-level furniture (suptitle, subtitle, caption, figure legends) against panel artists
+    # and against each other. Bbox pre-filtering makes this zero-cost when clear.
+    fig_furniture: list = []
+    for level in figure_levels(fig):
+        fig_furniture.extend(t for t in level.texts if t.get_visible() and t.get_text().strip())
+        fig_furniture.extend(leg for leg in level.legends if leg.get_visible())
+    if fig_furniture:
+        n_fig = len(fig_furniture)
+        combined = [*fig_furniture, *panel_artists]
+
+        def crosses_figure_furniture(first: int, second: int, *, _c=combined, _n=n_fig) -> bool:
+            if first >= _n and second >= _n:
+                return False  # panel-to-panel already handled per axes above
+            left, right = _c[first], _c[second]
+            if is_backdrop(left) or is_backdrop(right):
+                return False
+            return not (knocked_out_over(left, right) or knocked_out_over(right, left))
+
+        for first, second, shared in exact_overlaps(
+            fig, combined, include_pair=crosses_figure_furniture
+        ):
+            complaints.append(
+                f"{artist_name(combined[first])} shares {shared} px of ink "
+                f"with {artist_name(combined[second])}"
             )
     return complaints

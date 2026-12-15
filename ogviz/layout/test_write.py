@@ -402,3 +402,23 @@ def test_an_svg_that_links_its_images_is_written_with_them(tmp_path, monkeypatch
     images = sorted(path.name for path in tmp_path.iterdir() if path.suffix == ".png")
     assert images, "the linked image was not written beside the SVG"
     assert all(name in (tmp_path / "linked.svg").read_text() for name in images)
+
+
+def test_render_bytes_and_render_svg_are_reproducible_and_gated() -> None:
+    from ogviz.layout.write import render_bytes, render_svg
+
+    fig = _clean()
+    svg_a = render_svg(fig)
+    svg_b = render_svg(fig)
+    assert "<svg" in svg_a
+    assert svg_a == svg_b, "reproducible SVG should produce identical text across calls"
+    assert plt.fignum_exists(fig.number), "render_svg keeps the figure open by default"
+
+    png = render_bytes(fig, format="png", close=True)
+    assert png.startswith(b"\x89PNG")
+    assert not plt.fignum_exists(fig.number)
+
+    bad = _refused_figure()
+    with pytest.raises(AssertionError):
+        render_svg(bad)
+    plt.close(bad)

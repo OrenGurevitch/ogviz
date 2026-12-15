@@ -297,3 +297,24 @@ def test_shared_zero_scatter_and_upper_line_panel_stay_centred_on_ticks() -> Non
     high_target = ax_high.transData.transform((0.0, 5.0))[1]
     assert abs(high_mid - high_target) < 2.0, (high_mid, high_target)
     plt.close(fig)
+
+
+def test_ticks_over_data_drops_negative_ticks_on_non_negative_data() -> None:
+    """Bottom padding for a printed-mean lane must not add impossible negative ticks."""
+    from ogviz import group_violins
+
+    rng = np.random.default_rng(11)
+    fig, ax = plt.subplots(figsize=(6.0, 5.0))
+    group_violins(
+        ax,
+        [
+            (0.0, rng.uniform(5.0, 480.0, 30), "#2E7CE0", "#1C56A8"),
+            (1.0, rng.uniform(10.0, 520.0, 30), "#EFA607", "#A87000"),
+        ],
+        bottom_pad=0.35,
+    )
+    low, high = ax.get_ylim()
+    assert low < 0.0, "premise: bottom_pad opens room below zero for the printed-mean row"
+    shown = [float(t) for t in ax.get_yticks() if low <= float(t) <= high]
+    assert all(t >= 0.0 for t in shown), f"negative ticks printed on non-negative data: {shown}"
+    plt.close(fig)

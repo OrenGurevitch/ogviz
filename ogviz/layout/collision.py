@@ -626,6 +626,8 @@ def labels_on_the_marks(fig: Figure) -> list[tuple[Axes, Text, int]]:
     ensure_rendered(fig)
     found: list[tuple[Axes, Text, int]] = []
     for ax in fig.axes:
+        if not ax.get_visible():
+            continue
         marks = PanelMarks.of(ax)  # once per panel, not once per label
         for text in ax.texts:
             if not text.get_text().strip() or not text.get_visible():
@@ -655,6 +657,8 @@ def labels_crossing_a_rule(
         on_the_marks = {id(text) for _ax, text, _struck in labels_on_the_marks(fig)}
     found: list[tuple[Axes, Text]] = []
     for ax in fig.axes:
+        if not ax.get_visible():
+            continue
         for text in ax.texts:
             if not text.get_text().strip() or not text.get_visible():
                 continue

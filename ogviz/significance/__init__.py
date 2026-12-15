@@ -46,14 +46,18 @@ STACK_GAP_PX = 26.0  # star ink to the NEXT bracket up — must stay >> INK_GAP_
 TICK_FRACTION = 0.022  # bracket end-tick length, as a fraction of the data span
 
 
-def stars(p: float) -> str:
-    """Conventional significance stars; "n.s." when nothing clears 0.05.
+def stars(p: float, *, ns: str = NOT_SIGNIFICANT) -> str:
+    """Conventional significance stars; `ns` (default `"n.s."`) when nothing clears 0.05.
+
+    Pass `ns=""` to suppress non-significant labels: `bracket_stack` skips any comparison whose
+    label is empty, so passing `label_for=lambda p: spaced_stars(p, ns="")` draws brackets only for
+    comparisons that clear 0.05.
 
     A p outside [0, 1] is refused rather than mapped: everything below 0.001 becomes three stars,
     so a sign error or an uninitialised value upstream would otherwise print as the most
     significant result on the figure.
 
-    RAISED rather than asserted, because `python -O` deletes an `assert` — measured, `stars(-5.0)`
+    RAISED rather than asserted, because `python -O` deletes an `assert` - measured, `stars(-5.0)`
     returned `"***"` under that flag, which is the exact outcome this refusal exists to prevent.
     Every check in this package on a number a CALLER passed in is written this way for that reason.
     """
@@ -65,20 +69,20 @@ def stars(p: float) -> str:
         return "**"
     if p < 0.05:
         return "*"
-    return NOT_SIGNIFICANT
+    return ns
 
 
 STAR_SEPARATOR = "\u2009\u2009"  # two thin spaces: wider than one space, tighter than two
 
 
-def spaced_stars(p: float) -> str:
-    """Stars with breathing room, which reads better than "***" at any size. "n.s." unchanged.
+def spaced_stars(p: float, *, ns: str = NOT_SIGNIFICANT) -> str:
+    """Stars with breathing room, which reads better than "***" at any size. `ns` unchanged.
 
     The separator is two THIN spaces rather than a word space: an asterisk is narrow and sits
     high, so a full space between two of them reads as a gap in the label rather than as spacing.
     """
-    label = stars(p)
-    return STAR_SEPARATOR.join(label) if set(label) <= {"*"} else label
+    label = stars(p, ns=ns)
+    return STAR_SEPARATOR.join(label) if label and set(label) <= {"*"} else label
 
 
 def ink_bounds_points(text: str, fontsize: float, *, weight: str = "bold") -> tuple[float, float]:

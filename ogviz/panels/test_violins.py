@@ -380,3 +380,33 @@ def test_a_comparison_must_name_two_drawn_groups() -> None:
     fig, ax = plt.subplots()
     group_violins(ax, groups, comparisons=[(0.0, 1.0, 0.01)])  # both ends drawn: accepted
     plt.close(fig)
+
+
+def test_group_violins_centre_median_prints_medians_not_means() -> None:
+    """Skewed samples have distinct mean and median; `centre='median'` prints the median."""
+    skewed = np.array([1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 20.0])
+    assert abs(float(np.mean(skewed)) - float(np.median(skewed))) > 1.5, "premise"
+
+    fig, (ax_mean, ax_med) = plt.subplots(1, 2, figsize=(8.0, 4.5))
+    group_violins(ax_mean, [(0.0, skewed, "#2E7CE0", "#1C56A8")], centre="mean")
+    group_violins(ax_med, [(0.0, skewed, "#2E7CE0", "#1C56A8")], centre="median")
+    mean_text = next(t.get_text() for t in ax_mean.texts if marked(t, "mean_row"))
+    med_text = next(t.get_text() for t in ax_med.texts if marked(t, "mean_row"))
+    assert float(mean_text) == pytest.approx(float(np.mean(skewed)), abs=0.05)
+    assert float(med_text) == pytest.approx(float(np.median(skewed)), abs=0.05)
+    plt.close(fig)
+
+
+def test_group_violins_only_significant_skips_ns_brackets_and_headroom() -> None:
+    rng = np.random.default_rng(12)
+    groups = [
+        (0.0, rng.normal(5.0, 1.0, 25), "#2E7CE0", "#1C56A8"),
+        (1.0, rng.normal(5.2, 1.0, 25), "#EFA607", "#A87000"),
+    ]
+    fig, (ax_all, ax_sig) = plt.subplots(1, 2, figsize=(9.0, 4.5))
+    group_violins(ax_all, groups, comparisons=[(0.0, 1.0, 0.42)], only_significant=False)
+    group_violins(ax_sig, groups, comparisons=[(0.0, 1.0, 0.42)], only_significant=True)
+    assert any(marked(line, "bracket") for line in ax_all.lines), "premise: n.s. bracket drawn"
+    assert not any(marked(line, "bracket") for line in ax_sig.lines)
+    assert ax_sig.get_ylim()[1] < ax_all.get_ylim()[1]
+    plt.close(fig)

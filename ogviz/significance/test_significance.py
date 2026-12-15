@@ -271,3 +271,25 @@ def test_a_log_value_axis_is_refused_rather_than_bracketed_wrongly() -> None:
     with pytest.raises(AssertionError, match="linear value axis"):
         significance_row(ax, [(0.0, 1.0, 0.01)], start=1.0, span=999.0)
     assert not [line for line in ax.lines if marked(line, "bracket")], "and nothing was drawn"
+
+
+def test_stars_custom_ns_empty_suppresses_bracket() -> None:
+    from ogviz.significance import spaced_stars, stars
+
+    assert stars(0.42) == "n.s."
+    assert stars(0.42, ns="") == ""
+    assert spaced_stars(0.42, ns="") == ""
+    assert spaced_stars(0.0005, ns="") == "*\u2009\u2009*\u2009\u2009*"
+
+    fig, ax = plt.subplots(figsize=(5.0, 4.0))
+    ax.set_ylim(0.0, 10.0)
+    bracket_stack(
+        ax,
+        [(0.0, 1.0, 0.42), (1.0, 2.0, 0.002)],
+        start=6.0,
+        span=4.0,
+        label_for=lambda p: spaced_stars(p, ns=""),
+    )
+    brackets = [line for line in ax.lines if marked(line, "bracket")]
+    assert len(brackets) == 1
+    plt.close(fig)

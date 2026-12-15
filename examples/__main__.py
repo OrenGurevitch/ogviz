@@ -63,6 +63,7 @@ from examples.data import (
     coupled_variables,
     domain_profile,
     effort_ladders,
+    epoch_timecourse,
     expected_goals,
     heart_rate_spectra,
     large_magnitudes,
@@ -90,16 +91,19 @@ from ogviz import (
     SMALL_AXIS_TEXT,
     TEMPLATE_AXIS_TEXT,
     Arm,
+    Band,
     Cell,
     Cloud,
     Contour,
     Estimate,
     Leg,
     Line,
+    Phase,
     Row,
     Series,
     Strand,
     align_ticks,
+    band_panel,
     bar_panel,
     baseline,
     benchmark_panel,
@@ -121,6 +125,7 @@ from ogviz import (
     hairline_grid,
     identity_colors,
     intensity_window,
+    label_band_ends,
     label_line_ends,
     label_rows,
     legend_pill,
@@ -1802,6 +1807,35 @@ def segmentation_overlays() -> None:
         render(fig, "23_segmentation_overlays")
 
 
+def timecourse_bands() -> None:
+    """Continuous mean traces with 95% confidence ribbons across shaded protocol epochs."""
+    t, traces, epochs = epoch_timecourse()
+    palette = [SERIES[0], SERIES[3]]
+    bands = [
+        Band(name, t, mean, low, high, colour)
+        for (name, (mean, low, high)), colour in zip(traces.items(), palette, strict=True)
+    ]
+    phases = [
+        Phase(start, end, label, color="#F3F2EC" if index % 2 == 0 else "#EAE6D8")
+        for index, (start, end, label) in enumerate(epochs)
+    ]
+
+    fig, ax = plt.subplots(figsize=(10.2, 5.4))
+    band_panel(ax, bands, phases=phases, legend=False, phase_fontsize=12.5)
+    ax.set_xticks([0, 45, 90, 115, 150, 180])
+    ax.set_xlabel("Elapsed time (s)")
+    ax.set_ylabel("Response (units)")
+    header_bottom = titled(
+        fig,
+        "Response timecourse with 95% ribbons",
+        subtitle="Shaded protocol epochs and direct endpoint labels; synthetic curves",
+    )
+    fit_under_header(fig, header_bottom)
+    fig.subplots_adjust(right=0.75)
+    label_band_ends(ax, bands, fontsize=13.5)
+    render(fig, "24_timecourse_bands")
+
+
 EXAMPLES = (
     # The README's own first example, so the code a new reader copies is gated like every plate.
     quickstart,
@@ -1837,6 +1871,8 @@ EXAMPLES = (
     # Structural imaging & overlays.
     quantitative_slices,
     segmentation_overlays,
+    # Continuous timecourses & ribbons.
+    timecourse_bands,
 )
 
 
@@ -1844,6 +1880,7 @@ GALLERY_LEAD = (
     bar_template,
     quantitative_slices,
     segmentation_overlays,
+    timecourse_bands,
     blocks_and_conditions,
     quickstart,
     condition_bars,

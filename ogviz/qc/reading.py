@@ -119,8 +119,21 @@ def bracket_tops_px(ax: Axes) -> list[float]:
 def drawn_artists(ax) -> list:
     """Everything on one axes that a reader can see, in one list."""
     from ogviz.layout.overlap import drawn_tick_labels
+    from ogviz.layout.titles import axes_titles
 
-    items = [*ax.texts, *ax.lines, *ax.patches, *ax.collections]
+    items: list = [
+        *ax.texts,
+        *axes_titles(ax),
+        *ax.lines,
+        *ax.patches,
+        *ax.collections,
+    ]
+    for label in (ax.xaxis.label, ax.yaxis.label):
+        if label.get_visible() and label.get_text().strip():
+            items.append(label)
+    legend = ax.get_legend()
+    if legend is not None and legend.get_visible():
+        items.append(legend)
     if ax.axison:
         items += drawn_tick_labels(ax)
     return [artist for artist in items if artist.get_visible()]

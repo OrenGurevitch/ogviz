@@ -25,74 +25,46 @@ if TYPE_CHECKING:
 
 
 def ticks_over_data(
-    ax: Axes, data_high: float | None = None, *, orientation: Orientation = "vertical"
+    ax: Axes,
+    data_high: float | None = None,
+    *,
+    data_low: float | None = None,
+    orientation: Orientation = "vertical",
 ) -> None:
-    """Drop value ticks that fall in the room reserved above the data.
+    """Drop value ticks that fall in the room reserved outside the data.
 
-    A panel grows its value axis to fit a bracket stack, and the locator then puts ticks up there
-    because it sees axis, not meaning. Those ticks and their gridlines say a measurement could sit
-    at that height when nothing can — the space is layout, held open for the brackets.
+    A panel grows its value axis to fit a bracket stack above the data and a printed summary lane
+    below it, and the locator then puts ticks in both margins because it sees axis, not meaning.
+    Those ticks and their gridlines say a measurement could sit at that height when nothing can,
+    or print negative ticks in the bottom lane of a non-negative measure.
 
-    `data_high` defaults to MEASURING what was drawn, and callers should let it. Passed a value
-    BELOW the drawn extent, it drops ticks the marks still need, leaving the top of a shape with
-    nothing to read it against.
-
-    The mechanism this docstring used to give for that was wrong, and is corrected here rather than
-    quietly deleted: it said a kernel density body reaches past the largest observation. It does
-    not. matplotlib evaluates a violin's KDE over the data range, so the body stops exactly at the
-    data — measured on `marks.violin` with a normal, a right-skewed and a tight sample, body top
-    minus data max is +0.000 in all three. Passing one GROUP's maximum on a panel holding several,
-    or one PANEL's maximum on a shared scale, is what actually produces a value below the drawn
-    extent. The failure is real; the explanation was not, which is exactly the kind of claim this
-    package asks to be measured.
+    `data_high` and `data_low` default to MEASURING what was drawn, and callers should let them.
+    Passed a `data_high` BELOW the drawn extent, ticks the marks still need would be dropped.
 
     ON A SHARED SCALE, DO NOT CALL THIS PER PANEL — call `align_ticks` with the axes together.
-    `data_high` means the reach across EVERY panel sharing the scale, not this panel's own, and only
-    the caller knows which axes are grouped. Measured on two hand-paired panels where the right one
-    holds averages of the left one's blocks, so its maximum is necessarily lower: calling this on
-    each gives them seven ticks and six, which is the disagreement this function exists to prevent,
-    and `panels_disagree_about_ticks` reports it. `align_ticks(axes)` on the same pair gives both
-    the same six and the check goes quiet.
-
-    That works for any set of axes, not only a grid — it takes an iterable, and a hand-paired pair
-    is a set of two. This docstring used to say such a caller "has to do the same", meaning compute
-    the shared maximum themselves; they do not, and doing it by hand is how one panel ends up
-    over-bracketed by a tick.
-
-    It also makes panels disagree with each other for no reason a reader can see: one whose stack
-    happens to clear a round number carries an extra rule and its neighbour does not. That is the
-    inconsistency this removes.
-
-    A CALLER THAT PASSES IT IS WARNED WHEN THE VALUE IS TOO LOW, which is the only way the fix can
-    reach the code it was written for. `data_high` was REQUIRED before it gained a default, so every
-    caller written against that signature still passes it — positionally, silently, keeping exactly
-    the behaviour the default was added to replace. A blanket deprecation on the argument would be
-    wrong (`align_ticks` passes it for a real reason: it trims against the whole GRID's marks, not
-    one panel's), so what is checked is the actual defect instead — a value BELOW what was drawn,
-    which is what passing the data maximum produces and what drops the tick a violin body needs.
     """
     upright = orientation == "vertical"
     # ASKED ALONG THE VALUE AXIS. Both calls omitted `orientation`, so a horizontal panel was
     # measured along y, its CATEGORY axis: two groups at 0 and 1 reported a reach of about 1, and
     # every value tick past the next one was dropped from an axis whose data ran to 5.
+    drawn = drawn_value_extent(ax, orientation=orientation)
     if data_high is None:
-        extent = drawn_value_extent(ax, orientation=orientation)
-        if extent is None:
+        if drawn is None:
             return
-        data_high = extent[1]
-    else:
-        drawn = drawn_value_extent(ax, orientation=orientation)
-        if drawn is not None and data_high < drawn[1] - 1e-9:
-            import warnings
+        data_high = drawn[1]
+        if data_low is None:
+            data_low = drawn[0]
+    elif drawn is not None and data_high < drawn[1] - 1e-9:
+        import warnings
 
-            warnings.warn(
-                f"ticks_over_data was given data_high={data_high:g}, but the marks on this panel "
-                f"reach {drawn[1]:g}. Ticks between the two will be dropped, leaving the top of "
-                "the shape with nothing to read against — the case that made this argument "
-                "optional. Let it default unless you mean a reach measured across several panels.",
-                UserWarning,
-                stacklevel=2,
-            )
+        warnings.warn(
+            f"ticks_over_data was given data_high={data_high:g}, but the marks on this panel "
+            f"reach {drawn[1]:g}. Ticks between the two will be dropped, leaving the top of "
+            "the shape with nothing to read against — the case that made this argument "
+            "optional. Let it default unless you mean a reach measured across several panels.",
+            UserWarning,
+            stacklevel=2,
+        )
     ticks = ax.get_yticks() if upright else ax.get_xticks()
     # Keep every tick up to the marks AND the first one past them, so the data is BRACKETED. Only
     # dropping what sits above leaves a coarse axis unreadable at the top: a panel with ticks every
@@ -102,6 +74,22 @@ def ticks_over_data(
     below = [float(tick) for tick in ticks if float(tick) <= data_high + 1e-9]
     above = [float(tick) for tick in ticks if float(tick) > data_high + 1e-9]
     kept = below + above[:1]
+    # Trim impossible negative ticks from bottom padding when every mark is non-negative.
+    if data_low is not None and data_low >= -1e-9:
+        non_negative = [tick for tick in kept if tick >= -1e-9]
+        if non_negative:
+            kept = non_negative
+    # Drop ticks sitting below a printed summary row in the bottom lane.
+    mean_rows = [
+        float(text.get_position()[1] if upright else text.get_position()[0])
+        for text in ax.texts
+        if marked(text, "mean_row") and text.get_visible()
+    ]
+    if mean_rows:
+        lane_floor = min(mean_rows)
+        above_lane = [tick for tick in kept if tick > lane_floor + 1e-9]
+        if len(above_lane) >= 2:
+            kept = above_lane
     if not kept or len(kept) == len(ticks):
         return
     # `set_yticks` FIXES the locator, and matplotlib then grows the view to contain every fixed
