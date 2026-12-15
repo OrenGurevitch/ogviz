@@ -4,7 +4,7 @@ Built for tomographic, microscopy and spatial-map figures where a grayscale stru
 carries a quantitative field, statistical map or binary segmentation mask on top. Five details
 separate a publication slice plate from a raw `imshow` call:
 
-  robust windowing         background air dominates raw percentiles, so grayscale contrast is
+  percentile windowing     background air dominates raw percentiles, so grayscale contrast is
                            measured on positive finite pixels instead of the whole array;
   honest voxel overlays    the structural underlay interpolates smoothly (`bilinear`) while the
                            quantitative or statistical overlay stays `nearest`, so each colour
@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from numpy.typing import ArrayLike, NDArray
 
 # Okabe-Ito segmentation error palette: yellow and vermillion separate by lightness under
-# deuteranopia, sky blue separates by hue, and all three read cleanly over grayscale anatomy.
+# deuteranopia, sky blue separates by hue, and all three remain legible over grayscale anatomy.
 SEG_FOUND = "#F0E442"  # true positive (or reference alone)
 SEG_FALSE_ALARM = "#D55E00"  # false positive (predicted outside reference)
 SEG_MISSED = "#56B4E9"  # false negative (reference missed by prediction)
@@ -96,7 +96,7 @@ def intensity_window(
     high: float = 98.5,
     positive_only: bool = True,
 ) -> tuple[float, float]:
-    """Robust `(vmin, vmax)` grayscale window from percentiles of valid pixels.
+    """Percentile `(vmin, vmax)` grayscale window over valid pixels.
 
     `positive_only=True` skips zero-valued air background so tissue contrast is not crushed by
     large empty borders around the imaged object.
@@ -314,7 +314,7 @@ def slice_panel(
     Returns the continuous `overlay` image when one is drawn (ready for `color_scale`), or the
     underlay image otherwise.
 
-    `label` sits cleanly below the frame (zero occlusion of anatomy). `coord_label` places a
+    `label` sits below the frame (zero occlusion of anatomy). `coord_label` places a
     compact dark-backed caption at the bottom inside the frame for tight multi-row contact sheets.
     `orient` places quiet left/right orientation markers (for example `("L", "R")` or `("P", "A")`)
     in the upper corners with a halo matching the plate background.

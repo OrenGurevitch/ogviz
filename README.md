@@ -2,14 +2,12 @@
 
 # ogviz
 
-**Publication-grade `matplotlib` figures, paired with a 27-check pixel and geometry gate that refuses to write a broken file.**
+**Matplotlib figure primitives paired with a rendered-pixel and geometry gate that refuses to write a defective file.**
 
 [![check](https://github.com/OrenGurevitch/ogviz/actions/workflows/check.yml/badge.svg)](https://github.com/OrenGurevitch/ogviz/actions/workflows/check.yml)
-![Python ≥ 3.12](https://img.shields.io/badge/python-%E2%89%A5%203.12-blue)
-![matplotlib ≥ 3.10](https://img.shields.io/badge/matplotlib-%E2%89%A5%203.10-blue)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Showcase](#showcase) · [The Gate](#the-gate) · [Quickstart](#quickstart) · [Primitives](#primitives) · [Full Gallery (24 plates)](examples/README.md)
+[Showcase](#showcase) · [The Gate](#the-gate) · [Quickstart](#quickstart) · [Primitives](#primitives) · [Gallery](examples/README.md)
 
 </div>
 
@@ -17,12 +15,12 @@
 
 <a id="showcase"></a>
 
-![](examples/out/19_bar_template.png)
+![Four-method bar template with highlighted leaders and interval whiskers](examples/out/19_bar_template.png)
 
-![](examples/out/22_quantitative_slices.png)
+![Dark imaging plate showing grayscale underlay, diverging quantitative field maps, smooth region-of-interest contours, and horizontal colour scale](examples/out/22_quantitative_slices.png)
 
 <p align="center">
-  <img src="examples/out/23_segmentation_overlays.png" width="45.9%" alt="Qualitative segmentation TP, FN, and FP overlays on dark imaging plates">&nbsp;
+  <img src="examples/out/23_segmentation_overlays.png" width="45.9%" alt="Qualitative segmentation true-positive, false-negative, and false-positive overlays on dark imaging plates">&nbsp;
   <img src="examples/out/21_blocks_and_conditions.png" width="52.1%" alt="Paired blocks and condition-average violins sharing a scale">
 </p>
 <p align="center">
@@ -38,27 +36,31 @@
   <img src="examples/out/05_split_violins.png" width="48.6%" alt="Paired split violins sharing a central spine">
 </p>
 
-<p align="right"><a href="examples/README.md"><b>Browse all 24 rendered plates in <code>examples/</code> →</b></a></p>
+<p align="right"><a href="examples/README.md"><b>Browse the full gallery in <code>examples/</code> →</b></a></p>
 
 ---
 
 ## The Gate
 
-When a pipeline regenerates dozens of figures on every run, data drift eventually breaks one in silence: tick labels collide, a reference threshold disappears behind bars, stars drift off their brackets, a cropped bar axis distorts length ratios, or two series collapse into one colour under colour-vision deficiency. `ogviz` renders every figure in memory, checks rendered pixels and artist geometry against **27 rules**, and raises before a defective file reaches disk.
+When a pipeline regenerates figures on every run, data drift can break layout without raising an error: tick labels collide, a reference threshold disappears behind bars, stars drift off their brackets, a cropped bar axis distorts length ratios, or two series merge under colour-vision deficiency. `ogviz` renders each figure in memory, checks its rendered pixels and artist geometry against its gate rules, and raises before a defective file reaches disk.
 
-![](examples/out/13_the_gate.png)
+![Side-by-side comparison of a figure rejected by the gate and the repaired version](examples/out/13_the_gate.png)
 
-Because the gate inspects rendered artists and pixel rasters, it works on **any** `matplotlib` figure, whether `ogviz` drew it or not:
+Because the gate inspects rendered artists and pixel rasters, it runs on any `matplotlib` figure, whether `ogviz` drew it or not:
 
 ```bash
-OGVIZ_GUARD=1 python make_figures.py                         # gate every fig.savefig with zero code edits
-uv run python -m ogviz.qc scripts/make_figures.py --fix out/ # audit or auto-repair an existing script
-uv run python -m ogviz.qc --list-checks                      # print all 27 gate + 4 optional checks
+OGVIZ_GUARD=1 uv run python make_figures.py            # gate every fig.savefig with no code edits
+uv run python -m ogviz.qc make_figures.py --fix out/   # audit or auto-repair an existing script
+uv run python -m ogviz.qc --list-checks                # list every gate, thorough, and advisory check
 ```
 
+Run `uv run python -m ogviz.qc --help` for the full CLI options. From Python:
+
 ```python
-ogviz.guard(skip="ungrouped_thousands", extra_checks=[my_rule])  # process-wide waivers and custom rules
-save(fig, out_dir, "panel", skip="text_overlaps")                # single-figure waiver
+import ogviz as og
+
+og.guard(skip="ungrouped_thousands", extra_checks=[my_rule])  # process-wide waivers and custom rules
+og.save(fig, out_dir, "panel", skip="text_overlaps")          # single-figure waiver
 ```
 
 ---
@@ -121,4 +123,13 @@ og.save(fig, "figures", "accuracy")
 | **Layout, scales & type** | `finish()`, `settle()`, `titled()`, `fit_under_header()`, `fit_titles()`, `panel_letters()`, `scale_ticks()`, `ceiling_ticks()`, `bound_value_spines()`, `format_value()` |
 | **Gate & verification** | `save()`, `guard()`, `audit()`, `assert_clean()`, `complaints_by_check()`, `assert_printed()` |
 
-**Development:** `uv run just` runs lint, format, typecheck, tests, and regenerates all 24 plates in [`examples/`](examples/README.md) (`uv run just ci` for the read-only CI gate). MIT license.
+## Development
+
+```bash
+uv run just      # lint, format, typecheck, strict tests, and regenerate examples/
+uv run just ci   # read-only CI check (lint-check, format-check, typecheck, strict tests)
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

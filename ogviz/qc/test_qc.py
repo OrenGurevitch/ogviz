@@ -667,7 +667,7 @@ def test_the_gallery_uses_every_name_its_data_module_exports() -> None:
 
 
 def test_every_rendered_figure_is_indexed_and_readme_links_resolve() -> None:
-    """`README.md` shows the lead figures and `examples/README.md` indexes all 21 plates.
+    """`README.md` shows the lead figures and `examples/README.md` indexes every rendered plate.
 
     Checks that root `README.md` never points at a missing or duplicate PNG, and that
     `examples/README.md` lists every rendered figure in `examples/out/` once and only once.

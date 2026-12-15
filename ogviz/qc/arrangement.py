@@ -321,8 +321,8 @@ def header_crowds_the_panels(fig: Figure, *, floor: float = CROWDED_HEADER_PX) -
 # A label further than this from the middle of the marks it names is not naming them. Measured
 # 2026-08-13: an ordinary unpadded panel sits at 0.00 px against this reference at every figure
 # size and tick count tried, and a panel holding bracket headroom at 154 — so signal and noise are
-# cleanly separated and the floor only has to sit between them. It is not a comfort judgement like
-# `header_crowds_the_panels`: a label centred on reserved headroom names empty space.
+# separated with wide margin and the floor only has to sit between them. It is not a comfort
+# judgement like `header_crowds_the_panels`: a label centred on reserved headroom names empty space.
 LABEL_OFF_ITS_MARKS_PX = 8.0
 
 

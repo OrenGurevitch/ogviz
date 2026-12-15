@@ -291,7 +291,7 @@ def regime_responses(
     """One synthetic cohort across three load levels in four signal regimes. Invented.
 
     Four panels of the same three-way comparison at stepped effect sizes: Regime I separates
-    cleanly, Regime IV is pure noise. Every participant carries a baseline offset across the three
+    strongly, Regime IV is pure noise. Every participant carries a baseline offset across the three
     levels so a single dot colour tracks the same individual across the panel.
     """
     rng = np.random.default_rng(seed)

@@ -10,8 +10,8 @@ import matplotlib.pyplot as plt
 from ogviz import legend_pill
 from ogviz.qc.color import series_confusable_under_cvd
 
-# A pair that separates for normal vision and merges under deuteranopia — the canonical case, and
-# the one the check exists for.
+# A pair that separates for normal vision and merges under deuteranopia (the failure mode this check
+# exists to catch).
 CONFUSABLE = ("#D62728", "#2CA02C")
 
 

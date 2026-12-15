@@ -216,8 +216,8 @@ def color_scale(
     A colour scale is furniture, like the legend pill: it carries no value of its own and decides
     how hard the marks have to work. matplotlib's default bar is a boxed, black-outlined slab about
     twice this wide with tick marks on it, which on a warm page reads as a second panel competing
-    with the one it describes. This is a thin strip with no outline on a light page — or a hairline
-    slate frame on a dark imaging plate — and typeset minus signs throughout.
+    with the one it describes. This is a thin strip with no outline on a light page (or a hairline
+    slate frame on a dark imaging plate) and typeset minus signs throughout.
 
     Pass `cax` (a dedicated axes from `fig.add_axes` or a reserved `GridSpec` slot) for a shared
     scale across multiple panels, or `orientation="horizontal"` to avoid vertical pole-label

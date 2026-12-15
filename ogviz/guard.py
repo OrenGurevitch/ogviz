@@ -18,9 +18,9 @@ on. That is the form for CI and for a paper build, where the point is that nobod
 WHY IT IS NOT ON FOR A BARE IMPORT. A library that silently changes matplotlib's behaviour the
 moment it is imported is a bad neighbour: it would fail saves in code that never asked for it, break
 a notebook mid-exploration, and make "why did my savefig raise" a puzzle whose answer is an import
-three files away. Deliberately choosing it is one line; having it chosen for you is a footgun. The
-environment variable exists so a project can make that choice once, in the place where such choices
-belong.
+three files away. Deliberately choosing it is one line; having it chosen for you is an unexpected
+side effect. The environment variable exists so a project can make that choice once, in the place
+where such choices belong.
 
 MODES. `"raise"` refuses to write a figure that fails — the same contract `save` has. `"warn"`
 writes it and reports, which is what an existing project wants on the day it turns this on, before

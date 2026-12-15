@@ -305,8 +305,8 @@ def settle_axis_labels(fig: Figure, *, drift: float = LABEL_DRIFT_PX) -> list[st
 
     Against `drawn_value_extent` — the reach of the marks, with brackets, references and backdrops
     excluded as furniture — the same panels measure **0.00 px at every size and tick count**, and a
-    panel with headroom for a bracket stack measures 154. That is the signal cleanly separated from
-    the noise, which is what a threshold needs before it is worth having.
+    panel with headroom for a bracket stack measures 154. That separates signal from noise with
+    wide margin, which is what a threshold needs before it is worth having.
 
     ONLY THE ALONG-AXIS COORDINATE IS SET, and that is what makes this safe rather than a fight
     with the layout engine. `YAxis._update_label_position` recomputes the label's x from the tick

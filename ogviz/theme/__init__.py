@@ -34,8 +34,8 @@ MUTED_INK = "#5C5B57"
 GRID = "#E7E5DD"
 PANEL_FILL = "#F3F2EC"
 
-# Dark imaging plate palette — reserved for grayscale tomographic/microscopy slices whose black
-# background merges cleanly into a dark slate plate instead of punching a harsh hole in paper.
+# Dark imaging plate palette, reserved for grayscale tomographic or microscopy slices whose black
+# air background matches a dark slate plate instead of punching a dark rectangle into white paper.
 DARK_CANVAS = "#111317"
 DARK_INK = "#EDEFF2"
 DARK_MUTED_INK = "#A7B0BC"
