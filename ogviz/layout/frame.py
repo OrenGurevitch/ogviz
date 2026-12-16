@@ -6,13 +6,20 @@ why it is one module rather than a line in each builder.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
+
+import matplotlib as mpl
+from matplotlib.legend_handler import HandlerBase
+from matplotlib.lines import Line2D
+from matplotlib.offsetbox import DrawingArea
 
 from ogviz.require import require
 from ogviz.theme import (
     DARK_BORDER,
     DARK_INK,
+    DARK_MUTED_INK,
     GRID,
+    INK,
     MUTED_INK,
     PANEL_FILL,
     TICK_SIZE,
@@ -22,6 +29,7 @@ from ogviz.theme import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from matplotlib.artist import Artist
     from matplotlib.axes import Axes
     from matplotlib.cm import ScalarMappable
     from matplotlib.colorbar import Colorbar
@@ -110,6 +118,154 @@ def pill_frame(legend: Legend) -> Legend:
 def legend_pill(target: Axes | Figure, **kwargs: object) -> Legend:
     """Create a legend on an Axes or Figure and give it the pill."""
     return pill_frame(target.legend(frameon=True, **kwargs))  # type: ignore[arg-type]
+
+
+# Compact dash pattern for short inline legend swatches so multiple dashes show inside the sample.
+INLINE_DASH: tuple[int, tuple[float, float]] = (0, (2.2, 1.3))
+
+
+def inline_key(
+    ax: Axes,
+    entries: Sequence[tuple[str, str | tuple[float, Sequence[float]]]],
+    *,
+    color: str | None = None,
+    fontsize: float | None = None,
+    linewidth: float = 1.6,
+    loc: str = "lower left",
+    bbox_to_anchor: tuple[float, float] = (0.0, 1.01),
+    handlelength: float = 1.45,
+    columnspacing: float = 1.0,
+) -> Legend:
+    """Frameless neutral inline micro-key above a panel for an orthogonal binary encoding.
+
+    Separates a secondary visual channel (such as dashed vs. solid linestyle) from a shared colour
+    legend so neither legend mixes two encodings. Long `--` dashes are shortened to `INLINE_DASH`
+    so multiple dashes remain visible inside a compact swatch. Preserves any existing legend on
+    `ax` rather than replacing it.
+    """
+    require(len(entries) > 0, "inline_key needs at least one (label, linestyle) entry")
+    fig = ax.get_figure(root=True)
+    on_dark = is_dark_color(fig.get_facecolor()) if fig is not None else False  # type: ignore[union-attr]
+    ink = color if color is not None else (DARK_MUTED_INK if on_dark else MUTED_INK)
+    size = (
+        fontsize
+        if fontsize is not None
+        else max(6.0, float(mpl.rcParams["legend.fontsize"]) * 0.90)
+    )
+    handles: list[Line2D] = []
+    labels: list[str] = []
+    for label, style in entries:
+        linestyle: Any = INLINE_DASH if style in ("--", "dashed") else style
+        handles.append(Line2D([0], [0], color=ink, lw=linewidth, ls=linestyle))
+        labels.append(label)
+
+    existing = ax.get_legend()
+    if existing is not None:
+        ax.add_artist(existing)
+    leg = ax.legend(
+        handles,
+        labels,
+        loc=loc,  # type: ignore[arg-type]
+        bbox_to_anchor=bbox_to_anchor,
+        ncol=len(entries),
+        frameon=False,
+        fontsize=size,
+        labelcolor=ink,
+        handlelength=handlelength,
+        handletextpad=0.45,
+        columnspacing=columnspacing,
+        borderpad=0.0,
+        borderaxespad=0.0,
+    )
+    return leg
+
+
+class _LegendToken:
+    """Sentinel handle for a bold group header or blank spacer inside `grouped_legend`."""
+
+
+class _ZeroWidthHandler(HandlerBase):
+    """Legend handler that draws nothing and occupies zero horizontal width."""
+
+    def legend_artist(self, legend, orig_handle, fontsize, handlebox):
+        return DrawingArea(0.0, 0.0, 0.0, 0.0)
+
+
+def grouped_legend(
+    target: Axes | Figure,
+    groups: Sequence[tuple[str, Sequence[tuple[Artist, str]]]],
+    *,
+    fontsize: float | None = None,
+    loc: str = "lower center",
+    bbox_to_anchor: tuple[float, float] | None = None,
+    frameon: bool = False,
+    columnspacing: float = 1.1,
+    handlelength: float = 1.6,
+    handletextpad: float = 0.5,
+    **kwargs: Any,
+) -> Legend:
+    """Build a multi-row legend whose rows start with bold semantic group headers.
+
+    Each element of `groups` is `(header, [(handle, label), ...])` and forms one horizontal row:
+    column 0 holds the bold group headers with zero swatch gap, and subsequent columns align the
+    group members cleanly across rows.
+    """
+    require(len(groups) > 0, "grouped_legend needs at least one group")
+    max_items = max((len(items) for _, items in groups), default=0)
+    require(max_items > 0, "grouped_legend needs at least one (handle, label) item")
+
+    ncols = 1 + max_items
+    handles: list[Any] = []
+    labels: list[str] = []
+    header_indices: set[int] = set()
+
+    # Matplotlib lays out `ncol` entries column-major (down each column, then right).
+    for header, _items in groups:
+        header_indices.add(len(handles))
+        handles.append(_LegendToken())
+        labels.append(header)
+    for col in range(max_items):
+        for _header, items in groups:
+            if col < len(items):
+                handle, label = items[col]
+                handles.append(handle)
+                labels.append(label)
+            else:
+                handles.append(_LegendToken())
+                labels.append("")
+
+    size = fontsize if fontsize is not None else float(mpl.rcParams["legend.fontsize"])
+    fig = (
+        target
+        if hasattr(target, "get_facecolor") and not hasattr(target, "xaxis")
+        else target.get_figure(root=True)
+    )
+    on_dark = is_dark_color(fig.get_facecolor()) if fig is not None else False  # type: ignore[union-attr]
+    ink = DARK_INK if on_dark else INK
+
+    extra_map = dict(kwargs.pop("handler_map", {}))
+    extra_map[_LegendToken] = _ZeroWidthHandler()
+
+    leg_kwargs: dict[str, Any] = {
+        "ncol": ncols,
+        "loc": loc,
+        "frameon": frameon,
+        "fontsize": size,
+        "columnspacing": columnspacing,
+        "handlelength": handlelength,
+        "handletextpad": handletextpad,
+        "handler_map": extra_map,
+        **kwargs,
+    }
+    if bbox_to_anchor is not None:
+        leg_kwargs["bbox_to_anchor"] = bbox_to_anchor
+
+    leg = target.legend(handles, labels, **leg_kwargs)
+    for index, text in enumerate(leg.get_texts()):
+        if index in header_indices:
+            text.set_fontweight("bold")
+            text.set_color(ink)
+    return leg
 
 
 CATEGORY_ROW_STEP = 0.075  # of the axes height, between one row of category labels and the next

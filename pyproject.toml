@@ -1,6 +1,6 @@
 [project]
 name = "ogviz"
-version = "0.2.0"
+version = "0.2.1"
 description = "Matplotlib figure primitives paired with a rendered-pixel and geometry quality-control gate."
 readme = "README.md"
 license = "MIT"

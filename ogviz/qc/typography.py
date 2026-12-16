@@ -149,7 +149,12 @@ def _one_line_height(fig: Figure, text: Text, height: float) -> float:
     return float(probe.get_window_extent(fig.canvas.get_renderer()).height)  # type: ignore[attr-defined]
 
 
-def type_too_small(fig: Figure, *, column_width: float | None = None) -> list[str]:
+def type_too_small(
+    fig: Figure,
+    *,
+    column_width: float | None = None,
+    min_pt: float = JOURNAL_MINIMUM_PT,
+) -> list[str]:
     """Text too small to read once the figure is placed. Advisory.
 
     The gap `assert_clean` structurally cannot see: every check it runs is about COLLISION, and
@@ -168,8 +173,8 @@ def type_too_small(fig: Figure, *, column_width: float | None = None) -> list[st
     Given `column_width` — the inches the figure will be PLACED at — it stops being a proxy. A
     figure authored 18 in wide and placed in a 6.5 in column is scaled by 0.35, and its 10 pt type
     reads as 3.6. That is the number a journal specifies: Nature 5 pt, Science and ACS 5 pt, IEEE
-    6 pt, all at final published size. Pass the width you will place at and the answer is checkable
-    against a published standard instead of against a number this package chose.
+    6 pt, all at final published size. Pass `min_pt` when targeting a stricter floor (for example
+    6.0 pt for dense conference columns or 9.0 pt for wide single-column print manuscripts).
 
     Three of the figures shipped here (gallery of 2026-08) fall under 5 pt at a 6.5 in single
     column. They are not defective — all three are wide and would run double-column or full-width,
@@ -183,14 +188,14 @@ def type_too_small(fig: Figure, *, column_width: float | None = None) -> list[st
 
     if column_width is not None:
         require(column_width > 0, f"a column width is inches on the page, got {column_width}")
+        require(min_pt > 0, f"minimum printed type size must be positive, got {min_pt}")
         placed = point_size * (column_width / float(fig.get_figwidth()))
-        if placed >= JOURNAL_MINIMUM_PT:
+        if placed >= min_pt:
             return []
         return [
             f"the smallest type ({quoted(content)!r}, {point_size:g} pt) reads as {placed:.1f} pt "
             f"when this {fig.get_figwidth():g} in figure is placed at {column_width:g} in — under "
-            f"the {JOURNAL_MINIMUM_PT:g} pt most journals set as their floor. Place it wider, or "
-            "set the type larger"
+            f"the {min_pt:g} pt floor. Place it wider, or set the type larger"
         ]
 
     short = min(float(fig.bbox.width), float(fig.bbox.height))
@@ -264,7 +269,7 @@ def _default_tick_labels(fig: Figure) -> dict[int, str]:
 
 
 _NUMERIC_TICK = re.compile(
-    r"^[+\-\u2212]?[$]?\d[\d,.]*(?:[eE][+\-\u2212]?\d+)?(?:\s*(?:%|dB|ms|s|Hz|kHz|x|\u00d7))?$"
+    r"^[+\-\u2212]?[$]?\d[\d,.]*(?:[eE][+\-\u2212]?\d+)?(?:\s*(?:[kMGTP](?:Hz|B|W|V)?|%|dB|ms|s|Hz|x|\u00d7))?$"
 )
 
 
@@ -291,15 +296,19 @@ def duplicate_tick_labels(fig: Figure) -> list[str]:
             if axis is category_axis:
                 continue
             low, high = sorted(float(edge) for edge in axis.get_view_interval())
+            locations = axis.get_majorticklocs()
             seen_locs: dict[float, tuple[float, str]] = {}
-            for loc, label in zip(axis.get_majorticklocs(), axis.get_ticklabels(), strict=False):
+            for loc, tick in zip(locations, axis.get_major_ticks(len(locations)), strict=True):
                 pos = float(loc)
-                if not (low - 1e-9 <= pos <= high + 1e-9) or not label.get_visible():
+                if not tick.get_visible() or not (low - 1e-9 <= pos <= high + 1e-9):
                     continue
-                rendered = label.get_text().strip()
-                if not rendered or not _NUMERIC_TICK.match(rendered):
-                    continue
-                seen_locs[round(pos, 9)] = (pos, rendered)
+                for label in (tick.label1, tick.label2):
+                    if not label.get_visible():
+                        continue
+                    rendered = label.get_text().strip()
+                    if not rendered or not _NUMERIC_TICK.match(rendered):
+                        continue
+                    seen_locs[round(pos, 9)] = (pos, rendered)
             ordered = [seen_locs[key] for key in sorted(seen_locs)]
             for (first_pos, first_text), (second_pos, second_text) in pairwise(ordered):
                 if first_text == second_text:

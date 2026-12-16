@@ -269,3 +269,43 @@ def test_coarse_numeric_formatter_collapsing_adjacent_ticks_is_caught() -> None:
     fig2.canvas.draw()
     assert duplicate_tick_labels(fig2) == []
     plt.close(fig2)
+
+
+def test_duplicate_tick_labels_catches_right_axis_and_si_suffix_duplicates() -> None:
+    """A twin/right axis prints its ticks on `label2`, and SI ticks can also collapse."""
+    from matplotlib.ticker import FormatStrFormatter
+
+    from ogviz.layout.ticks import si_ticks
+    from ogviz.qc.typography import duplicate_tick_labels
+
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    ax.plot([0.0, 1.0], [0.0, 1.0])
+    twin = ax.twinx()
+    twin.plot([0.0, 1.0], [0.0, 1.2])
+    twin.set_yticks([0.0, 0.4, 0.8, 1.2])
+    twin.yaxis.set_major_formatter(FormatStrFormatter("%.0f"))
+    fig.canvas.draw()
+    complaints = duplicate_tick_labels(fig)
+    assert any("prints '0' at two distinct ticks" in msg for msg in complaints), complaints
+    plt.close(fig)
+
+    fig2, ax2 = plt.subplots(figsize=(6.0, 4.0))
+    ax2.plot([0.0, 1.0], [0.0, 2000.0])
+    ax2.set_yticks([1000.0, 1400.0, 2000.0])
+    si_ticks(ax2, axis="y", decimals=0)
+    fig2.canvas.draw()
+    complaints2 = duplicate_tick_labels(fig2)
+    assert any("prints '1k' at two distinct ticks" in msg for msg in complaints2), complaints2
+    plt.close(fig2)
+
+
+def test_type_too_small_respects_custom_min_pt() -> None:
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    ax.text(0.5, 0.5, "moderate label", fontsize=7.5)
+    fig.canvas.draw()
+    assert type_too_small(fig, column_width=6.0) == []
+    strict = type_too_small(fig, column_width=6.0, min_pt=9.0)
+    assert strict and "9 pt floor" in strict[0]
+    with pytest.raises(AssertionError, match="minimum printed type size"):
+        type_too_small(fig, column_width=6.0, min_pt=0.0)
+    plt.close(fig)

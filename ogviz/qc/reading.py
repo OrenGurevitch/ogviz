@@ -43,6 +43,11 @@ def orientation_of(ax: Axes) -> Orientation:
     recorded = read_orientation(ax)
     if recorded is not None:
         return recorded
+    from matplotlib.container import BarContainer
+
+    for container in ax.containers:
+        if isinstance(container, BarContainer):
+            return "horizontal" if container.orientation == "horizontal" else "vertical"
     vertical = horizontal = 0
     for line in ax.lines:
         points = line_points(line)

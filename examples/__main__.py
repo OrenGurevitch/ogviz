@@ -977,9 +977,10 @@ def the_gate() -> None:
         ax.set_xticklabels(
             [f"{name} ({kind})" for name, kind in zip(names, kinds, strict=True)], fontsize=12
         )
-        # HEADROOM THE DATA NEVER REACHES: the bars stop at 0.646 and the axis runs to 1.5. That
-        # is what makes the axis title's placement visible, since matplotlib centres it on the box.
-        ax.set_ylim(0.0, 1.5)
+        # HEADROOM THE DATA NEVER REACHES: the bars stop at 0.646 and the axis runs to 1.05,
+        # which stays under the 40% unused-headroom gate while still pulling matplotlib's centred
+        # y-axis title visibly above the bars' midpoint.
+        ax.set_ylim(0.0, 1.05)
         ax.set_ylabel("cost per task (USD)", fontsize=13, fontweight="bold")
         # A count as `str()` prints it, and a range typed with a hyphen beside a true minus sign.
         for row, note in enumerate(["n = 12500 tasks", "change -0.04 to \u22120.11"]):
@@ -1031,9 +1032,9 @@ def the_gate() -> None:
         "text_overlaps": (0.275, -0.075),
         "value_label_off_its_marks": (-0.095, 0.745),
         "series_confusable_under_cvd": (0.27, 0.915),
-        "colliding_ink": (0.30, 0.255),
-        "text_over_data": (0.70, 0.345),
-        "buried_baselines": (1.0, 0.347),
+        "colliding_ink": (0.30, 0.365),
+        "text_over_data": (0.70, 0.495),
+        "buried_baselines": (1.0, 0.495),
         "one_minus_sign": (0.985, 0.835),
         "ungrouped_thousands": (0.985, 0.915),
     }

@@ -332,3 +332,13 @@ def test_save_survives_a_line_drawn_with_strings_or_dates(tmp_path) -> None:
             save(fig, tmp_path, f"units_{index}")
         except AssertionError as refused:
             assert str(refused).startswith("figure QC:"), refused
+
+
+def test_plain_matplotlib_barh_reads_as_horizontal() -> None:
+    """`orientation_of` inspects `BarContainer.orientation` so raw `ax.barh` is horizontal."""
+    fig, (vert, horiz) = plt.subplots(1, 2, figsize=(8.0, 4.0))
+    vert.bar(["A", "B", "C"], [1.0, 2.0, 3.0])
+    horiz.barh(["A", "B", "C"], [1.0, 2.0, 3.0])
+    assert orientation_of(vert) == "vertical"
+    assert orientation_of(horiz) == "horizontal"
+    plt.close(fig)

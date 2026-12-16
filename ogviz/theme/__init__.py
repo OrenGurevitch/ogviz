@@ -282,14 +282,19 @@ def use_reproducible_svg(salt: str = SVG_SALT) -> None:
     # element in the figure set — and with it a whole class of verification that silently passes:
     # diffing the text of two SVGs to see what a bump changed compares nothing against nothing.
     mpl.rcParams["svg.fonttype"] = "none"
+    # Embed TrueType fonts in PDF and PostScript vector exports (type 42 instead of matplotlib's
+    # default type 3 bitmap outlines) so manuscript PDFs keep selectable, crisp text at every zoom.
+    mpl.rcParams["pdf.fonttype"] = 42
+    mpl.rcParams["ps.fonttype"] = 42
 
 
-StyleScale = Literal["plate", "slide", "compact"]
+StyleScale = Literal["plate", "slide", "compact", "paper"]
 
 STYLE_SCALES: dict[str, float] = {
     "plate": 1.0,
     "slide": 0.80,
     "compact": 0.68,
+    "paper": 0.50,
 }
 
 
@@ -316,9 +321,9 @@ def use_house_type(*, svg_salt: str = SVG_SALT, scale: float | StyleScale = 1.0)
     SVGs across machines must resolve to matplotlib's bundled DejaVu rather than to a font that may
     or may not be installed. Either has to pin its own family.
 
-    Pass `scale="slide"` (0.80x), `scale="compact"` (0.68x), or a positive float to scale the
-    house font sizes uniformly for smaller single-panel figures or slide inserts without manually
-    overriding each rcParam.
+    Pass `scale="slide"` (0.80x), `scale="compact"` (0.68x), `scale="paper"` (0.50x, for 1:1
+    manuscript column-width authoring), or a positive float to scale the house font sizes uniformly
+    without manually overriding each rcParam.
 
     Bundled with the colours, that meant such a project could call NOTHING, and one did: it
     hand-rolled the ink instead, in one of its two renderers, so its two-panel figures used the

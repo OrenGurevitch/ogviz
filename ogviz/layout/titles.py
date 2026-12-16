@@ -17,11 +17,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import matplotlib as mpl
+
+from ogviz import units
 from ogviz.layout.render import ensure_rendered
 from ogviz.require import require
+from ogviz.theme import DARK_INK, INK, is_dark_color
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
@@ -103,3 +107,99 @@ def fit_titles(
                 "Shorten the title or give it a second line; no size hides a title this long."
             )
         size -= STEP
+
+
+def grid_headers(
+    axes: Sequence[Sequence[Axes]],
+    *,
+    col_headers: Sequence[str] | None = None,
+    row_headers: Sequence[str] | None = None,
+    fontsize: float | None = None,
+    col_pad: float = 10.0,
+    row_pad: float = 12.0,
+    color: str | None = None,
+) -> tuple[list[Text], list[Text]]:
+    """Place bold outer column and row headers around a 2-D grid of panels.
+
+    Replaces repeated per-panel titles and y-axis labels on uniform grids. Each row header is
+    measured against the outermost visible y-tick label and y-axis title of its leftmost panel so
+    it never collides with them. Call after axis ticks, labels, and layout margins are set.
+    """
+    rows = [list(row) for row in axes]
+    require(
+        len(rows) > 0 and all(len(row) > 0 for row in rows),
+        "grid_headers needs a non-empty 2-D axes grid",
+    )
+    ncols = len(rows[0])
+    require(
+        all(len(row) == ncols for row in rows),
+        "grid_headers expects every row of axes to have the same number of columns",
+    )
+    if col_headers is not None:
+        require(
+            len(col_headers) == ncols,
+            f"got {len(col_headers)} col_headers for a grid with {ncols} columns",
+        )
+    if row_headers is not None:
+        require(
+            len(row_headers) == len(rows),
+            f"got {len(row_headers)} row_headers for a grid with {len(rows)} rows",
+        )
+
+    fig = rows[0][0].get_figure(root=True)
+    assert fig is not None, "the axes must belong to a figure"
+    on_dark = is_dark_color(fig.get_facecolor())  # type: ignore[union-attr]
+    ink = color if color is not None else (DARK_INK if on_dark else INK)
+    size = fontsize if fontsize is not None else float(mpl.rcParams["axes.labelsize"])
+
+    col_texts: list[Text] = []
+    if col_headers is not None:
+        for ax, label in zip(rows[0], col_headers, strict=True):
+            col_texts.append(
+                ax.annotate(
+                    label,
+                    xy=(0.5, 1.0),
+                    xycoords="axes fraction",
+                    xytext=(0.0, col_pad),
+                    textcoords="offset points",
+                    ha="center",
+                    va="bottom",
+                    fontsize=size,
+                    fontweight="bold",
+                    color=ink,
+                )
+            )
+
+    row_texts: list[Text] = []
+    if row_headers is not None:
+        ensure_rendered(fig)
+        renderer = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+        for row, label in zip(rows, row_headers, strict=True):
+            ax = row[0]
+            panel_left = ax.get_window_extent(renderer).x0
+            reach = [panel_left]
+            reach += [
+                tick.label1.get_window_extent(renderer).x0
+                for tick in ax.yaxis.get_major_ticks()
+                if tick.label1.get_text() and tick.label1.get_visible()
+            ]
+            if ax.yaxis.label.get_text() and ax.yaxis.label.get_visible():
+                reach.append(ax.yaxis.label.get_window_extent(renderer).x0)
+            left_px = min(reach) - panel_left
+            row_texts.append(
+                ax.annotate(
+                    label,
+                    xy=(0.0, 0.5),
+                    xycoords="axes fraction",
+                    xytext=(units.to_points(left_px, fig=fig) - row_pad, 0.0),
+                    textcoords="offset points",
+                    ha="right",
+                    va="center",
+                    rotation=90,
+                    fontsize=size,
+                    fontweight="bold",
+                    color=ink,
+                )
+            )
+
+    return col_texts, row_texts

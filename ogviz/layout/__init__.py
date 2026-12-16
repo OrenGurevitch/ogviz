@@ -46,9 +46,12 @@ from ogviz.layout.density import Margins, dead_space, figure_margins, required_m
 from ogviz.layout.density import measure as measure_density
 from ogviz.layout.finish import finish
 from ogviz.layout.frame import (
+    INLINE_DASH,
     baseline,
     color_scale,
+    grouped_legend,
     hairline_grid,
+    inline_key,
     label_rows,
     legend_pill,
     pill_frame,
@@ -72,11 +75,21 @@ from ogviz.layout.panels import (
     wrap_to_width,
 )
 from ogviz.layout.stacking import place_end_labels, stack_without_overlap
-from ogviz.layout.ticks import auto_decimals, format_value, round_ticks, value_ticks
-from ogviz.layout.titles import fit_titles
+from ogviz.layout.ticks import (
+    auto_decimals,
+    format_si,
+    format_value,
+    multiplier_ticks,
+    percent_ticks,
+    round_ticks,
+    si_ticks,
+    value_ticks,
+)
+from ogviz.layout.titles import fit_titles, grid_headers
 from ogviz.layout.write import render_bytes, render_svg, reproducible_metadata, save, settle
 
 __all__ = [
+    "INLINE_DASH",
     "LARGE_AXIS_TEXT",
     "SMALL_AXIS_TEXT",
     "TEMPLATE_AXIS_TEXT",
@@ -98,17 +111,23 @@ __all__ = [
     "finish",
     "fit_titles",
     "fit_under_header",
+    "format_si",
     "format_value",
+    "grid_headers",
     "grid_warnings",
+    "grouped_legend",
     "hairline_grid",
     "hits_data",
+    "inline_key",
     "label_rows",
     "legend_pill",
     "measure_density",
+    "multiplier_ticks",
     "overflowing_text",
     "panel_grid",
     "panel_left_edge",
     "panel_row",
+    "percent_ticks",
     "pill_frame",
     "place_end_labels",
     "point_offsets",
@@ -123,6 +142,7 @@ __all__ = [
     "scale_ticks",
     "settle",
     "settle_header",
+    "si_ticks",
     "stack_without_overlap",
     "style_axis_text",
     "text_over_data",

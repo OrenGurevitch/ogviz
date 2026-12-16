@@ -22,7 +22,7 @@ import re
 from typing import TYPE_CHECKING, Literal
 
 from matplotlib.axes import Axes as MplAxes
-from matplotlib.ticker import ScalarFormatter
+from matplotlib.ticker import FuncFormatter, ScalarFormatter
 
 from ogviz.orientation import is_vertical, require_linear_value_axis, value_span
 from ogviz.require import require
@@ -376,3 +376,110 @@ def settle_corner_tick(ax: Axes) -> bool:
         return False
     labels[0].set_horizontalalignment("left")
     return True
+
+
+_SI_TIERS: tuple[tuple[float, str], ...] = (
+    (1e15, "P"),
+    (1e12, "T"),
+    (1e9, "G"),
+    (1e6, "M"),
+    (1e3, "k"),
+)
+
+
+def format_si(value: float, *, unit: str = "", decimals: int | None = None) -> str:
+    """Format `value` with compact SI suffixes (`k`, `M`, `G`, `T`, `P`) and a real minus sign.
+
+    Replaces scientific notation (`1e12`) and unwieldy four-digit prefixes (`10000G`) with compact
+    stepped suffixes (`1T`, `10T`, `50k`). Zero is always unsigned (`"0"`). When `decimals` is
+    omitted, trailing zeros are trimmed so ticks read `"200G"` and `"1.5k"` instead of `"200.0G"`.
+    """
+    require(
+        decimals is None or decimals >= 0,
+        f"format_si needs a non-negative decimals count, got {decimals}",
+    )
+    if not math.isfinite(value):
+        return str(value)
+    if value == 0.0:
+        core = format(0.0, f".{decimals}f") if decimals is not None else "0"
+        return f"{core}{unit}"
+
+    sign = "-" if value < 0 else ""
+    magnitude = abs(value)
+    suffix = ""
+    scaled = magnitude
+    for index, (scale, prefix) in enumerate(_SI_TIERS):
+        if magnitude >= scale:
+            scaled = magnitude / scale
+            suffix = prefix
+            if decimals is not None and round(scaled, decimals) >= 1000.0 and index > 0:
+                next_scale, next_prefix = _SI_TIERS[index - 1]
+                scaled = magnitude / next_scale
+                suffix = next_prefix
+            break
+    else:
+        if decimals is not None and round(scaled, decimals) >= 1000.0:
+            scaled = magnitude / 1e3
+            suffix = "k"
+
+    if decimals is None:
+        if abs(scaled - round(scaled)) < 1e-9:
+            number = str(round(scaled))
+        else:
+            places = 1 if scaled >= 10.0 else 2
+            number = f"{scaled:.{places}f}".rstrip("0").rstrip(".")
+    else:
+        number = f"{scaled:.{decimals}f}"
+
+    return typeset(f"{sign}{number}{suffix}{unit}")
+
+
+def si_ticks(
+    ax: Axes,
+    axis: Literal["x", "y"] = "x",
+    *,
+    unit: str = "",
+    decimals: int | None = None,
+) -> None:
+    """Format an axis with compact SI suffixes (`50k`, `200G`, `1T`) via `format_si`."""
+    require(axis in ("x", "y"), f"axis must be 'x' or 'y', got {axis!r}")
+    target = ax.xaxis if axis == "x" else ax.yaxis
+    target.set_major_formatter(
+        FuncFormatter(lambda value, _pos: format_si(float(value), unit=unit, decimals=decimals))
+    )
+
+
+def percent_ticks(
+    ax: Axes,
+    axis: Literal["x", "y"] = "y",
+    *,
+    fraction: bool = True,
+    decimals: int | None = None,
+) -> None:
+    """Format an axis as percentages (`0.1%`, `1%`, `10%`, `100%`) instead of `1e-3`..`1e0`.
+
+    Set `fraction=True` (default) when data live in `[0, 1]` and should print as `0%`..`100%`;
+    set `fraction=False` when data are already in percentage points.
+    """
+    require(axis in ("x", "y"), f"axis must be 'x' or 'y', got {axis!r}")
+    factor = 100.0 if fraction else 1.0
+    target = ax.xaxis if axis == "x" else ax.yaxis
+    target.set_major_formatter(
+        FuncFormatter(
+            lambda value, _pos: f"{format_value(float(value), scale=factor, decimals=decimals)}%"
+        )
+    )
+
+
+def multiplier_ticks(
+    ax: Axes,
+    axis: Literal["x", "y"] = "y",
+    *,
+    decimals: int | None = None,
+) -> None:
+    """Format ratio or speedup ticks with the multiplication sign (U+00D7, e.g. 1x, 5x, 10x)."""
+    require(axis in ("x", "y"), f"axis must be 'x' or 'y', got {axis!r}")
+    target = ax.xaxis if axis == "x" else ax.yaxis
+    target.set_major_formatter(
+        FuncFormatter(lambda value, _pos: f"{format_value(float(value), decimals=decimals)}\u00d7")
+    )

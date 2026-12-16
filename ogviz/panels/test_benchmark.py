@@ -170,3 +170,55 @@ def test_a_panel_letter_sits_clear_of_the_tick_labels_and_above_the_axes() -> No
     assert letter.y0 >= ax.get_window_extent().y1, "above the top edge of the axes"
     assert not any(letter.overlaps(box) for box in ticks)
     assert letter.x0 <= min(box.x0 for box in ticks) + 1.0, "no further right than the tick labels"
+
+
+def test_error_bars_and_caps_fade_and_thin_per_bar_regardless_of_bar_zero() -> None:
+    """Both stems and caps must style per bar whether bar 0 leads or trails."""
+    from matplotlib.colors import same_color, to_hex
+
+    from ogviz.panels.benchmark import ERROR_WIDTH, FADE, MUTED_ERROR_WIDTH_RATIO
+    from ogviz.panels.table import tint
+    from ogviz.theme import INK
+
+    muted = to_hex(tint(INK, strength=FADE))
+    for values, lead_idx in (([0.9, 0.6, 0.5, 0.4], 0), ([0.6, 0.9, 0.5, 0.4], 1)):
+        fig, ax, drawn = _panel(values)
+        assert drawn.leaders == {lead_idx}
+        err = next(c for c in ax.containers if getattr(c, "lines", None))
+        stems = err.lines[2][0]
+        colors = stems.get_colors()
+        widths = stems.get_linewidths()
+        assert len(colors) == len(ARMS)
+        for i in range(len(ARMS)):
+            expected_color = INK if i == lead_idx else muted
+            expected_width = ERROR_WIDTH if i == lead_idx else ERROR_WIDTH * MUTED_ERROR_WIDTH_RATIO
+            assert same_color(colors[i], expected_color)
+            assert widths[i] == pytest.approx(expected_width)
+
+        # Caps are split into full-ink leader caps (on err.lines[1]) and muted companion lines.
+        lead_x = float(drawn.centres[lead_idx])
+        for cap in err.lines[1]:
+            xs = np.asarray(cap.get_xdata(), dtype=float)
+            assert list(xs) == pytest.approx([lead_x])
+            assert same_color(cap.get_color(), INK)
+        muted_caps = [
+            line
+            for line in ax.lines
+            if line not in err.lines[1]
+            and line.get_linestyle() == "None"
+            and same_color(line.get_markeredgecolor(), muted)
+        ]
+        assert len(muted_caps) == 2, "one muted lower-cap artist and one muted upper-cap artist"
+        for cap in muted_caps:
+            assert len(cap.get_xdata()) == len(ARMS) - 1
+            assert cap.get_markeredgewidth() == pytest.approx(ERROR_WIDTH * MUTED_ERROR_WIDTH_RATIO)
+        plt.close(fig)
+
+
+def test_panel_letters_supports_lowercase_for_lettered_conditions() -> None:
+    fig, axes = plt.subplots(1, 2, figsize=(8.0, 4.0))
+    panel_letters(list(axes), lowercase=True)
+    fig.canvas.draw()
+    found = [next(t.get_text() for t in ax.texts) for ax in axes]
+    assert found == ["a", "b"]
+    plt.close(fig)

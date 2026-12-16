@@ -84,6 +84,7 @@ Z_BAND = 0.05  # under the gridlines, under everything
 Z_BAND_NAME = 6
 LEADER_OUTLINE = 2.0
 ERROR_WIDTH = 2.4  # whisker weight in points: thick enough to read over a bar and its outline
+MUTED_ERROR_WIDTH_RATIO = 0.65  # non-leading whiskers step down in weight alongside their fade
 ERROR_CAPSIZE = 6.0
 STRIPES = 6  # equal diagonal bands per striped bar, alternating the bar's own colour and the second
 LETTER_SIZE = 22.0
@@ -338,49 +339,145 @@ def stripe_bars(ax: Axes, stripes: Mapping[int, str], *, bands: int = STRIPES) -
             ax.add_patch(outline)
 
 
-def mark_leaders(
-    ax: Axes, lead: frozenset[int] | set[int], *, label_size: float | None = None
-) -> None:
-    """Outline each leading bar, and set its name and its interval in ink while the rest stay muted.
+def _is_leader_coord(value: float, lead_coords: Sequence[float]) -> bool:
+    return any(abs(value - target) <= 1e-6 for target in lead_coords)
 
-    `bar_panel`'s `emphasis` and `value_labels` already do the VALUE half of the signal; this is the
-    rest of it, reached through the drawn artists rather than added to `bar_panel` as arguments. A
-    panel that grew a knob per decoration would be a figure's style sheet wearing a function's
-    clothes. Whiskers live in one `LineCollection` across every bar, so the colour is set per
-    segment.
+
+def _style_error_bars(
+    ax: Axes,
+    lead_coords: Sequence[float],
+    *,
+    upright: bool,
+    muted_shade: str,
+    width_ratio: float,
+) -> None:
+    """Style each bar's error stem and caps independently by leader vs. non-leader status.
+
+    Matplotlib packs all lower caps into one `Line2D` (`parts[1][0]`) and all upper caps into a
+    second `Line2D` (`parts[1][1]`). Colouring those two artists directly assigns bar 0's shade to
+    every cap on the panel. Splitting each cap line into leading and non-leading subsets gives each
+    bar its own cap colour and stroke weight, matching its stem in `parts[2]`.
     """
-    bars = _bar_patches(ax)
-    for index in lead:
-        require(0 <= index < len(bars), f"leader {index} is not a bar of this panel ({len(bars)})")
-        bars[index].set_edgecolor(INK)
-        bars[index].set_linewidth(LEADER_OUTLINE)
-    for index, label in enumerate(ax.get_xticklabels()):
-        label.set_fontweight("bold" if index in lead else "normal")
-        label.set_color(INK if index in lead else MUTED_INK)
-        if label_size is not None:
-            label.set_fontsize(label_size)
-    shades = [INK if index in lead else MUTED_INK for index in range(len(bars))]
+    coord_axis = 0 if upright else 1
     for container in ax.containers:
         parts = getattr(container, "lines", None)
         if not parts or len(parts) < 3:
             continue
         for collection in parts[2]:
-            collection.set_colors(shades)
-        for cap, shade in zip(parts[1], [s for s in shades for _ in (0, 1)], strict=False):
-            cap.set_color(shade)
+            segments = collection.get_segments()
+            if not segments:
+                continue
+            raw_widths = collection.get_linewidths()
+            base_lw = float(raw_widths[0]) if len(raw_widths) else ERROR_WIDTH
+            seg_colors: list[str] = []
+            seg_widths: list[float] = []
+            for seg in segments:
+                arr = np.asarray(seg, dtype=float)
+                pos = float(arr[0, coord_axis]) if arr.size else float("nan")
+                is_lead = np.isfinite(pos) and _is_leader_coord(pos, lead_coords)
+                seg_colors.append(INK if is_lead else muted_shade)
+                seg_widths.append(base_lw if is_lead else base_lw * width_ratio)
+            collection.set_colors(seg_colors)
+            collection.set_linewidths(seg_widths)
+
+        for cap in parts[1]:
+            xdata = np.asarray(cap.get_xdata(), dtype=float)
+            ydata = np.asarray(cap.get_ydata(), dtype=float)
+            if xdata.size == 0 or xdata.size != ydata.size:
+                continue
+            coords = xdata if upright else ydata
+            lead_mask = np.array(
+                [np.isfinite(c) and _is_leader_coord(float(c), lead_coords) for c in coords],
+                dtype=bool,
+            )
+            base_mew = float(cap.get_markeredgewidth())
+            if bool(np.all(lead_mask)):
+                cap.set_color(INK)
+                cap.set_markeredgewidth(base_mew)
+            elif not bool(np.any(lead_mask)):
+                cap.set_color(muted_shade)
+                cap.set_markeredgewidth(base_mew * width_ratio)
+            else:
+                muted_mask = ~lead_mask
+                cap.set_data(xdata[lead_mask], ydata[lead_mask])
+                cap.set_color(INK)
+                cap.set_markeredgewidth(base_mew)
+                ax.plot(
+                    xdata[muted_mask],
+                    ydata[muted_mask],
+                    linestyle="none",
+                    marker=cap.get_marker(),
+                    markersize=cap.get_markersize(),
+                    markerfacecolor=muted_shade,
+                    markeredgecolor=muted_shade,
+                    markeredgewidth=base_mew * width_ratio,
+                    zorder=cap.get_zorder(),
+                )
+
+
+def mark_leaders(
+    ax: Axes,
+    lead: frozenset[int] | set[int],
+    *,
+    label_size: float | None = None,
+    fade: float = FADE,
+) -> None:
+    """Outline each leading bar, and set its name and its interval in ink while the rest recede.
+
+    `bar_panel`'s `emphasis` and `value_labels` already do the VALUE half of the signal; this is the
+    rest of it, reached through the drawn artists rather than added to `bar_panel` as arguments.
+    Non-leading whiskers fade toward the page by `fade` and step down in linewidth so they recede in
+    proportion to the faded bars, with both stems and caps styled per bar.
+    """
+    bars = [bar for bar in _bar_patches(ax) if to_rgba(bar.get_facecolor())[3] > 0]
+    for index in lead:
+        require(0 <= index < len(bars), f"leader {index} is not a bar of this panel ({len(bars)})")
+        bars[index].set_edgecolor(INK)
+        bars[index].set_linewidth(LEADER_OUTLINE)
+    upright = read_orientation(ax) != "horizontal"
+    tick_labels = ax.get_xticklabels() if upright else ax.get_yticklabels()
+    for index, label in enumerate(tick_labels):
+        label.set_fontweight("bold" if index in lead else "normal")
+        label.set_color(INK if index in lead else MUTED_INK)
+        if label_size is not None:
+            label.set_fontsize(label_size)
+    lead_coords = [
+        (
+            float(bars[i].get_x() + bars[i].get_width() / 2.0)
+            if upright
+            else float(bars[i].get_y() + bars[i].get_height() / 2.0)
+        )
+        for i in sorted(lead)
+    ]
+    muted_shade = _hex(tint(INK, strength=fade))
+    _style_error_bars(
+        ax,
+        lead_coords,
+        upright=upright,
+        muted_shade=muted_shade,
+        width_ratio=MUTED_ERROR_WIDTH_RATIO,
+    )
 
 
 def panel_letters(
-    axes: Sequence[Axes], *, size: float = LETTER_SIZE, letters: str = LETTERS
+    axes: Sequence[Axes],
+    *,
+    size: float = LETTER_SIZE,
+    letters: str | None = None,
+    lowercase: bool = False,
 ) -> None:
-    """Bold A, B, C in reading order above each panel's top-left corner.
+    """Bold A, B, C (or lowercase a, b, c) in reading order above each panel's top-left corner.
+
+    Pass `lowercase=True` when experimental conditions or groups themselves carry capital letters
+    (such as A, B, C), so panel letters cannot be confused with condition codes.
 
     Each letter is placed against the outermost text on its panel's left, measured, so it clears
     the tick labels and the axis title whatever their width. Call it after the ticks and labels are
     set. The letter is tied to its axes, so a later layout change moves it with the panel.
     """
-    require(len(axes) <= len(letters), f"{len(axes)} panels but only {len(letters)} letters")
-    for letter, ax in zip(letters, axes, strict=False):
+    chosen = letters if letters is not None else (LETTERS.lower() if lowercase else LETTERS)
+    require(len(axes) <= len(chosen), f"{len(axes)} panels but only {len(chosen)} letters")
+    for letter, ax in zip(chosen, axes, strict=False):
         fig = ax.get_figure(root=True)
         assert fig is not None, "the axes must belong to a figure"
         ensure_rendered(fig)
@@ -542,7 +639,7 @@ def benchmark_panel(
         group_bands(ax, groups, centres, colors=shades, names=group_names)  # type: ignore[arg-type]
         knockouts = [shades[group] for group in groups]  # type: ignore[index]
     ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _position: format_value(value)))
-    mark_leaders(ax, lead)
+    mark_leaders(ax, lead, fade=fade)
     seconds = {
         index: arm.second_color if index in lead else tint(arm.second_color, strength=fade)
         for index, arm in enumerate(arms)

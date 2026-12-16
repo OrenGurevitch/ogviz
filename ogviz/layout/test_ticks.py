@@ -373,3 +373,55 @@ def test_grouping_leaves_a_callers_formatter_and_small_ticks_alone() -> None:
     assert isinstance(small.yaxis.get_major_formatter(), ScalarFormatter)
     small.ticklabel_format(axis="y", style="sci", scilimits=(0, 0))
     plt.close(fig)
+
+
+@pytest.mark.parametrize(
+    ("value", "kwargs", "expected"),
+    [
+        (0.0, {}, "0"),
+        (-0.0, {}, "0"),
+        (250.0, {}, "250"),
+        (1500.0, {}, "1.5k"),
+        (50_000.0, {}, "50k"),
+        (200e9, {}, "200G"),
+        (1e12, {}, "1T"),
+        (10e12, {}, "10T"),
+        (2.5e15, {}, "2.5P"),
+        (-200e9, {}, f"{MINUS}200G"),
+        (999.9, {"decimals": 0}, "1k"),
+        (999.9e9, {"decimals": 0}, "1T"),
+        (200e3, {"unit": "Hz"}, "200kHz"),
+    ],
+)
+def test_format_si_covers_tiers_signs_and_promotion(value, kwargs, expected) -> None:
+    from ogviz.layout.ticks import format_si
+
+    assert format_si(value, **kwargs) == expected
+
+
+def test_si_percent_and_multiplier_tick_formatters() -> None:
+    from ogviz.layout.ticks import multiplier_ticks, percent_ticks, si_ticks
+
+    fig, (ax_si, ax_pct, ax_mul) = plt.subplots(1, 3, figsize=(12.0, 4.0))
+    ax_si.set_xlim(0.0, 1e12)
+    ax_si.set_xticks([0.0, 200e9, 600e9, 1e12])
+    si_ticks(ax_si, axis="x")
+
+    ax_pct.set_ylim(0.001, 1.0)
+    ax_pct.set_yticks([0.001, 0.01, 0.1, 1.0])
+    percent_ticks(ax_pct, axis="y", fraction=True)
+
+    ax_mul.set_ylim(0.0, 15.0)
+    ax_mul.set_yticks([1.0, 5.0, 10.0, 15.0])
+    multiplier_ticks(ax_mul, axis="y")
+
+    fig.canvas.draw()
+    assert [t.get_text() for t in ax_si.get_xticklabels()] == ["0", "200G", "600G", "1T"]
+    assert [t.get_text() for t in ax_pct.get_yticklabels()] == ["0.1%", "1%", "10%", "100%"]
+    assert [t.get_text() for t in ax_mul.get_yticklabels()] == [
+        "1\u00d7",
+        "5\u00d7",
+        "10\u00d7",
+        "15\u00d7",
+    ]
+    plt.close(fig)

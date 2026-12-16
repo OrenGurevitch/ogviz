@@ -23,6 +23,8 @@ from ogviz.layout.frame import (
 )
 from ogviz.theme import PANEL_FILL
 
+pytestmark = pytest.mark.usefixtures("pinned_font")
+
 
 def test_a_hairline_grid_sits_under_the_marks() -> None:
     """A rule drawn over the data competes with it."""
@@ -141,4 +143,58 @@ def test_the_baseline_rules_take_a_weight_and_colour_and_default_to_the_house_on
     rule = zero.lines[-1]
     assert rule.get_linewidth() == 0.8
     assert mcolors.same_color(rule.get_color(), "#654321")
+    plt.close(fig)
+
+
+def test_inline_key_preserves_existing_legend_and_shortens_dashes() -> None:
+    from ogviz.layout.frame import INLINE_DASH, inline_key
+    from ogviz.qc import audit
+
+    fig, ax = plt.subplots(figsize=(6.5, 4.5))
+    ax.plot([0.0, 1.0], [0.2, 0.8], color="#2E7CE0", ls="--", label="Model A")
+    ax.plot([0.0, 1.0], [0.1, 0.5], color="#EFA607", ls="-", label="Model B")
+    ax.set_xlabel("Budget")
+    ax.set_ylabel("Score")
+    corner = ax.legend(loc="lower right")
+    key = inline_key(ax, [("Frozen", "--"), ("Fine-tuned", "-")])
+    assert corner in ax.artists, "adding an inline key must not discard an existing corner legend"
+    assert not key.get_frame_on()
+    assert key.get_lines()[0].is_dashed()
+    assert key.get_lines()[0]._unscaled_dash_pattern == INLINE_DASH
+    fig.subplots_adjust(top=0.84, bottom=0.18, left=0.16)
+    fig.canvas.draw()
+    assert audit(fig) == []
+    plt.close(fig)
+
+
+def test_grouped_legend_renders_bold_headers_and_passes_audit() -> None:
+    from matplotlib.lines import Line2D
+
+    from ogviz.layout.frame import grouped_legend
+    from ogviz.qc import audit
+
+    fig, ax = plt.subplots(figsize=(8.0, 5.0))
+    (h1,) = ax.plot([0.0, 1.0], [0.2, 0.5], color="#2E7CE0")
+    (h2,) = ax.plot([0.0, 1.0], [0.3, 0.6], color="#EFA607")
+    (h3,) = ax.plot([0.0, 1.0], [0.4, 0.8], color="#14A97C")
+    ax.set_xlabel("Step")
+    ax.set_ylabel("Accuracy")
+    fig.subplots_adjust(bottom=0.30, left=0.15, top=0.92)
+    leg = grouped_legend(
+        fig,
+        [
+            ("Baselines:", [(h1, "Uniform"), (h2, "Random")]),
+            ("Proposed:", [(h3, "Adaptive")]),
+        ],
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.02),
+    )
+    texts = {t.get_text(): t for t in leg.get_texts() if t.get_text()}
+    assert texts["Baselines:"].get_fontweight() == "bold"
+    assert texts["Proposed:"].get_fontweight() == "bold"
+    assert texts["Uniform"].get_fontweight() == "normal"
+    # Verify handles map cleanly to Line2D or sentinel.
+    assert isinstance(h1, Line2D)
+    fig.canvas.draw()
+    assert audit(fig) == []
     plt.close(fig)

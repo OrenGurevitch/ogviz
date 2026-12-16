@@ -78,3 +78,29 @@ def test_every_title_position_is_visible_to_the_text_walkers() -> None:
     ax.set_title("right", loc="right")
     drawn = {text.get_text() for text, _ in figure_text(fig)}
     assert {"centre", "left", "right"} <= drawn
+
+
+def test_grid_headers_places_bold_outer_labels_clear_of_ticks_and_passes_audit() -> None:
+    from ogviz.layout.titles import grid_headers
+    from ogviz.qc import audit
+
+    fig, axes = plt.subplots(2, 2, figsize=(8.5, 6.5))
+    for row in axes:
+        for ax in row:
+            ax.plot([0.0, 1.0], [0.0, 1.0])
+    fig.subplots_adjust(left=0.22, top=0.86, bottom=0.12, hspace=0.35, wspace=0.28)
+    col_texts, row_texts = grid_headers(
+        axes,
+        col_headers=["Loss A", "Loss B"],
+        row_headers=["Regime 1", "Regime 2"],
+    )
+    fig.canvas.draw()
+    assert [t.get_text() for t in col_texts] == ["Loss A", "Loss B"]
+    assert [t.get_text() for t in row_texts] == ["Regime 1", "Regime 2"]
+    assert all(t.get_fontweight() == "bold" for t in (*col_texts, *row_texts))
+    # Row headers sit completely left of the leftmost y-tick labels.
+    for row, label in zip(axes, row_texts, strict=True):
+        ticks = [t.get_window_extent() for t in row[0].get_yticklabels() if t.get_text()]
+        assert label.get_window_extent().x1 <= min(box.x0 for box in ticks)
+    assert audit(fig) == []
+    plt.close(fig)

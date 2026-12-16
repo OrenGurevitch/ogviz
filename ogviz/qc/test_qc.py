@@ -696,17 +696,15 @@ def test_every_rendered_figure_is_indexed_and_readme_links_resolve() -> None:
 
 
 def test_a_buried_threshold_is_named_on_a_panel_ogviz_did_not_draw() -> None:
-    """The complaint has to name the level, and the panel's orientation cannot be trusted for it.
+    """The complaint names the threshold's level on plain matplotlib bars and raw patches alike.
 
-    Every panel this package draws is STAMPED with the orientation it was told, so reading the
-    value off the stamped axis was right for all of them. On a plain `ax.bar` grid the orientation
-    is INFERRED and comes back "horizontal" — so the complaint read the line's x data and reported
-    a threshold at 0.52 as "the reference line at 0", which is a level a reader cannot find.
-
-    The README promises these checks work on any matplotlib figure, and that is the case they were
-    silently wrong in.
+    `orientation_of` now reads `BarContainer.orientation`, so a plain `ax.bar` panel is recognised
+    as vertical; even on raw `Rectangle` patches (no `BarContainer`, where `orientation_of` still
+    infers `"horizontal"` from the reference line), `buried_baselines` reads the line's own
+    orientation and reports `"at 0.52"` rather than `"at 0"`.
     """
     import numpy as np
+    from matplotlib.patches import Rectangle
 
     from ogviz.panels.reference import reference_line
     from ogviz.qc.marks import buried_baselines
@@ -720,13 +718,27 @@ def test_a_buried_threshold_is_named_on_a_panel_ogviz_did_not_draw() -> None:
     ax.set_ylim(0.0, 0.78)
     fig.canvas.draw()
 
-    assert orientation_of(ax) == "horizontal", (
-        "the premise: an untagged bar panel is inferred the wrong way round, which is what made "
-        "the complaint name the wrong number"
-    )
+    assert orientation_of(ax) == "vertical"
     named = [one for one in buried_baselines(fig) if "reference line" in one]
     assert named and "at 0.52" in named[0], named
     plt.close(fig)
+
+    # Raw patches (no BarContainer): orientation_of still infers "horizontal" from the line,
+    # yet buried_baselines still reports the line's own y-level (0.52), not x (0).
+    fig2, ax2 = plt.subplots(figsize=(5.0, 4.0))
+    for i, height in enumerate((0.34, 0.48, 0.56, 0.61)):
+        ax2.add_patch(Rectangle((i - 0.42, 0.0), 0.84, height, facecolor="#7C9A6E", zorder=3))
+    ax2.set_xlim(-0.6, 3.6)
+    ax2.set_ylim(0.0, 0.78)
+    reference_line(ax2, 0.52, "target")
+    for line in ax2.lines:
+        line.set_zorder(1)
+    fig2.canvas.draw()
+
+    assert orientation_of(ax2) == "horizontal", "premise: raw patches leave the line voting alone"
+    named2 = [one for one in buried_baselines(fig2) if "reference line" in one]
+    assert named2 and "at 0.52" in named2[0], named2
+    plt.close(fig2)
 
 
 def test_a_wide_bracket_joins_the_columns_of_every_narrow_one_it_spans() -> None:

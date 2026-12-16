@@ -21,9 +21,11 @@ from ogviz.theme import (
 )
 
 
-def test_style_sets_the_canvas_and_keeps_svg_text_selectable() -> None:
+def test_style_sets_the_canvas_and_keeps_vector_text_selectable() -> None:
     assert matplotlib.rcParams["figure.facecolor"] == CANVAS
     assert matplotlib.rcParams["svg.fonttype"] == "none"
+    assert matplotlib.rcParams["pdf.fonttype"] == 42
+    assert matplotlib.rcParams["ps.fonttype"] == 42
 
 
 def test_every_stacked_family_resolves_a_regular_and_a_bold_face() -> None:
@@ -182,7 +184,12 @@ def test_the_halves_do_not_overlap() -> None:
             apply()
             return {key for key, value in mpl.rcParams.items() if repr(value) != before.get(key)}
 
-    assert keys(use_house_ink) & keys(use_house_type) == {"svg.hashsalt", "svg.fonttype"}
+    assert keys(use_house_ink) & keys(use_house_type) == {
+        "svg.hashsalt",
+        "svg.fonttype",
+        "pdf.fonttype",
+        "ps.fonttype",
+    }
 
 
 def test_a_project_can_take_the_ink_and_keep_its_own_font() -> None:
@@ -329,6 +336,11 @@ def test_style_scale_presets_and_numeric_factors() -> None:
         assert mpl.rcParams["axes.labelsize"] == pytest.approx(
             AXIS_LABEL_SIZE * STYLE_SCALES["slide"]
         )
+    with house_style(scale="paper"):
+        assert mpl.rcParams["axes.labelsize"] == pytest.approx(
+            AXIS_LABEL_SIZE * STYLE_SCALES["paper"]
+        )
+        assert mpl.rcParams["xtick.labelsize"] == pytest.approx(TICK_SIZE * STYLE_SCALES["paper"])
     with house_style(scale=0.75):
         assert mpl.rcParams["ytick.labelsize"] == pytest.approx(TICK_SIZE * 0.75)
     with pytest.raises(AssertionError, match="unknown typography scale"):

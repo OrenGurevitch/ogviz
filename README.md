@@ -7,7 +7,7 @@
 [![check](https://github.com/OrenGurevitch/ogviz/actions/workflows/check.yml/badge.svg)](https://github.com/OrenGurevitch/ogviz/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Showcase](#showcase) · [The Gate](#the-gate) · [Quickstart](#quickstart) · [Primitives](#primitives) · [Gallery](examples/README.md)
+[Showcase](#showcase) · [The Gate](#the-gate) · [Quickstart](#quickstart) · [Primitives](#primitives) · [Figure Language](docs/figure-language.md) · [Gallery](examples/README.md)
 
 </div>
 
@@ -59,8 +59,10 @@ Run `uv run python -m ogviz.qc --help` for the full CLI options. From Python:
 ```python
 import ogviz as og
 
-og.guard(skip="ungrouped_thousands", extra_checks=[my_rule])  # process-wide waivers and custom rules
-og.save(fig, out_dir, "panel", skip="text_overlaps")          # single-figure waiver
+og.guard(
+    skip="ungrouped_thousands", extra_checks=[my_rule]
+)  # process-wide waivers and custom rules
+og.save(fig, out_dir, "panel", skip="text_overlaps")  # single-figure waiver
 ```
 
 ---
@@ -120,8 +122,10 @@ og.save(fig, "figures", "accuracy")
 | **Violins & distributions** | `group_violins()`, `split_violins()`, `violin_cells()`, `share_value_limits()`, `identity_colors()` |
 | **Relationships & change** | `coupling_panels()`, `scatter_panel()`, `estimate_strip()`, `line_panel()`, `band_panel()`, `label_line_ends()`, `label_band_ends()`, `slopegraph()` |
 | **Tables, matrices & spectra** | `table_panel()`, `effect_heatmap()`, `spectrogram()`, `reference_line()`, `reference_band()` |
-| **Layout, scales & type** | `finish()`, `settle()`, `titled()`, `fit_under_header()`, `fit_titles()`, `panel_letters()`, `scale_ticks()`, `ceiling_ticks()`, `bound_value_spines()`, `format_value()`, `knockout_bbox()` |
+| **Layout, scales & type** | `finish()`, `settle()`, `titled()`, `fit_under_header()`, `fit_titles()`, `grid_headers()`, `panel_letters()`, `inline_key()`, `grouped_legend()`, `scale_ticks()`, `ceiling_ticks()`, `si_ticks()`, `percent_ticks()`, `multiplier_ticks()`, `bound_value_spines()`, `format_value()`, `format_si()`, `knockout_bbox()` |
 | **Gate & verification** | `save()`, `render_svg()`, `render_bytes()`, `guard()`, `audit()`, `assert_clean()`, `complaints_by_check()`, `assert_printed()` |
+
+For wording, title polarity, axis/tick language, orthogonal legends, and print-size discipline beside the mechanical gate, see [docs/figure-language.md](docs/figure-language.md) (or install the agent skill at [skills/ogviz/SKILL.md](skills/ogviz/SKILL.md)).
 
 ## Development
 
