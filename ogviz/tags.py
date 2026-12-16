@@ -75,6 +75,9 @@ Tag = Literal[
     # around zero (e.g. -r..+r), excusing deliberate empty headroom and endpoint ticks from
     # `unused_value_headroom` and `ticks_in_the_headroom`.
     "pinned_scale",
+    # Segments of one inline-highlighted text line (e.g. `titled(..., highlights=...)`) that
+    # intentionally abut inside one sentence, excused from spacing checks against each other.
+    "rich_span",
 ]
 
 PREFIX = "ogviz_"

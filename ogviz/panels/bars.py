@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import matplotlib.patheffects as path_effects
 import numpy as np
+from matplotlib.colors import to_hex, to_rgb, to_rgba
 from matplotlib.patches import FancyBboxPatch
 from matplotlib.path import Path
 
@@ -44,7 +45,7 @@ from ogviz.orientation import (
 )
 from ogviz.panels.reference import reference_band, reference_line, slide_label_clear
 from ogviz.require import require
-from ogviz.tags import mark
+from ogviz.tags import mark, marked
 from ogviz.theme import (
     INK,
     KNOCKOUT_PAD,
@@ -368,6 +369,50 @@ def _knockout_style(halo: object) -> str:
     return str(halo)
 
 
+def _backdrop_color_at(ax: Axes, x: float, y: float) -> str:
+    """Rendered background colour behind `(x, y)` in data space, compositing backdrop patches.
+
+    When a panel carries tinted group bands, a highlighted column, or a translucent reference band
+    (all tagged `"backdrop"`), a page-coloured knockout punches a visible white halo into the tint.
+    Compositing every visible backdrop patch covering `(x, y)` in z-order gives each label an
+    invisible knockout that still breaks any hairline gridline behind the digits.
+    """
+    base_r, base_g, base_b = to_rgb(page_color())
+    ax_r, ax_g, ax_b, ax_a = to_rgba(ax.get_facecolor())
+    if ax_a > 0.0:
+        rgb = (
+            ax_a * ax_r + (1.0 - ax_a) * base_r,
+            ax_a * ax_g + (1.0 - ax_a) * base_g,
+            ax_a * ax_b + (1.0 - ax_a) * base_b,
+        )
+    else:
+        rgb = (base_r, base_g, base_b)
+
+    px, py = ax.transData.transform((x, y))
+    box = ax.bbox
+    if box.width > 0.0 and box.height > 0.0:
+        px = min(max(float(px), float(box.x0) + 1e-6), float(box.x1) - 1e-6)
+        py = min(max(float(py), float(box.y0) + 1e-6), float(box.y1) - 1e-6)
+    point = (float(px), float(py))
+
+    backdrops = sorted(
+        (patch for patch in ax.patches if patch.get_visible() and marked(patch, "backdrop")),
+        key=lambda patch: patch.get_zorder(),
+    )
+    for patch in backdrops:
+        if not patch.contains_point(point):
+            continue
+        red, green, blue, alpha = to_rgba(patch.get_facecolor(), patch.get_alpha())
+        if alpha <= 0.0:
+            continue
+        rgb = (
+            alpha * red + (1.0 - alpha) * rgb[0],
+            alpha * green + (1.0 - alpha) * rgb[1],
+            alpha * blue + (1.0 - alpha) * rgb[2],
+        )
+    return to_hex(rgb)
+
+
 def _format_bar_value(
     value: float,
     value_format: ValueFormat | None,
@@ -462,6 +507,11 @@ def value_labels(
         end = value - low if beyond else value + high
         end += (-1.0 if beyond else 1.0) * span * LABEL_PAD_FRACTION
         horizontal, vertical = place_many(orientation, float(position), end)
+        knockout = (
+            knockout_colors[index]
+            if knockout_colors is not None
+            else _backdrop_color_at(ax, horizontal, vertical)
+        )
         drawn = ax.text(
             horizontal,
             vertical,
@@ -474,7 +524,7 @@ def value_labels(
             zorder=Z_LABEL,
             bbox=(
                 {
-                    "facecolor": (knockout_colors[index] if knockout_colors else page_color()),
+                    "facecolor": knockout,
                     "edgecolor": "none",
                     "pad": KNOCKOUT_PAD,
                     "boxstyle": "square",
@@ -486,7 +536,7 @@ def value_labels(
                 [
                     path_effects.withStroke(
                         linewidth=STROKE_HALO_WIDTH,
-                        foreground=(knockout_colors[index] if knockout_colors else page_color()),
+                        foreground=knockout,
                     )
                 ]
                 if style == "stroke"
@@ -685,24 +735,15 @@ def bar_panel(
         ax.margins(y=CATEGORY_MARGIN)
     else:
         ax.margins(x=CATEGORY_MARGIN)
-    # One category or a RANGE of them. A range is how a figure says "these belong together and that
-    # one does not" — a set of comparable arms beside a reference that is not comparable — and a
-    # single index could not say it, so a consumer drew its own `axvspan` instead.
-    #
-    # Worked out ONCE, into the set of shaded indices, because two places need it and the second one
-    # got it wrong: the value labels' knockout compared `position == highlight`, an int against
-    # something the signature allows to be a tuple, so for a RANGE the comparison was always false
-    # and every label over the shading knocked out to the page instead. Measured on `highlight=(0,
-    # 1)`: three labels, three page-coloured boxes, none of them the shade — a white patch punched
-    # in the shading at every bar, which is the exact defect the knockout colours exist to prevent.
-    shaded: set[int] = set()
+    # One category or a RANGE of them, tagged `"backdrop"` so `value_labels` automatically matches
+    # the shaded column's colour (as well as any overlapping reference band or group band) without
+    # punching a white box into the tint.
     if highlight is not None:
         first, last = (highlight, highlight) if isinstance(highlight, int) else highlight
         require(
             0 <= first <= last < len(categories),
             f"highlight {highlight} is not a category index or range of them",
         )
-        shaded = set(range(first, last + 1))
         shade = ax.axvspan if upright else ax.axhspan
         column = shade(centres[first] - 0.46, centres[last] + 0.46, color=HIGHLIGHT_FILL, zorder=0)
         mark(column, "backdrop")
@@ -741,13 +782,6 @@ def bar_panel(
                 orientation=orientation,
                 slot_points=_slot_points(ax, each, orientation),
                 emphasis=_emphasis_within(emphasis, index),
-                # A label sitting over the highlighted column must knock out to the SHADE, not to
-                # the page, or its box reads as a white patch punched in the shading. Read from the
-                # set worked out above, so a RANGE is covered as well as a single index.
-                knockout_colors=[
-                    HIGHLIGHT_FILL if position in shaded else page_color()
-                    for position in range(len(categories))
-                ],
             )
     if threshold_label is not None:
         slide_label_clear(ax, threshold_label)

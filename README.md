@@ -117,13 +117,13 @@ og.save(fig, "figures", "accuracy")
 
 | Surface | Top-level imports |
 |---|---|
-| **Bars & benchmarks** | `featured_grid()`, `benchmark_panel()`, `bar_panel()`, `mark_leaders()`, `stripe_bars()`, `group_bands()` |
+| **Bars & benchmarks** | `featured_grid()`, `benchmark_panel()`, `bar_panel()`, `mark_leaders()`, `stripe_bars()`, `group_bands()`, `group_brackets()` |
 | **Imaging & slices** | `slice_panel()`, `Contour()`, `draw_contour()`, `segmentation_overlay()`, `intensity_window()`, `crop_bounds()`, `color_scale()`, `dark_style()` |
-| **Violins & distributions** | `group_violins()`, `split_violins()`, `violin_cells()`, `share_value_limits()`, `identity_colors()` |
+| **Violins & distributions** | `group_violins()`, `split_violins()`, `raincloud_panel()`, `estimation_panel()`, `violin_cells()`, `share_value_limits()`, `identity_colors()` |
 | **Relationships & change** | `coupling_panels()`, `scatter_panel()`, `estimate_strip()`, `line_panel()`, `band_panel()`, `label_line_ends()`, `label_band_ends()`, `slopegraph()` |
 | **Tables, matrices & spectra** | `table_panel()`, `effect_heatmap()`, `spectrogram()`, `reference_line()`, `reference_band()` |
-| **Layout, scales & type** | `finish()`, `settle()`, `titled()`, `fit_under_header()`, `fit_titles()`, `grid_headers()`, `panel_letters()`, `inline_key()`, `grouped_legend()`, `scale_ticks()`, `ceiling_ticks()`, `si_ticks()`, `percent_ticks()`, `multiplier_ticks()`, `bound_value_spines()`, `format_value()`, `format_si()`, `knockout_bbox()` |
-| **Gate & verification** | `save()`, `render_svg()`, `render_bytes()`, `guard()`, `audit()`, `assert_clean()`, `complaints_by_check()`, `assert_printed()` |
+| **Layout, scales & type** | `finish()`, `settle()`, `titled()`, `venue_style()`, `fit_under_header()`, `fit_titles()`, `grid_headers()`, `panel_letters()`, `inline_key()`, `grouped_legend()`, `callout_arrow()`, `scale_ticks()`, `ceiling_ticks()`, `si_ticks()`, `percent_ticks()`, `multiplier_ticks()`, `bound_value_spines()`, `format_value()`, `format_si()`, `knockout_bbox()` |
+| **Gate & verification** | `save()`, `render_svg()`, `render_bytes()`, `guard()`, `audit()`, `assert_clean()`, `complaints_by_check()`, `assert_printed()`, `apca_contrast()` |
 
 For wording, title polarity, axis/tick language, orthogonal legends, and print-size discipline beside the mechanical gate, see [docs/figure-language.md](docs/figure-language.md) (or install the agent skill at [skills/ogviz/SKILL.md](skills/ogviz/SKILL.md)).
 

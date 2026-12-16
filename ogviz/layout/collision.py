@@ -496,8 +496,21 @@ def _boxed(text: Text) -> bool:
     return bool(alpha >= 1.0 and patch.get_visible())
 
 
+def _matches_any(
+    rgb: tuple[float, float, float],
+    candidates: set[tuple[float, float, float]],
+    *,
+    tol: float = 1.0 / 255.0 + 1e-6,
+) -> bool:
+    """Whether `rgb` matches any background shade within one 8-bit channel quantization step."""
+    return any(
+        all(abs(channel - target) <= tol for channel, target in zip(rgb, bg, strict=True))
+        for bg in candidates
+    )
+
+
 def _haloed(text: Text) -> bool:
-    """A stroke drawn behind the glyphs in the page colour, wide enough to cover a hairline.
+    """A stroke drawn behind the glyphs in the background colour, wide enough to cover a hairline.
 
     `withStroke` keeps its settings in a private `_gc` dict and offers no accessor, so this reads
     one. That is a dependency on a matplotlib internal, and the failure mode if it is renamed is the
@@ -516,7 +529,7 @@ def _haloed(text: Text) -> bool:
         if foreground is None or not settings.get("linewidth", 0.0):
             continue
         red, green, blue, alpha = to_rgba(foreground)
-        if alpha >= 1.0 and (red, green, blue) in backgrounds:
+        if alpha >= 1.0 and _matches_any((red, green, blue), backgrounds):
             return True
     return False
 
@@ -528,7 +541,8 @@ def _behind(text: Text) -> set[tuple[float, float, float]]:
     A figure whose page is set on the figure or the axes — a white one for a journal, or one audited
     outside the style it was drawn under — had every correctly haloed label reported as crossing a
     gridline with nothing behind it. The axes' own face counts where it is painted, the figure's
-    where the axes lets it through, and the house page still counts, as it always did.
+    where the axes lets it through, any visible `"backdrop"` patch behind the text (such as a group
+    band or reference band) counts at its composited colour, and the house page still counts.
     """
     from ogviz.theme import page_color
 
@@ -536,8 +550,49 @@ def _behind(text: Text) -> set[tuple[float, float, float]]:
     figure = text.get_figure(root=True)
     if figure is not None:
         colours.add(to_rgba(figure.get_facecolor())[:3])
-    if text.axes is not None and to_rgba(text.axes.get_facecolor())[3] > 0.0:
-        colours.add(to_rgba(text.axes.get_facecolor())[:3])
+    ax = text.axes
+    if ax is not None and to_rgba(ax.get_facecolor())[3] > 0.0:
+        colours.add(to_rgba(ax.get_facecolor())[:3])
+    if ax is not None:
+        transformed = text.get_transform().transform(text.get_position())
+        anchor: tuple[float, float] = (float(transformed[0]), float(transformed[1]))
+        probes: list[tuple[float, float]] = [anchor]
+        renderer = getattr(figure.canvas, "get_renderer", None) if figure is not None else None
+        if callable(renderer):
+            try:
+                box = text.get_window_extent(renderer())  # type: ignore[arg-type]
+                if box.width > 0.0 and box.height > 0.0:
+                    probes.append(
+                        (
+                            (float(box.x0) + float(box.x1)) / 2.0,
+                            (float(box.y0) + float(box.y1)) / 2.0,
+                        )
+                    )
+            except Exception:
+                pass
+        backdrops = sorted(
+            (
+                patch
+                for patch in ax.patches
+                if patch.get_visible()
+                and marked(patch, "backdrop")
+                and patch.get_zorder() <= text.get_zorder()
+                and any(patch.contains_point(pt) for pt in probes)
+            ),
+            key=lambda patch: patch.get_zorder(),
+        )
+        for base in list(colours):
+            current = base
+            for patch in backdrops:
+                red, green, blue, alpha = to_rgba(patch.get_facecolor(), patch.get_alpha())
+                if alpha <= 0.0:
+                    continue
+                current = (
+                    alpha * red + (1.0 - alpha) * current[0],
+                    alpha * green + (1.0 - alpha) * current[1],
+                    alpha * blue + (1.0 - alpha) * current[2],
+                )
+                colours.add(current)
     return colours
 
 

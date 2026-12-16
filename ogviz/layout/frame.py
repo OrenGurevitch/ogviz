@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from matplotlib.colorbar import Colorbar
     from matplotlib.figure import Figure
     from matplotlib.legend import Legend
-    from matplotlib.text import Text
+    from matplotlib.text import Annotation, Text
 
 
 # A scale is a key, not a panel: its numbers are set below the axis ticks so it reads as
@@ -486,3 +486,56 @@ def is_color_scale(ax: Axes) -> bool:
     answer as one built with `color_scale`.
     """
     return ax.get_label() == COLOR_SCALE_LABEL or hasattr(ax, "_colorbar")
+
+
+def callout_arrow(
+    ax: Axes,
+    target: tuple[float, float],
+    text_at: tuple[float, float],
+    text: str,
+    *,
+    rad: float = 0.22,
+    color: str | None = None,
+    fontsize: float | None = None,
+    fontweight: str = "bold",
+    linewidth: float = 1.4,
+    head_size: float = 10.0,
+    knockout: bool = True,
+    ha: str | None = None,
+    va: str | None = None,
+) -> Annotation:
+    """Draw a curved callout arrow pointing from `text_at` to `target`.
+
+    Replaces verbose `ax.annotate(..., arrowprops={...})` boilerplate with balanced arrowheads,
+    smooth `arc3` curvature, automatic horizontal/vertical alignment away from the arrow tail, and
+    an optional page-matched knockout box behind the label.
+    """
+    from ogviz.theme import knockout_bbox
+
+    fig = ax.get_figure(root=True)
+    on_dark = is_dark_color(fig.get_facecolor()) if fig is not None else False  # type: ignore[union-attr]
+    ink = color if color is not None else (DARK_INK if on_dark else INK)
+    size = fontsize if fontsize is not None else float(mpl.rcParams["xtick.labelsize"]) * 0.92
+    resolved_ha = ha if ha is not None else ("left" if text_at[0] >= target[0] else "right")
+    resolved_va = va if va is not None else ("bottom" if text_at[1] >= target[1] else "top")
+    return ax.annotate(
+        text,
+        xy=target,
+        xytext=text_at,
+        ha=resolved_ha,
+        va=resolved_va,
+        fontsize=size,
+        fontweight=fontweight,
+        color=ink,
+        bbox=knockout_bbox() if knockout else None,
+        arrowprops={
+            "arrowstyle": "-|>",
+            "connectionstyle": f"arc3,rad={rad}",
+            "color": ink,
+            "lw": linewidth,
+            "mutation_scale": head_size,
+            "shrinkA": 4.0,
+            "shrinkB": 4.0,
+        },
+        zorder=8,
+    )

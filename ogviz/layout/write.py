@@ -7,9 +7,11 @@ of writing, so a broken figure cannot reach a README by being saved from somewhe
 from __future__ import annotations
 
 import io
+import re
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from xml.sax.saxutils import escape as _xml_escape
 
 import matplotlib.pyplot as plt
 
@@ -18,6 +20,7 @@ from ogviz.layout.axis import bound_value_spines, settle_axis_labels
 from ogviz.layout.header import settle_header
 from ogviz.layout.panels import settle_caption
 from ogviz.layout.render import attach_canvas
+from ogviz.layout.titles import title_text
 from ogviz.require import require
 from ogviz.significance import settle_bracket_labels
 from ogviz.theme import glyphs_must_render
@@ -27,6 +30,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from matplotlib.figure import Figure
+
+    from ogviz.theme.venues import Venue
 
 # The keys holding the write date or the matplotlib version, per format — whichever that format
 # stamps. MEASURED on 3.11 by writing each format twice a second apart and diffing the bytes:
@@ -154,6 +159,89 @@ def settle(fig: Figure) -> list[str]:
     return moved
 
 
+_SVG_OPEN_TAG = re.compile(r"<svg\b[^>]*>")
+
+
+def _svg_accessibility_fields(fig: Figure) -> tuple[str, str]:
+    """Extract grounded `(title, description)` directly from the figure's visible text artists."""
+    header_lines: list[tuple[float, str]] = []
+    rows: dict[float, list[tuple[float, str]]] = {}
+    for text in fig.texts:
+        if not text.get_visible():
+            continue
+        raw = text.get_text()
+        if not raw.strip():
+            continue
+        x, y = text.get_position()
+        rows.setdefault(round(float(y), 4), []).append((float(x), raw))
+    for y_key in sorted(rows, reverse=True):
+        joined = "".join(part for _x, part in sorted(rows[y_key], key=lambda item: item[0])).strip()
+        if joined:
+            header_lines.append((y_key, joined))
+
+    panels: list[str] = []
+    for ax in fig.axes:
+        if not ax.get_visible() or not ax.axison:
+            continue
+        bits: list[str] = []
+        ptitle = title_text(ax)
+        if ptitle:
+            bits.append(ptitle)
+        xlabel = ax.get_xlabel().strip()
+        ylabel = ax.get_ylabel().strip()
+        if xlabel and ylabel:
+            bits.append(f"{ylabel} vs {xlabel}")
+        elif ylabel:
+            bits.append(ylabel)
+        elif xlabel:
+            bits.append(xlabel)
+        if bits:
+            panels.append(": ".join(bits))
+
+    title = header_lines[0][1] if header_lines else (panels[0] if panels else "")
+    desc_parts: list[str] = []
+    if len(header_lines) > 1:
+        desc_parts.extend(line for _y, line in header_lines[1:])
+    if panels:
+        desc_parts.append("; ".join(panels))
+    return title, " | ".join(desc_parts)
+
+
+def _inject_svg_accessibility(svg_bytes: bytes, fig: Figure) -> bytes:
+    """Insert grounded `<title>` and `<desc>` metadata into an SVG for screen readers."""
+    text = svg_bytes.decode("utf-8")
+    if "<title>" in text:
+        return svg_bytes
+    title, desc = _svg_accessibility_fields(fig)
+    if not title and not desc:
+        return svg_bytes
+    match = _SVG_OPEN_TAG.search(text)
+    if match is None:
+        return svg_bytes
+    tags: list[str] = []
+    if title:
+        tags.append(f"<title>{_xml_escape(title)}</title>")
+    if desc:
+        tags.append(f"<desc>{_xml_escape(desc)}</desc>")
+    injected = text[: match.end()] + "\n " + "\n ".join(tags) + text[match.end() :]
+    return injected.encode("utf-8")
+
+
+def _venue_checks(venue: str | Venue | None) -> tuple[Callable[..., list[str]], ...]:
+    if venue is None:
+        return ()
+    from ogviz.qc.typography import type_too_small
+    from ogviz.theme.venues import venue as resolve_venue
+
+    chosen = resolve_venue(venue)
+
+    def _check_venue_type(fig: Figure) -> list[str]:
+        return type_too_small(fig, column_width=chosen.width_in, min_pt=chosen.min_pt)
+
+    _check_venue_type.__name__ = "type_too_small"
+    return (_check_venue_type,)
+
+
 def render_bytes(
     fig: Figure,
     format: str = "svg",
@@ -166,13 +254,16 @@ def render_bytes(
     metadata: Mapping[str, Any] | None = None,
     skip: str | Iterable[str] | None = None,
     extra_checks: Iterable[Callable[..., list[str]]] = (),
+    venue: str | Venue | None = None,
+    accessible: bool = True,
 ) -> bytes:
     """Settle, audit, and render `fig` into memory under the glyph gate. Returns raw bytes.
 
     The in-memory sibling of `save()`, intended for web apps and notebooks that stream PNG or SVG
     without writing a file to disk. Runs the exact same settle passes, QC gate, reproducible
-    metadata stripping, and unconditional missing-glyph gate as `save()`. Unlike `save()`, `close`
-    defaults to `False` so the caller may inspect or reuse the figure.
+    metadata stripping, grounded SVG `<title>`/`<desc>` accessibility metadata, and unconditional
+    missing-glyph gate as `save()`. Pass `venue="nature_double"` (or any `Venue`) to also enforce
+    printed type legibility at that venue's column width.
     """
     attach_canvas(fig)
     fmt = _format_of(format)
@@ -194,7 +285,8 @@ def render_bytes(
     if check_overlap:
         from ogviz.qc import assert_clean
 
-        assert_clean(fig, skip=skip, extra_checks=extra_checks)
+        checks = (*tuple(extra_checks), *_venue_checks(venue))
+        assert_clean(fig, skip=skip, extra_checks=checks)
     stamps = reproducible_metadata(Path(f"figure.{fmt}"))
     if stamps is not None and metadata:
         stamps = {**stamps, **metadata}
@@ -209,9 +301,12 @@ def render_bytes(
     buffer = io.BytesIO()
     with glyphs_must_render(), gate_already_run():
         fig.savefig(buffer, **options)
+    raw = buffer.getvalue()
+    if fmt == "svg" and accessible:
+        raw = _inject_svg_accessibility(raw, fig)
     if close:
         plt.close(fig)
-    return buffer.getvalue()
+    return raw
 
 
 def render_svg(
@@ -224,6 +319,8 @@ def render_svg(
     metadata: Mapping[str, Any] | None = None,
     skip: str | Iterable[str] | None = None,
     extra_checks: Iterable[Callable[..., list[str]]] = (),
+    venue: str | Venue | None = None,
+    accessible: bool = True,
 ) -> str:
     """Settle, audit, and render `fig` into a UTF-8 SVG string with reproducible metadata."""
     return render_bytes(
@@ -236,6 +333,8 @@ def render_svg(
         metadata=metadata,
         skip=skip,
         extra_checks=extra_checks,
+        venue=venue,
+        accessible=accessible,
     ).decode("utf-8")
 
 
@@ -254,6 +353,8 @@ def save(
     metadata: Mapping[str, Any] | None = None,
     skip: str | Iterable[str] | None = None,
     extra_checks: Iterable[Callable[..., list[str]]] = (),
+    venue: str | Venue | None = None,
+    accessible: bool = True,
 ) -> list[Path]:
     """Write `<directory>/<name>.<ext>` per format, checked on the way out.
 
@@ -357,7 +458,8 @@ def save(
     if check_overlap:
         from ogviz.qc import assert_clean
 
-        assert_clean(fig, skip=skip, extra_checks=extra_checks)
+        checks = (*tuple(extra_checks), *_venue_checks(venue))
+        assert_clean(fig, skip=skip, extra_checks=checks)
     canvas = fig.get_facecolor()
     paths = [
         directory.joinpath(*([extension] if by_format else []), *folders, f"{stem}.{extension}")
@@ -396,7 +498,10 @@ def save(
                 continue
             buffer = io.BytesIO()
             fig.savefig(buffer, **options)
-            rendered.append((path, buffer.getvalue()))
+            raw = buffer.getvalue()
+            if path.suffix.lower() == ".svg" and accessible:
+                raw = _inject_svg_accessibility(raw, fig)
+            rendered.append((path, raw))
     # AFTER the gate: a refused figure used to leave an empty directory tree behind, and the
     # package's claim is that a refusal writes nothing.
     for path, content in rendered:

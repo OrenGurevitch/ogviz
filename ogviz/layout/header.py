@@ -8,6 +8,7 @@ away from it on a tall one.
 
 from __future__ import annotations
 
+import re
 import warnings
 from typing import TYPE_CHECKING, Literal
 
@@ -27,10 +28,14 @@ from ogviz.theme import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
+    from matplotlib.text import Text
 
 TITLE_CLEARANCE = 1.35  # an axes title needs its own height plus the pad under it
+_HIGHLIGHT_TOKEN = re.compile(r"<([^<>]+)>")
 
 
 def panel_left_edge(fig: Figure) -> float:
@@ -50,20 +55,111 @@ def settle_header(fig: Figure) -> list[str]:
 
     A left-aligned header is measured against the panels, and `tight_layout` moves the panels after
     the header is written — so the alignment the caller asked for is stale by the time the figure is
-    saved. The same failure `settle_caption` and `settle_bracket_labels` exist for, and the reason
-    the alignment is stored as intent and resolved once instead of computed at call time.
+    saved. Multi-span highlighted lines share a y coordinate and shift together as one row.
     """
     left = panel_left_edge(fig)
     moved: list[str] = []
+    rows: dict[float, list[Text]] = {}
     for text in fig.texts:
-        if not marked(text, "header_left"):
+        if marked(text, "header_left"):
+            _x, y = text.get_position()
+            rows.setdefault(round(float(y), 6), []).append(text)
+    for row_texts in rows.values():
+        row_left = min(float(t.get_position()[0]) for t in row_texts)
+        delta = left - row_left
+        if abs(delta) < 1e-9:
             continue
-        x, y = text.get_position()
-        if abs(x - left) < 1e-9:
-            continue
-        text.set_position((left, y))
-        moved.append(f"re-anchored the header line {text.get_text()[:40]!r} to the panels")
+        for text in row_texts:
+            x, y = text.get_position()
+            text.set_position((float(x) + delta, float(y)))
+        joined = "".join(t.get_text() for t in row_texts)
+        moved.append(f"re-anchored the header line {joined[:40]!r} to the panels")
     return moved
+
+
+def _parse_rich_spans(
+    text: str,
+    highlights: Mapping[str, str],
+    *,
+    base_color: str,
+    base_weight: str,
+) -> list[tuple[str, str, str]]:
+    """Split `text` into `(segment, color, weight)` tuples for `<token>` keys in `highlights`."""
+    spans: list[tuple[str, str, str]] = []
+    cursor = 0
+    for match in _HIGHLIGHT_TOKEN.finditer(text):
+        token = match.group(1)
+        if token not in highlights:
+            continue
+        if match.start() > cursor:
+            spans.append((text[cursor : match.start()], base_color, base_weight))
+        spans.append((token, highlights[token], "bold"))
+        cursor = match.end()
+    if cursor < len(text):
+        spans.append((text[cursor:], base_color, base_weight))
+    return spans
+
+
+def _draw_rich_line(
+    fig: Figure,
+    text: str,
+    highlights: Mapping[str, str],
+    *,
+    x: float,
+    y: float,
+    align: Literal["center", "left"],
+    va: str,
+    fontsize: float,
+    family: str,
+    base_color: str,
+    base_weight: str,
+) -> list[Text]:
+    """Place one rich-styled line as measured `fig.text` spans so QC inspects every word."""
+    spans = _parse_rich_spans(text, highlights, base_color=base_color, base_weight=base_weight)
+    attach_canvas(fig)
+    render_now(fig)
+    renderer = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    fig_width_px = float(fig.get_figwidth()) * float(fig.dpi)
+    # Measure each span's advance width using the exact font properties; trailing/leading spaces
+    # are measured via an enclosed probe so matplotlib does not trim edge whitespace.
+    widths_frac: list[float] = []
+    artists: list[Text] = []
+    probe_x = fig.text(0.0, 0.0, "|", fontsize=fontsize, family=family, fontweight=base_weight)
+    pipe_px = float(probe_x.get_window_extent(renderer).width)
+    probe_x.remove()
+    for segment, _color, weight in spans:
+        probe = fig.text(
+            0.0, 0.0, f"|{segment}|", fontsize=fontsize, family=family, fontweight=weight
+        )
+        seg_px = max(0.0, float(probe.get_window_extent(renderer).width) - 2.0 * pipe_px)
+        probe.remove()
+        widths_frac.append(seg_px / fig_width_px if fig_width_px > 0 else 0.0)
+
+    total = sum(widths_frac)
+    cursor_x = x if align == "left" else x - total / 2.0
+    span_group = object()
+    for (segment, color, weight), width in zip(spans, widths_frac, strict=True):
+        artist = fig.text(
+            cursor_x,
+            y,
+            segment,
+            ha="left",
+            va=va,
+            fontsize=fontsize,
+            family=family,
+            fontweight=weight,
+            color=color,
+        )
+        mark(artist, "rich_span", span_group)
+        artists.append(artist)
+        cursor_x += width
+    return artists
+
+
+def _has_highlight_tokens(text: str, highlights: Mapping[str, str] | None) -> bool:
+    if not highlights:
+        return False
+    return any(match.group(1) in highlights for match in _HIGHLIGHT_TOKEN.finditer(text))
 
 
 def titled(
@@ -71,6 +167,7 @@ def titled(
     title: str,
     *,
     subtitle: str | None = None,
+    highlights: Mapping[str, str] | None = None,
     title_y: float = 0.98,
     size: float = TITLE_SIZE,
     subtitle_size: float = SUBTITLE_SIZE,
@@ -78,21 +175,9 @@ def titled(
 ) -> float:
     """Bold-sans title with a serif grey subtitle. PASS THE RETURN VALUE TO `fit_under_header`.
 
-    That is the first line because the return value is the point and it is easy to drop: a function
-    that draws a title looks like it has finished, and the float it hands back is what makes the
-    panels sit under the header instead of through it. A caller who found `titled` and not
-    `fit_under_header` hand-rolled the layout three times, and the first attempt put its caption
-    straight through the x tick labels.
-
-    `size` is an argument because a title is sized against its figure, not against the house: the
-    27 pt default suits a single tall panel and swamps a 12.8-inch report row, where it grows wide
-    enough to reach the y tick labels.
-
-    `align="left"` hangs both lines off the leftmost panel's left edge rather than centring them on
-    the canvas. It is a different look, not a variant of the same one: the centred header belongs to
-    a figure read as a plate, and the left-aligned one to a figure read as the top of a page. Two
-    consumer scripts were carrying about eight lines each of hand-placed `fig.text` for it, and
-    hand-placing it is what makes it drift when the layout runs afterwards.
+    Pass `highlights={"Method A": BLUE, "Method B": AMBER}` with angle-bracketed tokens in `title`
+    or `subtitle` (e.g. `subtitle="Comparing <Method A> against <Method B>"`) to colour-code series
+    names directly inside the header and eliminate a separate legend.
     """
     figure_points = units.inches_to_points(fig.get_figheight())
     horizontal = "left" if align == "left" else "center"
@@ -100,24 +185,68 @@ def titled(
     dark = is_dark_color(fig.get_facecolor())
     title_ink = DARK_INK if dark else INK
     subtitle_ink = DARK_MUTED_INK if dark else MUTED_INK
-    heading = fig.suptitle(
-        title, fontsize=size, fontweight="bold", color=title_ink, x=x, y=title_y, ha=horizontal
-    )
-    header_bottom = title_y - size * 1.25 / figure_points
-    lines = [heading]
-    if subtitle is not None:
-        lines.append(
-            fig.text(
-                x,
-                header_bottom,
-                subtitle,
-                ha=horizontal,
+    lines: list[Text] = []
+    if _has_highlight_tokens(title, highlights):
+        assert highlights is not None
+        lines.extend(
+            _draw_rich_line(
+                fig,
+                title,
+                highlights,
+                x=x,
+                y=title_y,
+                align=align,
                 va="top",
-                fontsize=subtitle_size,
-                family="serif",
-                color=subtitle_ink,
+                fontsize=size,
+                family="sans-serif",
+                base_color=title_ink,
+                base_weight="bold",
             )
         )
+    else:
+        lines.append(
+            fig.suptitle(
+                title,
+                fontsize=size,
+                fontweight="bold",
+                color=title_ink,
+                x=x,
+                y=title_y,
+                ha=horizontal,
+            )
+        )
+    header_bottom = title_y - size * 1.25 / figure_points
+    if subtitle is not None:
+        if _has_highlight_tokens(subtitle, highlights):
+            assert highlights is not None
+            lines.extend(
+                _draw_rich_line(
+                    fig,
+                    subtitle,
+                    highlights,
+                    x=x,
+                    y=header_bottom,
+                    align=align,
+                    va="top",
+                    fontsize=subtitle_size,
+                    family="serif",
+                    base_color=subtitle_ink,
+                    base_weight="normal",
+                )
+            )
+        else:
+            lines.append(
+                fig.text(
+                    x,
+                    header_bottom,
+                    subtitle,
+                    ha=horizontal,
+                    va="top",
+                    fontsize=subtitle_size,
+                    family="serif",
+                    color=subtitle_ink,
+                )
+            )
         header_bottom -= subtitle_size * 1.35 / figure_points
     if align == "left":
         for line in lines:

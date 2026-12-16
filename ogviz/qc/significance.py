@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from ogviz import units
+from ogviz.layout.bounds import panel_prefix
 from ogviz.layout.collision import quoted
 from ogviz.layout.render import ensure_rendered
 from ogviz.qc.reading import (
@@ -23,7 +24,7 @@ from ogviz.qc.reading import (
     orientation_of,
 )
 from ogviz.significance import STACK_GAP_PX, ink_extents_points
-from ogviz.tags import marked
+from ogviz.tags import marked, value_of
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -183,3 +184,138 @@ def _overlapping_columns(spans: list[tuple[float, float, float]]) -> list[list[f
             merged_tops = [*tops, *merged_tops]
         columns.append((merged_low, merged_high, merged_tops))
     return [tops for _low, _high, tops in columns]
+
+
+def _bracket_span_for_star(ax: Axes, star: Text, *, upright: bool) -> float | None:
+    """Category-axis span of `star`'s anchor bracket in display pixels, or None if none found."""
+    cat_axis = 0 if upright else 1
+    anchor = value_of(star, "anchor")
+    if anchor is not None and hasattr(anchor, "get_xdata") and hasattr(anchor, "get_ydata"):
+        xdata = np.asarray(anchor.get_xdata(), dtype=float)
+        ydata = np.asarray(anchor.get_ydata(), dtype=float)
+        if xdata.size >= 2 and xdata.size == ydata.size:
+            pts = ax.transData.transform(np.column_stack([xdata, ydata]))
+            return float(pts[:, cat_axis].max() - pts[:, cat_axis].min())
+    star_px = ax.transData.transform(star.get_position())
+    star_cat = float(star_px[cat_axis])
+    star_val = float(star_px[1 - cat_axis])
+    candidates = [
+        (top, far - near)
+        for top, near, far in bracket_spans_px(ax)
+        if near - GAP_TOLERANCE_PX <= star_cat <= far + GAP_TOLERANCE_PX
+        and top <= star_val + GAP_TOLERANCE_PX
+    ]
+    if not candidates:
+        return None
+    # Highest bracket still beneath the star is its own line.
+    return max(candidates, key=lambda item: item[0])[1]
+
+
+def star_overhangs_bracket(fig: Figure) -> list[str]:
+    """Every bracket label's rendered ink must fit inside its own bracket span.
+
+    Vertical checks (`significance_gaps`, `stack_spacing`) guard height and separation, not width.
+    On narrow grouped panels a spaced three-star mark can extend past both end-ticks of its own
+    bracket, visually merging with neighbouring comparisons.
+    """
+    ensure_rendered(fig)
+    complaints: list[str] = []
+    for ax in fig.axes:
+        if not ax.get_visible():
+            continue
+        upright = orientation_of(ax) == "vertical"
+        cat_axis = 0 if upright else 1
+        for star in _stars(ax):
+            if not star.get_visible():
+                continue
+            label = star.get_text().strip()
+            if not label:
+                continue
+            span_px = _bracket_span_for_star(ax, star, upright=upright)
+            if span_px is None or span_px <= 0.0:
+                continue
+            span_pt = units.to_points(span_px, fig=fig)
+            low_pt, high_pt = ink_extents_points(
+                label,
+                float(star.get_fontsize()),
+                axis=cat_axis,
+                weight=str(star.get_fontweight()),
+            )
+            ink_pt = high_pt - low_pt
+            if ink_pt > span_pt + 0.5:
+                complaints.append(
+                    f"{panel_prefix(fig, ax)}the bracket label {quoted(label)!r} is "
+                    f"{ink_pt:.1f} pt wide on a {span_pt:.1f} pt bracket — widen the bracket "
+                    "span or category spacing"
+                )
+    return complaints
+
+
+def unspaced_stars(fig: Figure) -> list[str]:
+    """Multi-star significance labels must carry spacing between asterisks (`spaced_stars`).
+
+    Raw `"**"` and `"***"` jam their glyphs together and read as a blotch at publication sizes.
+    `bracket_stack` spaces them by default via `spaced_stars`; this catches scripts that bypass it
+    with raw `"**"` / `"***"` strings.
+    """
+    ensure_rendered(fig)
+    complaints: list[str] = []
+    for ax in fig.axes:
+        if not ax.get_visible():
+            continue
+        for star in _stars(ax):
+            if not star.get_visible():
+                continue
+            text = star.get_text().strip()
+            if "**" in text:
+                complaints.append(
+                    f"{panel_prefix(fig, ax)}the star {quoted(text)!r} has unspaced asterisks — "
+                    "format with `spaced_stars(p)` so multi-star marks stay legible"
+                )
+    return complaints
+
+
+def undersized_stars(fig: Figure) -> list[str]:
+    """Significance stars must not be set noticeably smaller than the panel's own value/tick type.
+
+    Measured proportionally against the panel's own typography rather than a fixed point size, so
+    uniformly scaled paper figures pass while a script that manually shrinks bracket stars below
+    adjacent bar labels or tick numbers is caught. Word labels like `"n.s."` are intentionally
+    smaller than stars and are excluded.
+    """
+    ensure_rendered(fig)
+    complaints: list[str] = []
+    for ax in fig.axes:
+        if not ax.get_visible():
+            continue
+        peers = [
+            float(t.get_fontsize())
+            for t in ax.texts
+            if t.get_visible()
+            and marked(t, "anchored")
+            and not marked(t, "bracket_star")
+            and t.get_text().strip()
+        ]
+        if not peers:
+            peers = [
+                float(t.get_fontsize())
+                for t in (*ax.get_xticklabels(), *ax.get_yticklabels())
+                if t.get_visible() and t.get_text().strip()
+            ]
+        if not peers:
+            continue
+        floor = max(peers) * 0.85
+        for star in _stars(ax):
+            if not star.get_visible():
+                continue
+            text = star.get_text().strip()
+            if not _looks_like_stars(text):
+                continue
+            size = float(star.get_fontsize())
+            if size < floor - 1e-6:
+                complaints.append(
+                    f"{panel_prefix(fig, ax)}the star {quoted(text)!r} is set at {size:g} pt, "
+                    f"smaller than the panel's own labels ({max(peers):g} pt) — keep `STAR_SIZE` "
+                    "or scale uniformly with the figure"
+                )
+    return complaints

@@ -12,11 +12,11 @@ Adapt what lives inside the figure to how the reader encounters it.
 | **Subtitle** | Omit (details live in caption) | Omit (context lives in section lead) | Short muted scope line only if heading needs `n` or scale | Muted serif scope/method line (`n`, units, scale, test) |
 | **Panel letters** | Mandatory on multi-panel grids (`panel_letters()`); lowercase `a, b, c` when conditions use capitals (`A, B, C`), else `A, B, C` | Optional prefixed IDs if poster bullets cite panels | Omit (build sequentially or show one panel per slide) | Lowercase `a, b, c` or `A, B, C` (avoid condition collisions) |
 | **Axis titles** | Concise `Quantity (unit)` or `Quantity` + math symbol; share on outer edges of uniform grids | Self-contained (`Dataset metric (scale)`) because no caption sits below | Plain room English (`Cost multiplier`, `Concentration (mg/100 g)`), zero internal slugs | Plain `Quantity (unit)`; always title category axes too |
-| **Ticks** | 3 to 5 round ticks (`value_ticks`, `si_ticks`, `percent_ticks`, `multiplier_ticks`); Unicode minus `−`; commas from `1,000` | Same clean ticks scaled uniformly for viewing distance | 3 to 4 bolder ticks, unit-bearing where faster (`1×`, `5×`, `10×`) | 4 to 5 round ticks, grouped thousands, no doubled origin `0` |
-| **Legends vs. direct labels** | Separate channels: shared `grouped_legend()` for colour + frameless `inline_key()` for linestyle | Same orthogonal keys + matching inline colour cues in takeaway bullets | Direct end-of-line labels (`label_line_ends`, `label_band_ends`) over legends | Direct labels for 4 or fewer series; clean unboxed legend otherwise |
-| **In-plot text** | Direct data/point labels only; never caveats or prose paragraphs inside axes | Direct data labels + 1 to 2 focal callouts | 1 focal callout max; zero clutter | Direct value labels only; move notes to `note=` below |
+| **Ticks** | 3 to 5 round ticks (`value_ticks`, `si_ticks`, `percent_ticks`, `multiplier_ticks`); Unicode minus `−`; commas from `1,000` | Same round ticks scaled uniformly for viewing distance | 3 to 4 bolder ticks, unit-bearing where faster (`1×`, `5×`, `10×`) | 4 to 5 round ticks, grouped thousands, no doubled origin `0` |
+| **Legends vs. direct labels** | Separate channels: shared `grouped_legend()` for colour + frameless `inline_key()` for linestyle | Same orthogonal keys + matching inline colour cues in takeaway bullets | Direct end-of-line labels (`label_line_ends`, `label_band_ends`) or inline `titled(..., highlights=...)` | Direct labels or inline `highlights=` for 4 or fewer series; unboxed legend otherwise |
+| **In-plot text** | Direct data/point labels only; never caveats or prose paragraphs inside axes | Direct data labels + 1 to 2 focal callouts (`callout_arrow()`) | 1 focal callout max (`callout_arrow()`); zero clutter | Direct value labels only; move notes to `note=` below |
 | **Bottom note / caption** | Outside image in manuscript text: bold finding sentence first, then operational details | 2 to 3 concise takeaway bullets below figure | No paper caption on screen; move details to speaker notes | Muted `note=` via `finish()` / `caption()`: source, `n`, error bars, caveats |
-| **`ogviz` scale preset** | `use_house_style(PAPER_WHITE, scale="paper")` (1:1 column) or `scale="compact"` | Uniform scaling at target print width | `use_house_style(scale="slide")` | `use_house_style(scale="plate")` |
+| **`ogviz` scale preset** | `venue_style("nature_double" \| "neurips" \| "word")` or `use_house_style(PAPER_WHITE, scale="paper")` | Uniform scaling at target print width | `venue_style("slide")` or `use_house_style(scale="slide")` | `use_house_style(scale="plate")` |
 
 ## 2. Titles, Subtitles, and Panel Headers
 
@@ -28,7 +28,7 @@ Adapt what lives inside the figure to how the reader encounters it.
 
 ## 3. Axis Titles and Colorbars
 
-- **Use plain, reader-facing `Quantity (unit)` phrasing.** State what was measured and its unit (`"Heart rate (bpm)"`, `"Reaction time (ms)"`, `"Cumulative operations"`). Keep internal pipeline slugs, script names, version tags, and run identifiers (`"v3_final"`, `"model_rf_peel0"`, `"nlls_tv"`) out of axis titles, tick labels, and legends; record internal identifiers in code or captions only if needed for traceability.
+- **Use plain, reader-facing `Quantity (unit)` phrasing.** State what was measured and its unit (`"Heart rate (bpm)"`, `"Reaction time (ms)"`, `"Cumulative operations"`). Keep internal pipeline slugs, script names, version tags, and run identifiers (`"v3_final"`, `"model_a_opt"`, `"run04_raw"`) out of axis titles, tick labels, and legends; record internal identifiers in code or captions only if needed for traceability.
 - **Never double-encode units.** If every tick carries `%` or `×`, do not repeat `(%)` or `(×)` in the axis title unless needed to resolve ambiguity. Conversely, when ticks are bare numbers (`0, 50, 100`), put the unit in the axis title (`"Accuracy (%)"`).
 - **Always title category axes.** Every bar, violin, or grouped categorical plot needs a plain category-axis title (`"Method"`, `"Condition"`, `"Region"`) on the bottom row (`category_axis_untitled` enforces this mechanically).
 - **Keep math notation synced with prose.** Use the exact symbol spelling and case that appear in the surrounding text (for example, italic math symbols via matplotlib mathtext such as `r"Timestep $t$"`), and write exponents with mathtext (`r"$\mathregular{s^{-1}}$"`) rather than Unicode superscripts that display fonts may lack (`glyphs_must_render` catches missing glyphs).
@@ -36,7 +36,7 @@ Adapt what lives inside the figure to how the reader encounters it.
 
 ## 4. Tick Language and Numeric Typography
 
-- **Pick 3 to 5 clean round ticks.** Use `value_ticks()`, `scale_ticks()`, or `ceiling_ticks()` so adjacent panels share clean steps and identical tick counts (`panels_disagree_about_ticks` catches drift across a row).
+- **Pick 3 to 5 round ticks.** Use `value_ticks()`, `scale_ticks()`, or `ceiling_ticks()` so adjacent panels share round steps and identical tick counts (`panels_disagree_about_ticks` catches drift across a row).
 - **Replace raw scientific notation and four-digit prefixes with compact suffixes:**
   - Large counts and budgets: `si_ticks(ax, axis="x")` (`0`, `50k`, `200G`, `1T`, `10T`, never `10000G` or `1e12`).
   - Proportions and log-scale fractions: `percent_ticks(ax, axis="y", fraction=True)` (`0.1%`, `1%`, `10%`, `100%`, never `1e-3`..`1e0`).
@@ -53,19 +53,20 @@ Adapt what lives inside the figure to how the reader encounters it.
 - **Separate orthogonal visual channels.** Never mix colour (series), linestyle (condition toggle), and marker shape (baseline family) into one crowded legend:
   - **Colour = primary series:** one shared bottom or top legend with bold semantic group headers via `grouped_legend(fig, groups)`.
   - **Linestyle = binary toggle (dashed vs. solid):** a frameless neutral-gray micro-key right above the panel via `inline_key(ax, [("Frozen", "--"), ("Fine-tuned", "-")])`, which shortens dash swatches so multiple dashes remain legible.
-  - **Slides and sparse curves (4 or fewer series):** drop the legend and place direct end-of-line labels with collision avoidance (`label_line_ends()`, `label_band_ends()`, `place_end_labels()`) and page-coloured knockouts (`knockout_bbox()`).
+  - **Slides and sparse curves (4 or fewer series):** drop the legend and place direct end-of-line labels (`label_line_ends()`, `label_band_ends()`, `place_end_labels()`) with `knockout_bbox()`, or colour-code series inline in the subtitle via `titled(..., highlights={...})`.
 - **Keep raw evidence and leading marks forward; keep context quiet.**
-  - Plot individual data points and primary summary curves at full contrast; keep distribution fills and shaded envelopes subtle so they read as backdrop rather than solid blocks.
-  - When highlighting a benchmark winner (`mark_leaders()`), fade non-leading bars and their error bars together so secondary intervals do not out-shout the leader.
+  - Plot individual data points and primary summary curves at full contrast (`raincloud_panel()` and `estimation_panel()` separate raw points, density slabs, and uncertainty intervals; `Band(..., inner=...)` layers inner quantiles inside outer ribbons).
+  - Use `group_brackets()` for white-background bar grouping beneath the x-axis, or let `mark_leaders()` fade non-leading bars and their error bars together so secondary intervals do not out-shout the leader.
+  - Use perceptually uniform colormaps (`non_perceptual_colormap` rejects `jet`, `rainbow`, and `hsv`).
+- **Keep significance stars legible.** Format multi-star marks with `spaced_stars()` at `STAR_SIZE` inside brackets wider than the rendered star ink (`unspaced_stars`, `undersized_stars`, and `star_overhangs_bracket` enforce all three).
 - **Maintain cross-figure consistency.** Use one mark grammar, colour mapping, and condition order across every figure in a document unless the data type forces a different chart form. Favour balanced multi-panel grids (`2 x 3`, `2 x 2`, `1 x 3`) over ragged orphan-cell layouts (`2, 2, 1`).
 
 ## 6. Physical Scaling and Print Legibility
 
 - **Author at 1:1 target placement width.** Decide final printed width before picking font sizes so a figure authored at 15 inches is never silently shrunk to 6.5 inches (turning 10 pt text into 4.3 pt).
-  - Single-column manuscript (5.5 to 6.5 in placed at 1:1): `use_house_style(PAPER_WHITE, scale="paper")` gives 9 pt axis titles and 8 pt ticks/legends; check against your venue's floor (typically 5 to 6 pt hard journal minimum, or 9 to 10 pt for wide single-column print manuscripts) with `type_too_small(fig, column_width=..., min_pt=...)`.
-  - Slide figures (16:9): `use_house_style(scale="slide")` or author at 1:1 display ratio so ticks and labels remain comfortably legible from the back of a room.
+  - Use `venue_style("nature_double" | "nature_single" | "neurips" | "ieee_double" | "word" | "slide")` to set exact column width and matched typography scale, and pass `venue=` to `save()` / `render_svg()` to check `type_too_small(fig, column_width=..., min_pt=...)` automatically.
   - Large standalone plates: default `scale="plate"`.
-- **Export selectable vector text.** `use_reproducible_svg()` (called automatically by `use_house_style()`, `use_house_ink()`, and `use_house_type()`) sets `svg.fonttype = "none"`, `pdf.fonttype = 42`, and `ps.fonttype = 42`, keeping text crisp and selectable in SVG, PDF, and EPS outputs.
+- **Export selectable vector text and grounded SVG metadata.** `use_reproducible_svg()` sets `svg.fonttype = "none"`, `pdf.fonttype = 42`, and `ps.fonttype = 42`, keeping text selectable in SVG, PDF, and EPS outputs; `save()` and `render_svg()` inject grounded `<title>` and `<desc>` elements into SVGs automatically.
 
 ## 7. Captions, Notes, and Plot-Text Sync
 

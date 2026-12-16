@@ -14,7 +14,7 @@ from matplotlib.figure import Figure
 from ogviz.guard import gate_already_run
 from ogviz.layout.write import plain_filename as _filename
 from ogviz.layout.write import reproducible_metadata
-from ogviz.qc import ADVISORY_CHECKS, CHECKS, THOROUGH_CHECKS, audit
+from ogviz.qc import ADVISORY_CHECKS, CHECKS, THOROUGH_CHECKS, audit, complaints_by_check
 from ogviz.qc.repair import repair
 from ogviz.qc.report import group_by_subject
 from ogviz.require import require
@@ -272,6 +272,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=[],
         help="waive one check by name, for every figure; repeat it for more (see --list-checks)",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit a structured JSON audit report instead of plain text",
+    )
     args = parser.parse_args(argv)
 
     if args.list_checks:
@@ -300,6 +305,45 @@ def main(argv: Sequence[str] | None = None) -> int:
         destination.mkdir(parents=True, exist_ok=True)
 
     names = _unique_filenames(figures)
+    if args.json:
+        import json
+
+        report_figures: list[dict[str, object]] = []
+        total = 0
+        for index, (figure, name) in enumerate(zip(figures, names, strict=True)):
+            label = str(figure.get_label() or f"figure_{index + 1}")
+            by_check = complaints_by_check(figure, thorough=args.thorough, skip=args.skip)
+            advisories = {
+                check.__name__: msgs
+                for check in ADVISORY_CHECKS
+                if check.__name__ not in args.skip and (msgs := check(figure))
+            }
+            count = sum(len(msgs) for msgs in by_check.values())
+            total += count
+            entry: dict[str, object] = {
+                "name": label,
+                "checks": by_check,
+                "advisories": advisories,
+                "complaints": count,
+            }
+            if destination is not None:
+                entry["fixed"] = repair(figure)
+                written = destination / f"{name}.png"
+                with gate_already_run():
+                    figure.savefig(
+                        written,
+                        dpi=200,
+                        bbox_inches="tight",
+                        metadata=reproducible_metadata(written),
+                    )
+                entry["written"] = str(written)
+                entry["remaining"] = complaints_by_check(
+                    figure, thorough=args.thorough, skip=args.skip
+                )
+            report_figures.append(entry)
+        print(json.dumps({"figures": report_figures, "total_complaints": total}, indent=2))
+        return 1 if total else 0
+
     outstanding = sum(
         _report_one(
             figure,

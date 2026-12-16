@@ -336,7 +336,7 @@ def test_a_panel_carries_its_project_bracket_typography_into_both_bracket_calls(
         fig.canvas.draw()
         return ax.get_ylim()[1], audit(fig)
 
-    small_top, small_complaints = build(12.0)
+    small_top, small_complaints = build(16.0)
     large_top, large_complaints = build(52.0)
     assert large_top > small_top, "the reserved headroom must grow with the type"
     # Measured through the gate rather than by comparing the star's box to the frame: a glyph's

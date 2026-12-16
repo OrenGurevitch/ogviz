@@ -158,6 +158,40 @@ def simulate(color: str | tuple[float, float, float], deficiency: Deficiency) ->
     return tuple(float(channel) for channel in _to_srgb(seen))
 
 
+def luminance(color: str | tuple[float, float, float]) -> float:
+    """Linear relative luminance `Y` in `[0, 1]` (Rec. 709 / sRGB primaries)."""
+    rgb = _to_linear(np.asarray(to_rgb(color), dtype=float))
+    return float(0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2])
+
+
+def apca_contrast(
+    text_color: str | tuple[float, float, float],
+    background_color: str | tuple[float, float, float],
+) -> float:
+    """Perceptual text-on-background contrast `L_c` (APCA W3 0.0.98G-4g, roughly -108 to +106).
+
+    Positive for dark text on a light background; negative for light text on a dark background.
+    Use `abs(apca_contrast(fg, bg))` against a floor (45 for large/bold labels, 60 for body copy).
+    Unlike WCAG 2.x ratios, APCA accounts for polarity (dark mode vs. light mode) and perceptual
+    non-linearity.
+    """
+
+    def _screen_y(colour: str | tuple[float, float, float]) -> float:
+        red, green, blue = to_rgb(colour)
+        lum = 0.2126729 * (red**2.4) + 0.7151522 * (green**2.4) + 0.0721750 * (blue**2.4)
+        return lum if lum > 0.022 else lum + (0.022 - lum) ** 1.414
+
+    y_txt = _screen_y(text_color)
+    y_bg = _screen_y(background_color)
+    if abs(y_bg - y_txt) < 0.0005:
+        return 0.0
+    if y_bg > y_txt:
+        sapc = (y_bg**0.56 - y_txt**0.57) * 1.14
+        return 0.0 if sapc < 0.1 else (sapc - 0.027) * 100.0
+    sapc = (y_bg**0.65 - y_txt**0.62) * 1.14
+    return 0.0 if sapc > -0.1 else (sapc + 0.027) * 100.0
+
+
 def separation(first: str, second: str, deficiency: Deficiency | None = None) -> float:
     """How far apart two colours are, optionally as a dichromat sees them.
 

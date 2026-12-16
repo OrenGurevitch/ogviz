@@ -22,6 +22,7 @@ from matplotlib.transforms import Bbox
 
 from ogviz.layout.collision import line_points
 from ogviz.layout.render import ensure_rendered
+from ogviz.tags import value_of
 from ogviz.units import to_px
 
 if TYPE_CHECKING:
@@ -110,11 +111,15 @@ def text_overlaps(fig: Figure, *, min_gap: float = DEFAULT_MIN_GAP) -> list[str]
     for text in _visible_texts(fig):
         box = text.get_window_extent(renderer)
         if box.width > 0 and box.height > 0:
-            boxes.append((text.get_text().strip().replace("\n", "⏎"), box))
+            boxes.append(
+                (text.get_text().strip().replace("\n", "⏎"), box, value_of(text, "rich_span"))
+            )
 
     hits = []
-    for index, (first_label, first_box) in enumerate(boxes):
-        for second_label, second_box in boxes[index + 1 :]:
+    for index, (first_label, first_box, first_group) in enumerate(boxes):
+        for second_label, second_box, second_group in boxes[index + 1 :]:
+            if first_group is not None and first_group is second_group:
+                continue
             # Runs on every same-row pair, including intersecting ones. An earlier version skipped
             # it whenever the boxes intersected, so a pair overlapping by a little escaped both
             # rules — the worse condition passing while the milder one was caught.

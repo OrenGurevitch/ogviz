@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
 BAND_LINE_WIDTH = 2.4
 BAND_ALPHA = 0.20
+INNER_BAND_ALPHA = 0.36
 PHASE_FILL = "#EFEDE4"
 PHASE_ALPHA = 0.65
 PHASE_RULE_COLOR = "#BDBAA8"
@@ -40,7 +41,11 @@ Z_TRACE = 4.0
 
 @dataclass(frozen=True)
 class Band:
-    """One continuous trace paired with its lower and upper uncertainty bounds."""
+    """One continuous trace paired with its lower and upper uncertainty bounds.
+
+    Pass `inner=(low_inner, high_inner)` to layer a tighter nested interval (such as 50% IQR
+    inside a 95% outer band, `ggdist`-style lineribbon) using `inner_alpha`.
+    """
 
     label: str
     x: NDArray[np.float64]
@@ -48,6 +53,8 @@ class Band:
     low: NDArray[np.float64]
     high: NDArray[np.float64]
     color: str
+    inner: tuple[NDArray[np.float64], NDArray[np.float64]] | None = None
+    inner_alpha: float = INNER_BAND_ALPHA
     linestyle: str = "-"
     linewidth: float = BAND_LINE_WIDTH
     alpha: float = BAND_ALPHA
@@ -63,6 +70,8 @@ class Band:
         high: ArrayLike,
         color: str,
         *,
+        inner: tuple[ArrayLike, ArrayLike] | None = None,
+        inner_alpha: float = INNER_BAND_ALPHA,
         linestyle: str = "-",
         linewidth: float = BAND_LINE_WIDTH,
         alpha: float = BAND_ALPHA,
@@ -75,6 +84,14 @@ class Band:
         object.__setattr__(self, "low", np.asarray(low, dtype=float))
         object.__setattr__(self, "high", np.asarray(high, dtype=float))
         object.__setattr__(self, "color", color)
+        object.__setattr__(
+            self,
+            "inner",
+            None
+            if inner is None
+            else (np.asarray(inner[0], dtype=float), np.asarray(inner[1], dtype=float)),
+        )
+        object.__setattr__(self, "inner_alpha", float(inner_alpha))
         object.__setattr__(self, "linestyle", linestyle)
         object.__setattr__(self, "linewidth", float(linewidth))
         object.__setattr__(self, "alpha", float(alpha))
@@ -122,6 +139,22 @@ def _validate_band(band: Band) -> None:
         f"{band.label}: lower band bound exceeds upper bound",
     )
     require(0.0 <= band.alpha <= 1.0, f"{band.label}: alpha must be in [0, 1], got {band.alpha}")
+    if band.inner is not None:
+        inner_low, inner_high = band.inner
+        for name, arr in (("inner[0]", inner_low), ("inner[1]", inner_high)):
+            require(
+                arr.shape == band.x.shape,
+                f"{band.label}: {name} has shape {arr.shape} and x has shape {band.x.shape}",
+            )
+        valid_inner = np.isfinite(inner_low) & np.isfinite(inner_high)
+        require(
+            bool(np.all(inner_low[valid_inner] <= inner_high[valid_inner] + 1e-12)),
+            f"{band.label}: inner lower bound exceeds inner upper bound",
+        )
+        require(
+            0.0 <= band.inner_alpha <= 1.0,
+            f"{band.label}: inner_alpha must be in [0, 1], got {band.inner_alpha}",
+        )
 
 
 @groups_its_ticks
@@ -216,6 +249,20 @@ def band_panel(
                 linewidth=0.0,
                 zorder=Z_RIBBON,
             )
+        if band.inner is not None:
+            inner_low, inner_high = band.inner
+            valid_inner = np.isfinite(band.y) & np.isfinite(inner_low) & np.isfinite(inner_high)
+            if np.any(valid_inner):
+                ax.fill_between(
+                    band.x,
+                    inner_low,
+                    inner_high,
+                    where=valid_inner.tolist(),
+                    color=band.color,
+                    alpha=band.inner_alpha,
+                    linewidth=0.0,
+                    zorder=Z_RIBBON + 0.1,
+                )
         ax.plot(
             band.x,
             band.y,

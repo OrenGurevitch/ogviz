@@ -12,6 +12,7 @@ from ogviz.panels.benchmark import (
     benchmark_panel,
     featured_grid,
     group_bands,
+    group_brackets,
     group_positions,
     leaders,
     mark_leaders,
@@ -28,6 +29,7 @@ from ogviz.panels.coupling import (
     shared_limits,
     trend_line,
 )
+from ogviz.panels.estimation import EstimateResult, estimation_panel
 from ogviz.panels.grid import (
     align_brackets,
     align_mean_rows,
@@ -50,6 +52,7 @@ from ogviz.panels.multiplicity import (
     bonferroni_threshold,
     multiplicity_ladder,
 )
+from ogviz.panels.raincloud import Raincloud, raincloud_panel
 from ogviz.panels.reference import (
     reference_band,
     reference_line,
@@ -88,9 +91,11 @@ __all__ = [
     "Cloud",
     "Contour",
     "Estimate",
+    "EstimateResult",
     "Leg",
     "Line",
     "Phase",
+    "Raincloud",
     "Row",
     "Series",
     "Strand",
@@ -111,8 +116,10 @@ __all__ = [
     "effect_heatmap",
     "error_bars",
     "estimate_strip",
+    "estimation_panel",
     "featured_grid",
     "group_bands",
+    "group_brackets",
     "group_positions",
     "group_violins",
     "half_marks",
@@ -129,6 +136,7 @@ __all__ = [
     "null_distance",
     "panel_letters",
     "printed_means",
+    "raincloud_panel",
     "reference_band",
     "reference_line",
     "rounded_free_end",

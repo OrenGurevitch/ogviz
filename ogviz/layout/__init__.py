@@ -48,6 +48,7 @@ from ogviz.layout.finish import finish
 from ogviz.layout.frame import (
     INLINE_DASH,
     baseline,
+    callout_arrow,
     color_scale,
     grouped_legend,
     hairline_grid,
@@ -100,6 +101,7 @@ __all__ = [
     "assert_nothing_clipped",
     "auto_decimals",
     "baseline",
+    "callout_arrow",
     "caption",
     "ceiling_ticks",
     "clear_position",

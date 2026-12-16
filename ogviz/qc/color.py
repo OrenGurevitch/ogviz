@@ -14,10 +14,12 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from ogviz.color import indistinguishable_series, separation
-from ogviz.layout.bounds import figure_levels
-from ogviz.layout.collision import quoted
+from ogviz.color import apca_contrast, indistinguishable_series, luminance, separation
+from ogviz.layout.bounds import figure_levels, figure_text, panel_prefix
+from ogviz.layout.collision import _behind, _haloed, quoted
+from ogviz.layout.frame import is_color_scale
 from ogviz.layout.render import ensure_rendered
+from ogviz.require import require
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -227,5 +229,177 @@ def ambiguous_legend(fig: Figure) -> list[str]:
                     f"legend entries {quoted(name_a)!r} and {quoted(name_b)!r} share an "
                     f"indistinguishable swatch ({color_a}) and style — give one a distinct "
                     "colour, marker, dash or hatch"
+                )
+    return complaints
+
+
+# Non-monotonic rainbow colormaps that introduce false perceptual boundaries and fail under CVD.
+_NON_PERCEPTUAL_COLORMAPS = frozenset(
+    {
+        "jet",
+        "jet_r",
+        "rainbow",
+        "rainbow_r",
+        "hsv",
+        "hsv_r",
+        "gist_rainbow",
+        "gist_rainbow_r",
+        "nipy_spectral",
+        "nipy_spectral_r",
+        "brg",
+        "brg_r",
+        "prism",
+        "prism_r",
+        "flag",
+        "flag_r",
+    }
+)
+
+
+def non_perceptual_colormap(fig: Figure) -> list[str]:
+    """Flag rainbow and non-monotonic colormaps (`jet`, `rainbow`, `hsv`) on quantitative mappables.
+
+    Rainbow colormaps create artificial visual edges where the data are smooth and invert order
+    under grayscale or colour-vision deficiency. Switch to a perceptually uniform map (`viridis`,
+    `cividis`, `inferno`, `magma`) or diverging map (`RdBu_r`, `coolwarm`).
+    """
+    complaints: list[str] = []
+    for ax in fig.axes:
+        if not ax.get_visible() or is_color_scale(ax):
+            continue
+        reported: set[str] = set()
+        for artist in (*ax.images, *ax.collections):
+            if not artist.get_visible():
+                continue
+            get_cmap = getattr(artist, "get_cmap", None)
+            if not callable(get_cmap):
+                continue
+            # Collections without an array (plain scatter/patches with fixed colours) carry a
+            # default cmap they never use.
+            get_array = getattr(artist, "get_array", None)
+            if callable(get_array) and get_array() is None:
+                continue
+            cmap = get_cmap()
+            name = str(getattr(cmap, "name", "") or "")
+            if name.lower() in _NON_PERCEPTUAL_COLORMAPS and name not in reported:
+                reported.add(name)
+                complaints.append(
+                    f"{panel_prefix(fig, ax)}uses non-perceptual colormap {name!r} — replace with "
+                    "a perceptually uniform map (viridis, cividis, inferno, RdBu_r)"
+                )
+    return complaints
+
+
+MIN_APCA_CONTRAST = 45.0  # WCAG 3 APCA Lc floor for readable large/bold labels
+MIN_GREYSCALE_DELTA = 0.08  # minimum linear luminance separation for B&W printouts
+
+
+def low_text_contrast(fig: Figure, *, min_lc: float = MIN_APCA_CONTRAST) -> list[str]:
+    """Visible text with insufficient APCA perceptual contrast against its background. Advisory.
+
+    Checks every visible label against its effective backing (opaque `bbox`, backdrop patch, or
+    axes/figure canvas). Skips text carrying a `withStroke` halo or overlaid directly on a raster
+    image where pixel luminance varies locally.
+    """
+    from matplotlib.colors import to_rgba
+
+    require(min_lc > 0.0, f"min_lc must be positive, got {min_lc}")
+    ensure_rendered(fig)
+    complaints: list[str] = []
+    for text, owner in figure_text(fig, ticks=True, legend=True):
+        content = text.get_text().strip()
+        if not content or _haloed(text):
+            continue
+        fg_r, fg_g, fg_b, fg_a = to_rgba(text.get_color(), text.get_alpha())
+        if fg_a <= 0.0:
+            continue
+        patch = text.get_bbox_patch()
+        bg_rgb: tuple[float, float, float] | None = None
+        if patch is not None and patch.get_visible():
+            br, bg, bb, ba = to_rgba(patch.get_facecolor(), patch.get_alpha())
+            if ba >= 0.8:
+                bg_rgb = (br, bg, bb)
+        if bg_rgb is None:
+            if owner is not None and owner.images:
+                # Raster slice / heatmap pixels vary spatially; skip labels inside the image box.
+                img_boxes = [im.get_window_extent() for im in owner.images if im.get_visible()]
+                tbox = text.get_window_extent()
+                if any(tbox.overlaps(ibox) for ibox in img_boxes):
+                    continue
+            candidates = _behind(text)
+            if not candidates:
+                continue
+            # Use the background candidate closest to the text's rendered backdrop (highest contrast
+            # among true page/backdrop candidates avoids false alarms on multi-layered panels).
+            best_lc = max(
+                abs(
+                    apca_contrast(
+                        (
+                            fg_a * fg_r + (1.0 - fg_a) * bg[0],
+                            fg_a * fg_g + (1.0 - fg_a) * bg[1],
+                            fg_a * fg_b + (1.0 - fg_a) * bg[2],
+                        ),
+                        bg,
+                    )
+                )
+                for bg in candidates
+            )
+            if best_lc < min_lc:
+                prefix = panel_prefix(fig, owner) if owner is not None else ""
+                complaints.append(
+                    f"{prefix}{quoted(content)!r} has low perceptual contrast "
+                    f"(APCA Lc {best_lc:.0f} < {min_lc:.0f}) — darken ink or lighten its backing"
+                )
+            continue
+
+        effective_fg = (
+            fg_a * fg_r + (1.0 - fg_a) * bg_rgb[0],
+            fg_a * fg_g + (1.0 - fg_a) * bg_rgb[1],
+            fg_a * fg_b + (1.0 - fg_a) * bg_rgb[2],
+        )
+        lc = abs(apca_contrast(effective_fg, bg_rgb))
+        if lc < min_lc:
+            prefix = panel_prefix(fig, owner) if owner is not None else ""
+            complaints.append(
+                f"{prefix}{quoted(content)!r} has low perceptual contrast "
+                f"(APCA Lc {lc:.0f} < {min_lc:.0f}) — darken the ink or lighten its backing"
+            )
+    return complaints
+
+
+def series_confusable_in_greyscale(
+    fig: Figure, *, min_delta: float = MIN_GREYSCALE_DELTA
+) -> list[str]:
+    """Legend entries that collapse to near-identical grey on black-and-white printouts. Advisory.
+
+    Only flags pairs that share the same non-colour style (identical linestyle, marker, and hatch),
+    so series already separated by dashes or markers are left alone.
+    """
+    require(min_delta > 0.0, f"min_delta must be positive, got {min_delta}")
+    ensure_rendered(fig)
+    complaints: list[str] = []
+    for legend in _legends(fig):
+        if not legend.get_visible():
+            continue
+        signed: list[tuple[str, str, tuple[object, ...]]] = []
+        for text, handle in zip(legend.get_texts(), legend.legend_handles, strict=False):
+            name = text.get_text().strip()
+            if not name or handle is None:
+                continue
+            sig = _handle_signature(handle)
+            if sig is not None:
+                # Strip edge/marker colour tokens so only non-colour geometry decides equality.
+                color_hex, full_style = sig
+                non_color_style = full_style[:6]
+                signed.append((name, color_hex, non_color_style))
+        for (name_a, color_a, style_a), (name_b, color_b, style_b) in combinations(signed, 2):
+            if style_a != style_b:
+                continue
+            delta = abs(luminance(color_a) - luminance(color_b))
+            if delta < min_delta:
+                complaints.append(
+                    f"legend entries {quoted(name_a)!r} and {quoted(name_b)!r} have nearly "
+                    f"identical luminance (delta Y = {delta:.2f}) and will merge in greyscale — "
+                    "vary lightness, dash pattern, or marker"
                 )
     return complaints

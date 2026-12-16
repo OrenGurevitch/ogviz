@@ -49,7 +49,14 @@ from ogviz.qc.arrangement import (
     unused_value_headroom,
     value_label_off_its_marks,
 )
-from ogviz.qc.color import ambiguous_legend, legend_colors, series_confusable_under_cvd
+from ogviz.qc.color import (
+    ambiguous_legend,
+    legend_colors,
+    low_text_contrast,
+    non_perceptual_colormap,
+    series_confusable_in_greyscale,
+    series_confusable_under_cvd,
+)
 from ogviz.qc.ink import colliding_ink, drawn_but_invisible
 from ogviz.qc.marks import buried_baselines, dots_off_the_marks, truncated_bar_baseline
 from ogviz.qc.printed import assert_printed, unprinted
@@ -64,7 +71,13 @@ from ogviz.qc.reading import (
     orientation_of,
 )
 from ogviz.qc.repair import repair
-from ogviz.qc.significance import significance_gaps, stack_spacing
+from ogviz.qc.significance import (
+    significance_gaps,
+    stack_spacing,
+    star_overhangs_bracket,
+    undersized_stars,
+    unspaced_stars,
+)
 from ogviz.qc.typography import (
     duplicate_tick_labels,
     one_minus_sign,
@@ -108,7 +121,9 @@ __all__ = [
     "label_intrudes_neighbor",
     "layout_not_applied",
     "legend_colors",
+    "low_text_contrast",
     "mean_rows_unaligned",
+    "non_perceptual_colormap",
     "one_minus_sign",
     "one_render",
     "orientation_of",
@@ -117,10 +132,12 @@ __all__ = [
     "refusal",
     "repair",
     "rows_outside_their_panel",
+    "series_confusable_in_greyscale",
     "series_confusable_under_cvd",
     "significance_gaps",
     "skipped_names",
     "stack_spacing",
+    "star_overhangs_bracket",
     "text_hidden_behind_knockouts",
     "text_off_canvas",
     "text_over_data",
@@ -129,8 +146,10 @@ __all__ = [
     "ticks_in_the_headroom",
     "truncated_bar_baseline",
     "type_too_small",
+    "undersized_stars",
     "ungrouped_thousands",
     "unprinted",
+    "unspaced_stars",
     "unused_value_headroom",
     "value_label_off_its_marks",
 ]
@@ -144,6 +163,7 @@ CHECKS = (
     unused_value_headroom,
     series_confusable_under_cvd,
     ambiguous_legend,
+    non_perceptual_colormap,
     rows_outside_their_panel,
     mean_rows_unaligned,
     ticks_in_the_headroom,
@@ -157,6 +177,9 @@ CHECKS = (
     text_hidden_behind_knockouts,
     significance_gaps,
     stack_spacing,
+    star_overhangs_bracket,
+    unspaced_stars,
+    undersized_stars,
     dots_off_the_marks,
     buried_baselines,
     truncated_bar_baseline,
@@ -171,7 +194,13 @@ THOROUGH_CHECKS = (drawn_but_invisible,)
 
 # Never fail a build. `guard(advise=True)` runs them and `--list-checks` names them; before this
 # tuple existed the guard listed the three by hand and the CLI could not name them at all.
-ADVISORY_CHECKS = (dead_space, type_too_small, header_crowds_the_panels)
+ADVISORY_CHECKS = (
+    dead_space,
+    type_too_small,
+    header_crowds_the_panels,
+    low_text_contrast,
+    series_confusable_in_greyscale,
+)
 
 
 def _run(check: Callable[..., list[str]], fig: Figure, **settings: float) -> list[str]:

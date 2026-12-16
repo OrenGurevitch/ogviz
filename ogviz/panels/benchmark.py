@@ -38,7 +38,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import lcm
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -188,6 +188,89 @@ def group_bands(
     if names is not None:
         for group, left, right in spans:
             _name_band(ax, group, left, right, size, names[group])
+    return spans
+
+
+def group_brackets(
+    ax: Axes,
+    groups: Sequence[str],
+    positions: Sequence[float],
+    *,
+    names: Mapping[str, str] | None = None,
+    color: str = MUTED_INK,
+    linewidth: float = 1.2,
+    fontsize: float | None = None,
+    pad_pt: float = 6.0,
+    tick_pt: float = 4.0,
+    label_pad_pt: float = 5.0,
+) -> list[tuple[str, float, float]]:
+    """Group bars with horizontal brackets under the x-axis labels on a plain background.
+
+    A white-background alternative to `group_bands()`: each contiguous group gets a horizontal
+    bracket with short upward end-ticks placed below the lowest visible x-tick label and its group
+    name centred beneath it. Call after category tick labels and figure margins are set.
+    """
+    import matplotlib as mpl
+
+    require(len(groups) == len(positions), "groups and positions must have equal length")
+    require(len(groups) > 0, "group_brackets needs at least one group")
+    fig = ax.get_figure(root=True)
+    assert fig is not None, "the axes must belong to a figure"
+    ensure_rendered(fig)
+    renderer = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    ax_box = ax.get_window_extent(renderer)
+    ax_height_px = float(ax_box.height)
+    require(ax_height_px > 0.0, "axes must have non-zero height before calling group_brackets")
+
+    tick_bottoms = [
+        float(label.get_window_extent(renderer).y0)
+        for label in ax.get_xticklabels()
+        if label.get_visible() and label.get_text().strip()
+    ]
+    base_y_px = min(tick_bottoms) if tick_bottoms else float(ax_box.y0)
+    px_per_pt = units.px_per_point(fig)
+    bar_y_px = base_y_px - (pad_pt + tick_pt) * px_per_pt
+    tip_y_px = base_y_px - pad_pt * px_per_pt
+    text_y_px = bar_y_px - label_pad_pt * px_per_pt
+
+    bar_y = (bar_y_px - float(ax_box.y0)) / ax_height_px
+    tip_y = (tip_y_px - float(ax_box.y0)) / ax_height_px
+    text_y = (text_y_px - float(ax_box.y0)) / ax_height_px
+
+    spans = [
+        (
+            group,
+            min(x for x, g in zip(positions, groups, strict=True) if g == group) - BAR_WIDTH * 0.45,
+            max(x for x, g in zip(positions, groups, strict=True) if g == group) + BAR_WIDTH * 0.45,
+        )
+        for group in dict.fromkeys(groups)
+    ]
+    label_size = fontsize if fontsize is not None else float(mpl.rcParams["xtick.labelsize"]) * 0.92
+    for group, left, right in spans:
+        (bracket,) = ax.plot(
+            [left, left, right, right],
+            [tip_y, bar_y, bar_y, tip_y],
+            transform=ax.get_xaxis_transform(),
+            color=color,
+            linewidth=linewidth,
+            clip_on=False,
+            zorder=Z_BAND_NAME,
+        )
+        mark(bracket, "backdrop")
+        caption_text = names[group] if names is not None and group in names else group
+        ax.text(
+            0.5 * (left + right),
+            text_y,
+            caption_text,
+            transform=ax.get_xaxis_transform(),
+            ha="center",
+            va="top",
+            fontsize=label_size,
+            fontweight="bold",
+            color=color,
+            clip_on=False,
+            zorder=Z_BAND_NAME,
+        )
     return spans
 
 
@@ -559,18 +642,25 @@ class Benchmark:
     each: float
 
     def label(
-        self, ax: Axes, *, fontsize: float | None = None, lead_fontsize: float | None = None
+        self,
+        ax: Axes,
+        *,
+        fontsize: float | None = None,
+        lead_fontsize: float | None = None,
+        halo: Literal["box", "stroke", "none"] | bool = "box",
     ) -> None:
         """Print every bar's value, the leaders bold and in ink and the rest normal and muted.
 
         Call after the value limits are final (after `share_value_limits`), because each label's
         height is measured from the limits as they stand. `lead_fontsize` sets the leaders' own
-        size, for a panel where the leader should read a step larger than its neighbours.
+        size, for a panel where the leader should read a step larger than its neighbours. `halo`
+        selects `"box"`, `"stroke"`, or `"none"`; both `"box"` and `"stroke"` automatically match
+        the backdrop tint behind each label rather than punching white holes into tinted bands.
         """
         common = {
             "errors": self.errors,
             "value_format": self.value_format,
-            "knockout_colors": self.knockouts,
+            "halo": halo,
             "slot_points": _slot_points(ax, self.each, "vertical"),
         }
         if fontsize is not None:

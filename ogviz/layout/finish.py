@@ -9,6 +9,8 @@ from ogviz.layout.header import fit_under_header, titled
 from ogviz.theme import SUBTITLE_SIZE, TITLE_SIZE
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from matplotlib.figure import Figure
 
 
@@ -17,6 +19,7 @@ def finish(
     title: str,
     *,
     subtitle: str | None = None,
+    highlights: Mapping[str, str] | None = None,
     note: str | None = None,
     size: float = TITLE_SIZE,
     subtitle_size: float = SUBTITLE_SIZE,
@@ -30,12 +33,21 @@ def finish(
     layout has just placed. Two projects wrote this same wrapper, under this same name, for that
     reason. Call it once, after everything is plotted and before `save`.
 
+    Pass `highlights={"Series A": color_a, ...}` with `<Series A>` tokens in `title` or `subtitle`
+    to colour-code series names inline in the header instead of drawing a separate legend.
+
     The three calls stay public for a figure that needs something between them. RETURNS WHAT IT
     COULD NOT DO, empty when all of it worked: a layout the figure refused, or a note that could
     not be given its row. The gate reports the consequence of either; this says the cause first.
     """
     header_bottom = titled(
-        fig, title, subtitle=subtitle, size=size, subtitle_size=subtitle_size, align=align
+        fig,
+        title,
+        subtitle=subtitle,
+        highlights=highlights,
+        size=size,
+        subtitle_size=subtitle_size,
+        align=align,
     )
     undone: list[str] = []
     if not fit_under_header(fig, header_bottom):

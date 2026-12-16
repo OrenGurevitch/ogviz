@@ -780,6 +780,37 @@ def test_a_halo_in_the_figures_own_page_colour_is_recognised() -> None:
     assert not labelled("white")
 
 
+def test_a_halo_matching_a_tinted_backdrop_band_knocks_a_gridline_out() -> None:
+    """A stroke halo matching a backdrop band behind the text passes; the same colour off the band
+    or a mismatched colour on the band is still rejected."""
+    import matplotlib.patheffects as effects
+
+    from ogviz.layout.collision import labels_crossing_a_rule
+    from ogviz.tags import mark
+
+    band_tint = "#E6F0FA"
+
+    def check(x: float, halo: str) -> list:
+        fig, ax = plt.subplots(figsize=(5.0, 3.0))
+        fig.set_facecolor("white")
+        ax.set_facecolor("white")
+        ax.set(xlim=(0.0, 1.0), ylim=(0.0, 1.0), yticks=[0.0, 0.5, 1.0])
+        ax.grid(axis="y")
+        span = ax.axvspan(0.0, 0.5, facecolor=band_tint, edgecolor="none", zorder=0.05)
+        mark(span, "backdrop")
+        ax.plot([0.0, 0.2, 1.0], [0.1, 0.15, 0.9])
+        stroke = effects.withStroke(linewidth=4.0, foreground=halo)
+        ax.text(x, 0.5, "0.82", ha="center", va="center", path_effects=[stroke], zorder=6)
+        fig.canvas.draw()
+        found = labels_crossing_a_rule(fig)
+        plt.close(fig)
+        return found
+
+    assert check(0.25, "#FF0000"), "premise: wrong colour on the band is rejected"
+    assert check(0.75, band_tint), "premise: band tint outside the band does not match white"
+    assert not check(0.25, band_tint), "band-matched halo over the band clears the gridline"
+
+
 def test_zero_grounded_bars_with_zero_cropped_off_the_value_axis_are_refused() -> None:
     """Cropping `ylim` to `(80, 95)` over bars standing on `0` exaggerates a 5% gap into 3x."""
     from ogviz.qc.marks import truncated_bar_baseline

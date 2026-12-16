@@ -522,3 +522,50 @@ def test_bar_panel_accepts_callable_value_format() -> None:
     texts = sorted(t.get_text() for t in ax.texts)
     assert texts == ["+18.2%", "+4.0%", "\u221212.5%"], texts
     plt.close(fig)
+
+
+@pytest.mark.parametrize("halo", ["box", "stroke"])
+def test_value_labels_auto_match_backdrop_band_color_for_box_and_stroke_halos(halo: str) -> None:
+    """Labels over tinted group bands inherit each band's shade automatically instead of white."""
+    import numpy as np
+    from matplotlib.colors import same_color
+
+    from ogviz import assert_clean, group_bands
+    from ogviz.panels.bars import value_labels
+
+    blue_band, amber_band = "#E6F0FA", "#FBF5E6"
+    fig, ax = plt.subplots(figsize=(7.0, 4.5))
+    positions = np.array([0.0, 1.0, 2.6, 3.6])
+    values = np.array([0.82, 0.76, 0.71, 0.65])
+    bar_panel(
+        ax,
+        [Series("Score", values, SERIES[0])],
+        ["A", "B", "C", "D"],
+        positions=positions,
+        show_values=False,
+    )
+    ax.set_ylim(0.0, 1.0)
+    ax.set_xlabel("Method")
+    group_bands(
+        ax,
+        ["ours", "ours", "base", "base"],
+        positions,
+        colors={"ours": blue_band, "base": amber_band},
+    )
+    value_labels(ax, positions, values, value_format="{:.2f}", halo=halo)  # type: ignore[arg-type]
+    fig.subplots_adjust(bottom=0.18, left=0.14)
+    fig.canvas.draw()
+
+    expected = [blue_band, blue_band, amber_band, amber_band]
+    assert len(ax.texts) == 4
+    for text, target in zip(ax.texts, expected, strict=True):
+        if halo == "box":
+            patch = text.get_bbox_patch()
+            assert patch is not None
+            assert same_color(patch.get_facecolor(), target)
+        else:
+            effects = text.get_path_effects()
+            assert effects
+            assert same_color(effects[0]._gc["foreground"], target)
+    assert_clean(fig)
+    plt.close(fig)
