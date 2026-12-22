@@ -43,10 +43,12 @@ from ogviz.qc.arrangement import (
     label_intrudes_neighbor,
     layout_not_applied,
     mean_rows_unaligned,
+    panel_letters_misaligned,
     panels_disagree_about_ticks,
     rows_outside_their_panel,
     ticks_in_the_headroom,
     unused_value_headroom,
+    value_axis_untitled,
     value_label_off_its_marks,
 )
 from ogviz.qc.color import (
@@ -80,6 +82,7 @@ from ogviz.qc.significance import (
 )
 from ogviz.qc.typography import (
     duplicate_tick_labels,
+    hairline_stroke,
     one_minus_sign,
     type_too_small,
     ungrouped_thousands,
@@ -114,6 +117,7 @@ __all__ = [
     "duplicate_tick_labels",
     "ensure_rendered",
     "grid_warnings",
+    "hairline_stroke",
     "header_crowds_the_panels",
     "is_backdrop",
     "is_excused",
@@ -128,6 +132,7 @@ __all__ = [
     "one_render",
     "orientation_of",
     "overflowing_text",
+    "panel_letters_misaligned",
     "panels_disagree_about_ticks",
     "refusal",
     "repair",
@@ -151,6 +156,7 @@ __all__ = [
     "unprinted",
     "unspaced_stars",
     "unused_value_headroom",
+    "value_axis_untitled",
     "value_label_off_its_marks",
 ]
 
@@ -188,6 +194,7 @@ CHECKS = (
     duplicate_tick_labels,
     grid_warnings,
     category_axis_untitled,
+    panel_letters_misaligned,
 )
 
 THOROUGH_CHECKS = (drawn_but_invisible,)
@@ -197,9 +204,11 @@ THOROUGH_CHECKS = (drawn_but_invisible,)
 ADVISORY_CHECKS = (
     dead_space,
     type_too_small,
+    hairline_stroke,
     header_crowds_the_panels,
     low_text_contrast,
     series_confusable_in_greyscale,
+    value_axis_untitled,
 )
 
 

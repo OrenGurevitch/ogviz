@@ -33,7 +33,7 @@ Apply these checks to every string rendered on a figure:
    - Always format numeric axis titles as `Quantity (unit)` (e.g., `"Heart rate (bpm)"`, `"Reaction time (ms)"`).
    - **Zero internal pipeline slugs, version strings, or script flags** on axes, ticks, or legends (`"Method A"`, never `"method_a_v3_final"` or `"run_04_raw"`).
    - **Zero double-encoded units:** do not write `(%)` on the axis title when every tick already carries `%`, or `(×)` when every tick carries `×`.
-   - **Always title category axes** on the bottom row (`"Method"`, `"Condition"`, `"Region"`). `category_axis_untitled` fails the gate if omitted.
+   - **Always title category axes** on the bottom row (`"Method"`, `"Condition"`, `"Region"`, or a figure-level `supxlabel`). `category_axis_untitled` fails the gate across high-level panels, low-level `ogviz.marks.violin()`, and plain Matplotlib bar or categorical panels; pass `extra_checks=[value_axis_untitled]` when you also want numeric axes gated.
    - Keep math symbols verbatim with surrounding prose (`r"Timestep $t$"`) and write exponents via mathtext (`r"$\mathregular{s^{-1}}$"`) rather than Unicode superscripts that fonts may lack (`glyphs_must_render`).
 3. **Human-readable tick language (3 to 5 round ticks):**
    - Pick round steps via `value_ticks()`, `scale_ticks()`, or `ceiling_ticks()`.
@@ -46,7 +46,7 @@ Apply these checks to every string rendered on a figure:
 4. **Uniform grids and panel letters:**
    - On `R x C` grids with shared row/column factors, replace repeated panel titles and y-labels with bold outer headers via `grid_headers(axes, col_headers=..., row_headers=...)`.
    - Shrink multi-panel titles as a uniform set with `fit_titles()`.
-   - Pass `panel_letters(axes, lowercase=True)` whenever conditions or groups use uppercase letters (`A, B, C`).
+   - Pass `panel_letters(axes, lowercase=True)` whenever conditions or groups use uppercase letters (`A, B, C`). `panel_letters` aligns letters down every grid column and across every row, and `panel_letters_misaligned` gates row or column drift.
 5. **Orthogonal legends and visual hierarchy:**
    - Never mix colour, linestyle, and marker shape in one legend. Put colour in one shared `grouped_legend(fig, groups)` with bold semantic group headers, put binary linestyle toggles (dashed vs. solid) in a frameless neutral `inline_key(ax, ...)` above the panel, colour-code 2 to 3 series inline in the subtitle via `titled(..., highlights={...})` / `finish(..., highlights={...})`, or use direct end-of-line labels (`label_line_ends`, `label_band_ends`, `place_end_labels`) on slides and sparse curves.
    - Keep raw data points and primary curves forward; keep distribution fills quiet (`raincloud_panel()` or `estimation_panel()` for distribution and effect-size panels; `Band(..., inner=...)` for nested 50%/95% ribbons), use `group_brackets()` for white-background bar grouping, or let `mark_leaders()` fade non-leading bars and their error bars together.
@@ -58,7 +58,7 @@ Apply these checks to every string rendered on a figure:
 
 ## 3. Physical Width, Vector Output, and Mandatory Gate
 
-1. **Author at 1:1 target placement width** whenever possible (never author a 15 in canvas that silently shrinks to 6.5 in). Use `venue_style("nature_double" | "nature_single" | "neurips" | "ieee_double" | "word" | "slide")` to set exact width and matched font scale, and pass `venue=` to `save()` to gate final printed legibility automatically:
+1. **Author at 1:1 target placement width** whenever possible (never author a 15 in canvas that silently shrinks to 6.5 in). Use `venue_style(...)` (`nature_single/double`, `science_single/2col/double/3col`, `cell_single/double`, `pnas_single/double`, `elife`, `plos_single/double`, `nih_r01`, `biorxiv`, `neurips`, `icml_single/double`, `ieee_single/double`, `word`, `slide`) to set exact width and matched font scale, and pass `venue=` to `save()` to gate both final printed font size (`type_too_small`) and minimum printed stroke width (`hairline_stroke`) automatically:
    ```python
    with og.venue_style("word") as v:
        fig, ax = plt.subplots(figsize=v.figsize())

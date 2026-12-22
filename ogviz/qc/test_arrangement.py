@@ -420,3 +420,56 @@ def test_colliding_ink_catches_legend_and_furniture_collisions() -> None:
     hits4 = colliding_ink(fig4)
     assert any("Panel Title" in h for h in hits4), hits4
     plt.close(fig4)
+
+
+def test_panel_letters_align_columns_and_gate_catches_row_or_column_drift() -> None:
+    from ogviz import assert_clean, panel_letters
+    from ogviz.qc import CHECKS, panel_letters_misaligned
+
+    assert panel_letters_misaligned in CHECKS
+
+    # Heterogeneous y-tick widths down a column (0..1 vs 100,000..200,000) still align.
+    fig, axes = plt.subplots(2, 2, figsize=(10.0, 7.0))
+    axes[0, 0].plot([0.0, 1.0], [0.0, 1.0])
+    axes[0, 1].plot([0.0, 1.0], [0.0, 1.0])
+    axes[1, 0].plot([0.0, 1.0], [100_000.0, 200_000.0])
+    axes[1, 1].plot([0.0, 1.0], [0.0, 10.0])
+    fig.subplots_adjust(left=0.16, right=0.96, top=0.90, bottom=0.10, wspace=0.35, hspace=0.35)
+    panel_letters(list(axes.flat), lowercase=True)
+    assert panel_letters_misaligned(fig) == []
+    plt.close(fig)
+
+    # Descender letter 'g' beside 'f' shares the typographic baseline.
+    fig_desc, axes_desc = plt.subplots(1, 2, figsize=(8.0, 4.0))
+    for ax in axes_desc:
+        ax.plot([0.0, 1.0], [0.0, 1.0])
+    fig_desc.subplots_adjust(left=0.12, right=0.96, top=0.86, bottom=0.16, wspace=0.3)
+    panel_letters(list(axes_desc), letters="fg")
+    assert panel_letters_misaligned(fig_desc) == []
+    plt.close(fig_desc)
+
+    # Hand-placed letters drifting vertically in a row are refused by the gate.
+    fig_row, (left, right) = plt.subplots(1, 2, figsize=(8.0, 4.0))
+    for ax in (left, right):
+        ax.plot([0.0, 1.0], [0.0, 1.0])
+    fig_row.subplots_adjust(left=0.12, right=0.96, top=0.80, bottom=0.16, wspace=0.3)
+    left.text(-0.10, 1.03, "a", transform=left.transAxes, fontweight="bold", fontsize=14)
+    right.text(-0.10, 1.16, "b", transform=right.transAxes, fontweight="bold", fontsize=14)
+    hits_row = panel_letters_misaligned(fig_row)
+    assert hits_row and "same row drift vertically" in hits_row[0], hits_row
+    with pytest.raises(AssertionError, match="panel_letters_misaligned"):
+        assert_clean(fig_row)
+    plt.close(fig_row)
+
+    # Hand-placed letters drifting horizontally down a column are refused by the gate.
+    fig_col, (top, bot) = plt.subplots(2, 1, figsize=(6.0, 7.0))
+    for ax in (top, bot):
+        ax.plot([0.0, 1.0], [0.0, 1.0])
+    fig_col.subplots_adjust(left=0.22, right=0.95, top=0.90, bottom=0.10, hspace=0.35)
+    top.text(-0.04, 1.04, "A", transform=top.transAxes, fontweight="bold", fontsize=14)
+    bot.text(-0.22, 1.04, "B", transform=bot.transAxes, fontweight="bold", fontsize=14)
+    hits_col = panel_letters_misaligned(fig_col)
+    assert hits_col and "same column drift horizontally" in hits_col[0], hits_col
+    with pytest.raises(AssertionError, match="panel_letters_misaligned"):
+        assert_clean(fig_col)
+    plt.close(fig_col)

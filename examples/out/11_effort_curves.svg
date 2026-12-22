@@ -2,6 +2,8 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="858.235312pt" height="469.563812pt" viewBox="0 0 858.235312 469.563812" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Score by effort level</title>
+ <desc>a made-up benchmark, four made-up systems | Pass rate (%) vs Cost per task (USD, log scale)</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>

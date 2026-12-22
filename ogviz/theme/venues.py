@@ -31,6 +31,7 @@ class Venue:
     min_pt: float
     lowercase_panels: bool = False
     canvas: str = PAPER_WHITE
+    min_stroke_pt: float = 0.25
 
     def figsize(self, aspect: float = 0.62) -> tuple[float, float]:
         """`(width_in, height_in)` at `aspect = height / width`."""
@@ -48,9 +49,36 @@ VENUES: dict[str, Venue] = {
     "science_single": Venue(
         "science_single", width_in=2.244, scale=0.42, min_pt=5.0, lowercase_panels=False
     ),
+    "science_2col": Venue(
+        "science_2col", width_in=4.764, scale=0.46, min_pt=5.0, lowercase_panels=False
+    ),
     "science_double": Venue(
         "science_double", width_in=7.244, scale=0.50, min_pt=5.0, lowercase_panels=False
     ),
+    "science_3col": Venue(
+        "science_3col", width_in=7.244, scale=0.50, min_pt=5.0, lowercase_panels=False
+    ),
+    "cell_single": Venue(
+        "cell_single", width_in=3.346, scale=0.45, min_pt=6.0, lowercase_panels=False
+    ),
+    "cell_double": Venue(
+        "cell_double", width_in=6.850, scale=0.50, min_pt=6.0, lowercase_panels=False
+    ),
+    "pnas_single": Venue(
+        "pnas_single", width_in=3.425, scale=0.45, min_pt=6.0, lowercase_panels=False
+    ),
+    "pnas_double": Venue(
+        "pnas_double", width_in=7.008, scale=0.50, min_pt=6.0, lowercase_panels=False
+    ),
+    "elife": Venue("elife", width_in=6.693, scale=0.50, min_pt=6.0, lowercase_panels=False),
+    "plos_single": Venue(
+        "plos_single", width_in=3.268, scale=0.45, min_pt=6.0, lowercase_panels=False
+    ),
+    "plos_double": Venue(
+        "plos_double", width_in=6.831, scale=0.50, min_pt=6.0, lowercase_panels=False
+    ),
+    "nih_r01": Venue("nih_r01", width_in=6.5, scale=0.60, min_pt=9.0, lowercase_panels=False),
+    "biorxiv": Venue("biorxiv", width_in=6.5, scale=0.55, min_pt=7.0, lowercase_panels=False),
     "neurips": Venue("neurips", width_in=5.5, scale=0.48, min_pt=6.0, lowercase_panels=False),
     "icml_single": Venue(
         "icml_single", width_in=3.25, scale=0.45, min_pt=6.0, lowercase_panels=False
@@ -72,6 +100,7 @@ VENUES: dict[str, Venue] = {
         min_pt=12.0,
         lowercase_panels=False,
         canvas=WARM_CANVAS,
+        min_stroke_pt=0.5,
     ),
 }
 

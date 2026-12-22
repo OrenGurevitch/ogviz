@@ -2,6 +2,8 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="583.027228pt" height="398.736pt" viewBox="0 0 583.027228 398.736" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Accuracy by method</title>
+ <desc>mean and 95% interval across 120 cases | Accuracy (%) vs Method</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>

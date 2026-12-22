@@ -2,6 +2,8 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="934.8pt" height="744.480293pt" viewBox="0 0 934.8 744.480293" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Three load levels across four signal regimes</title>
+ <desc>invented cohort, own scale per panel — brackets where p &lt; 0.05 | Regime I: Response gain (z); Regime II; Regime III: Response gain (z) vs Load level; Regime IV: Load level</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>

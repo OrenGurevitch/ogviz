@@ -198,3 +198,32 @@ def test_venue_presets_gate_print_legibility_and_svg_accessibility(tmp_path) -> 
         assert "<title>Grounded title</title>" in svg
         assert "<desc>" in svg and "Signal (mV) vs Time (s)" in svg
         plt.close(fig)
+
+
+def test_extended_journal_presets_and_venue_hairline_gate(tmp_path) -> None:
+    expected = (
+        "cell_single",
+        "cell_double",
+        "science_2col",
+        "science_3col",
+        "pnas_single",
+        "pnas_double",
+        "elife",
+        "plos_single",
+        "plos_double",
+        "nih_r01",
+        "biorxiv",
+    )
+    for name in expected:
+        v = venue(name)
+        assert v.width_in > 0 and v.min_pt >= 5.0 and v.min_stroke_pt >= 0.25
+
+    with venue_style("cell_single") as chosen:
+        fig, ax = plt.subplots(figsize=chosen.figsize())
+        ax.plot([0.0, 1.0], [0.0, 1.0], lw=0.12)
+        ax.set_xlabel("X")
+        ax.set_ylabel("Y")
+        fig.subplots_adjust(left=0.22, bottom=0.24, top=0.92, right=0.95)
+        with pytest.raises(AssertionError, match="hairline_stroke"):
+            save(fig, tmp_path, "hairline", venue="cell_single", formats=("svg",))
+        plt.close(fig)

@@ -560,21 +560,39 @@ def panel_letters(
     """
     chosen = letters if letters is not None else (LETTERS.lower() if lowercase else LETTERS)
     require(len(axes) <= len(chosen), f"{len(axes)} panels but only {len(chosen)} letters")
+    if not axes:
+        return
+    # Measure every panel's frame and leftmost y-axis text first so panels stacked in one column
+    # share one vertical letter edge rather than zig-zagging with tick-label width.
+    measured: list[tuple[str, Axes, Figure, float, float]] = []
     for letter, ax in zip(chosen, axes, strict=False):
         fig = ax.get_figure(root=True)
         assert fig is not None, "the axes must belong to a figure"
         ensure_rendered(fig)
         renderer = fig.canvas.get_renderer()  # type: ignore[attr-defined]
-        reach = [ax.get_window_extent(renderer).x0]
+        ax_box = ax.get_window_extent(renderer)
+        reach = [float(ax_box.x0)]
         reach += [
-            tick.label1.get_window_extent(renderer).x0
+            float(tick.label1.get_window_extent(renderer).x0)
             for tick in ax.yaxis.get_major_ticks()
             if tick.label1.get_text() and tick.label1.get_visible()
         ]
         if ax.yaxis.label.get_text():
-            reach.append(ax.yaxis.label.get_window_extent(renderer).x0)
-        left_px = min(reach) - ax.get_window_extent(renderer).x0
-        ax.annotate(
+            reach.append(float(ax.yaxis.label.get_window_extent(renderer).x0))
+        measured.append((letter, ax, fig, float(ax_box.x0), min(reach)))
+
+    column_tol_px = 6.0
+    for letter, ax, fig, ax_x0, own_left in measured:
+        column_left = min(
+            (
+                other_left
+                for _ch, _other_ax, other_fig, other_x0, other_left in measured
+                if other_fig is fig and abs(other_x0 - ax_x0) <= column_tol_px
+            ),
+            default=own_left,
+        )
+        left_px = column_left - ax_x0
+        ann = ax.annotate(
             letter,
             xy=(0.0, 1.0),
             xycoords="axes fraction",
@@ -586,6 +604,7 @@ def panel_letters(
             fontweight="bold",
             color=INK,
         )
+        mark(ann, "panel_letter")
 
 
 def featured_grid(

@@ -401,6 +401,8 @@ def estimate_strip(
     hairline_grid(ax, axis="x")
     ax.spines["left"].set_visible(False)
     ax.spines["bottom"].set(linewidth=1.6, color=INK)
+    # Row names mirror the scatter legend directly above in `coupling_panels` and stay untitled.
+    mark(ax, "category_axis", False)
 
 
 def shared_limits(

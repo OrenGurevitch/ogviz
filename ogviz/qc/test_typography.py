@@ -309,3 +309,33 @@ def test_type_too_small_respects_custom_min_pt() -> None:
     with pytest.raises(AssertionError, match="minimum printed type size"):
         type_too_small(fig, column_width=6.0, min_pt=0.0)
     plt.close(fig)
+
+
+def test_hairline_stroke_catches_unprintable_lines_and_scales_with_column_width() -> None:
+    from ogviz.qc import ADVISORY_CHECKS, CHECKS, hairline_stroke
+    from ogviz.tags import mark
+
+    assert hairline_stroke in ADVISORY_CHECKS
+    assert hairline_stroke not in CHECKS
+
+    # At 1:1, a 0.12 pt line fails the 0.25 pt floor; thickening or marking backdrop clears it.
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    (thin,) = ax.plot([0.0, 1.0], [0.0, 1.0], lw=0.12)
+    fig.canvas.draw()
+    hits = hairline_stroke(fig)
+    assert hits and "0.25 pt print floor" in hits[0], hits
+
+    mark(thin, "backdrop")
+    assert hairline_stroke(fig) == []
+    plt.close(fig)
+
+    # A 0.6 pt line on an 18 in canvas passes at 1:1, fails when shrunk to 6 in (0.20 pt),
+    # and passes at 12 in (0.40 pt).
+    fig2, ax2 = plt.subplots(figsize=(18.0, 6.0))
+    ax2.plot([0.0, 1.0], [0.0, 1.0], lw=0.6)
+    fig2.canvas.draw()
+    assert hairline_stroke(fig2) == []
+    shrunk = hairline_stroke(fig2, column_width=6.0)
+    assert shrunk and "scales to 0.20 pt" in shrunk[0], shrunk
+    assert hairline_stroke(fig2, column_width=12.0) == []
+    plt.close(fig2)

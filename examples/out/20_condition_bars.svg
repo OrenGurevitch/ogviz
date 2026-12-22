@@ -2,6 +2,8 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="839.910625pt" height="707.208076pt" viewBox="0 0 839.910625 707.208076" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Four measures, three conditions</title>
+ <desc>invented numbers; whiskers are 95% intervals, brackets mark contrasts that clear | A   Rate per minute: events per minute; B   Rate, strict threshold: events per minute; C   Events, counted live: events counted vs Condition; D   Reported afterwards: % of participants vs Condition</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>

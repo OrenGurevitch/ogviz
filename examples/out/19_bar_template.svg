@@ -2,6 +2,8 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="994.5pt" height="819.87477pt" viewBox="0 0 994.5 819.87477" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>The benchmark template</title>
+ <desc>invented scores, 95% intervals; the leader and any tie are outlined | Overlap: Method; Detection: Method; Recall; Precision; Volume error; Stability: Method; Agreement: Method; Boundary (mm): Method</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
@@ -1035,7 +1037,7 @@ z
 " clip-path="url(#p11dd21b3b4)" style="fill: none; stroke: #141413; stroke-opacity: 0.85; stroke-width: 2; stroke-linejoin: miter"/>
    </g>
    <g id="text_54">
-    <text style="font-weight: 700; font-size: 22px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="12.24" y="424.069948" transform="rotate(-0 12.24 424.069948)">C</text>
+    <text style="font-weight: 700; font-size: 22px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="7.2" y="424.069948" transform="rotate(-0 7.2 424.069948)">C</text>
    </g>
    <g id="text_55">
     <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="169.697143" y="430.699831" transform="rotate(-0 169.697143 430.699831)">Recall</text>
@@ -2095,7 +2097,7 @@ z
 " clip-path="url(#pc1418debe1)" style="fill: none; stroke: #141413; stroke-opacity: 0.85; stroke-width: 2; stroke-linejoin: miter"/>
    </g>
    <g id="text_108">
-    <text style="font-weight: 700; font-size: 22px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="12.24" y="620.497424" transform="rotate(-0 12.24 620.497424)">F</text>
+    <text style="font-weight: 700; font-size: 22px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="7.2" y="620.497424" transform="rotate(-0 7.2 620.497424)">F</text>
    </g>
    <g id="text_109">
     <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="169.697143" y="627.127306" transform="rotate(-0 169.697143 627.127306)">Stability</text>
@@ -2806,7 +2808,7 @@ z
 " clip-path="url(#p9c97628a53)" style="fill: #a8c8f0"/>
    </g>
    <g id="text_146">
-    <text style="font-weight: 700; font-size: 22px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="701.725714" y="620.497424" transform="rotate(-0 701.725714 620.497424)">H</text>
+    <text style="font-weight: 700; font-size: 22px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="698.845714" y="620.497424" transform="rotate(-0 698.845714 620.497424)">H</text>
    </g>
    <g id="text_147">
     <text style="font-weight: 700; font-size: 13px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #141413" x="856.302857" y="627.127306" transform="rotate(-0 856.302857 627.127306)">Boundary (mm)</text>

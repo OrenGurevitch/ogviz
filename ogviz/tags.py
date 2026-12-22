@@ -48,8 +48,9 @@ Tag = Literal[
     # placed around. Recorded because a `tight_layout` afterwards changes what a lane is worth.
     "lane",
     "position",
-    # A panel whose category axis carries names for bars or violins, which must say what they are
-    # names OF. Set by the drawing functions that put names there, and read by the title check.
+    # A panel whose category axis carries names for bars, violins, or categorical marks, which must
+    # say what they are names OF. True marks a panel that always needs a category title; False opts
+    # an `ogviz` panel (such as a slopegraph or correlation strip) out of heuristic detection.
     "category_axis",
     # Which way a panel runs, recorded by the panel that was told.
     "orientation",
@@ -78,6 +79,9 @@ Tag = Literal[
     # Segments of one inline-highlighted text line (e.g. `titled(..., highlights=...)`) that
     # intentionally abut inside one sentence, excused from spacing checks against each other.
     "rich_span",
+    # A panel identifier letter ("A", "b") placed by `panel_letters`, checked for row/column
+    # alignment across grids.
+    "panel_letter",
 ]
 
 PREFIX = "ogviz_"

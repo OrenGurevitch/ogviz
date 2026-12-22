@@ -2,6 +2,8 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="779.571262pt" height="384.624352pt" viewBox="0 0 779.571262 384.624352" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>What is present, and when</title>
+ <desc>an invented signal; a 32 ms Hann window, floored 70 dB below the peak | Frequency (Hz) vs Time (s); Power (dB)</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>

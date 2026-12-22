@@ -2,6 +2,8 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1143.695953pt" height="587.088pt" viewBox="0 0 1143.695953 587.088" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Does one marker stand in for the others?</title>
+ <desc>Three made-up variables, taken two at a time, pooled and within each group | Rank correlation (dot) with bootstrap 95% CI (bar) | Mass index vs Marker (ppb); Burden score (z) vs Mass index; Burden score (z) vs Marker (ppb)</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>

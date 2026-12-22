@@ -9,23 +9,28 @@ still have quietly lost one of those, which is why none of them shows up as a co
 from __future__ import annotations
 
 import math
+import re
 from typing import TYPE_CHECKING
+
+from matplotlib.container import BarContainer
 
 from ogviz.layout.axis import drawn_value_extent
 from ogviz.layout.bounds import panel_prefix
 from ogviz.layout.collision import quoted
 from ogviz.layout.render import ensure_rendered
 from ogviz.layout.titles import axes_titles
-from ogviz.orientation import is_vertical, read_orientation
+from ogviz.orientation import is_vertical
 from ogviz.qc.reading import (
     bracket_tops_px,
     orientation_of,
 )
+from ogviz.qc.typography import _NUMERIC_TICK
 from ogviz.tags import marked, value_of
 from ogviz.units import value_to_px
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
+    from matplotlib.axis import Axis
     from matplotlib.figure import Figure
 
 
@@ -524,6 +529,96 @@ def unused_value_headroom(fig: Figure, *, floor: float = EMPTY_HEADROOM) -> list
     return complaints
 
 
+_MATHTEXT_TOKENS = re.compile(
+    r"\\(?:mathdefault|mathrm|mathregular|times|cdot|pm|left|right|quad|,|;)"
+)
+_MATHTEXT_NUMERIC_PUNCT = re.compile(r"[\d\s.,+\-\u2212^{}()$_]+")
+_SUPER_OR_DEGREE_TICK = re.compile(
+    r"^[+\-\u2212]?\d[\d,.]*(?:\s*[\u00b0\u00b2\u00b3\u2070-\u2079%]+)?$"
+)
+_GRID_OR_TIME_TICK = re.compile(r"^\d+\s*[\u00d7x/:]\s*\d+$")
+_ISO_DATE_TICK = re.compile(r"^\d{4}[-/]\d{1,2}(?:[-/]\d{1,2})?$")
+
+
+def _is_numeric_tick(text: str) -> bool:
+    """Whether a rendered tick label represents a numeric, power, ratio, or date value."""
+    cleaned = " ".join(text.split())
+    if not cleaned:
+        return True
+    if (
+        _NUMERIC_TICK.match(cleaned)
+        or _SUPER_OR_DEGREE_TICK.match(cleaned)
+        or _GRID_OR_TIME_TICK.match(cleaned)
+        or _ISO_DATE_TICK.match(cleaned)
+    ):
+        return True
+    if cleaned.startswith("$") and cleaned.endswith("$") and any(c.isdigit() for c in cleaned):
+        stripped = _MATHTEXT_TOKENS.sub("", cleaned)
+        return _MATHTEXT_NUMERIC_PUNCT.sub("", stripped) == ""
+    return False
+
+
+def _visible_tick_texts(axis: Axis) -> list[str]:
+    """Visible non-empty major tick label strings inside `axis`'s current view interval."""
+    low, high = sorted(float(edge) for edge in axis.get_view_interval())
+    locations = axis.get_majorticklocs()
+    texts: list[str] = []
+    for loc, tick in zip(locations, axis.get_major_ticks(len(locations)), strict=True):
+        pos = float(loc)
+        if not tick.get_visible() or not (low - 1e-9 <= pos <= high + 1e-9):
+            continue
+        for label in (tick.label1, tick.label2):
+            if label.get_visible():
+                rendered = label.get_text().strip()
+                if rendered:
+                    texts.append(rendered)
+    return texts
+
+
+def _looks_categorical(texts: list[str], *, allow_single: bool = False) -> bool:
+    """Whether a set of tick strings reads as category names rather than numeric values."""
+    if len(texts) < (1 if allow_single else 2):
+        return False
+    non_numeric = sum(1 for t in texts if not _is_numeric_tick(t))
+    return non_numeric >= 1 and non_numeric * 2 >= len(texts)
+
+
+def _category_axis_upright(ax: Axes) -> bool | None:
+    """Whether `ax` carries a category axis, and if so whether it is upright (x) or horizontal (y).
+
+    Returns True when x carries categories, False when y carries categories, and None when `ax`
+    should not be judged as a 1-D category-vs-value panel (images, colourbars, 2-D matrices where
+    both axes carry category names, plain numeric plots, or panels explicitly opted out with
+    `mark(ax, "category_axis", False)`).
+    """
+    from ogviz.layout.frame import is_color_scale
+
+    if not ax.get_visible() or not ax.axison or is_color_scale(ax) or bool(ax.images):
+        return None
+    tagged = value_of(ax, "category_axis", None)
+    if tagged is False:
+        return None
+    if tagged is True:
+        return is_vertical(orientation_of(ax))
+
+    bar = next((c for c in ax.containers if isinstance(c, BarContainer)), None)
+    x_cat = _looks_categorical(
+        _visible_tick_texts(ax.xaxis),
+        allow_single=bar is not None and bar.orientation != "horizontal",
+    )
+    y_cat = _looks_categorical(
+        _visible_tick_texts(ax.yaxis),
+        allow_single=bar is not None and bar.orientation == "horizontal",
+    )
+    if x_cat and y_cat:
+        return None  # 2-D matrix (both rows and columns are named)
+    if x_cat:
+        return True
+    if y_cat:
+        return False
+    return None
+
+
 def _title_can_be_shared(fig: Figure, ax: Axes, *, upright: bool) -> bool:
     """Whether another panel sits where this one's category axis title would be shared.
 
@@ -548,33 +643,68 @@ def _title_can_be_shared(fig: Figure, ax: Axes, *, upright: bool) -> bool:
     return False
 
 
+def _shared_numeric_neighbor(fig: Figure, ax: Axes, *, is_x: bool) -> bool:
+    """Whether an adjacent panel in the same column (x) or row (y) shares this numeric scale."""
+    here = ax.get_position()
+    siblings = set((ax.get_shared_x_axes() if is_x else ax.get_shared_y_axes()).get_siblings(ax))
+    own_lim = tuple(round(v, 9) for v in (ax.get_xlim() if is_x else ax.get_ylim()))
+    for other in fig.axes:
+        if other is ax or not other.get_visible() or not other.axison:
+            continue
+        there = other.get_position()
+        if is_x:
+            across = min(here.x1, there.x1) - max(here.x0, there.x0) > 0
+            beyond = there.y1 <= here.y0 + 1e-6
+        else:
+            across = min(here.y1, there.y1) - max(here.y0, there.y0) > 0
+            beyond = there.x1 <= here.x0 + 1e-6
+        if not (across and beyond):
+            continue
+        if other in siblings:
+            return True
+        other_lim = tuple(round(v, 9) for v in (other.get_xlim() if is_x else other.get_ylim()))
+        if other_lim == own_lim:
+            return True
+        if (other.xaxis if is_x else other.yaxis).label.get_text().strip():
+            return True
+    return False
+
+
 def category_axis_untitled(fig: Figure) -> list[str]:
-    """A bar or violin panel whose names sit on an axis that has no title.
+    """A bar, violin, or categorical panel whose category axis has no title.
 
-    Under the bars the reader sees "Ensemble", "A", "B" and has to guess whether those are methods,
-    folds or sites. One project shipped a family of bar figures this way and then had to add the
-    title to every one: the request was "add x axis titles in all the figures", twice, and each
-    figure had passed every other check. The title is the caller's words, so the package can only
-    say there is none; `style_axis_text` sets it, bold and at a size that reads.
+    Under the bars or violins the reader sees "Ensemble", "A", "B" and has to guess whether those
+    are methods, folds, or sites. The title is the caller's words, so the package can only say
+    there is none; `style_axis_text` sets it, bold and at a size that reads.
 
-    A grid is asked for one title per column, on the bottom row, because a title under the top row
-    runs into the panel titles beneath it. Only panels a drawing function marked as
-    carrying category names are read (`bar_panel`, the violin panels), so a scatter, an image or a
-    slopegraph is never asked for one.
+    A grid is asked for one title per column, on the bottom row (or leftmost column for horizontal
+    panels), because a title under the top row runs into the panel titles beneath it. A figure-level
+    `supxlabel` (or `supylabel` for horizontal panels) also satisfies the check.
 
-    GATING. A figure whose names have no title has shipped more than once, each time to be fixed by
-    hand, and a build that does not refuse it will ship the next one. A panel with nothing to say
-    about its categories can still pass by setting a title of one word.
+    Inspects both panels tagged with `mark(ax, "category_axis")` (including `bar_panel`,
+    `group_violins`, `split_violins`, `raincloud_panel`, `estimation_panel`, and low-level
+    `ogviz.marks.violin`) and untagged plain-matplotlib panels that carry non-numeric category
+    tick labels on one axis (such as raw `ax.bar`, `ax.barh`, `ax.boxplot`, or categorical dot
+    plots). Plain numeric axes, histograms, spatial images, 2-D matrices with names on both axes,
+    and panels opted out with `mark(ax, "category_axis", False)` (such as `slopegraph` and
+    `estimate_strip`) are skipped.
+
+    GATING. A panel with nothing to say about its categories can still pass by setting a one-word
+    title or opting out with `mark(ax, "category_axis", False)`.
     """
     ensure_rendered(fig)
     out: list[str] = []
+    supx = fig.get_supxlabel().strip()
+    supy = fig.get_supylabel().strip()
     for ax in fig.axes:
-        if not ax.get_visible() or not marked(ax, "category_axis"):
+        upright = _category_axis_upright(ax)
+        if upright is None:
             continue
-        upright = is_vertical(read_orientation(ax) or "vertical")
         axis = ax.xaxis if upright else ax.yaxis
-        names = [t for t in axis.get_ticklabels() if t.get_visible() and t.get_text().strip()]
+        names = _visible_tick_texts(axis)
         if not names or axis.label.get_text().strip():
+            continue
+        if supx if upright else supy:
             continue
         if _title_can_be_shared(fig, ax, upright=upright):
             continue
@@ -585,7 +715,158 @@ def category_axis_untitled(fig: Figure) -> list[str]:
     return out
 
 
+def value_axis_untitled(fig: Figure) -> list[str]:
+    """A numeric axis that prints tick values and has no title saying what quantity they measure.
+
+    Advisory rather than gating: grids whose metric name sits in each panel's title (such as a row
+    of metric panels) and minimal scratch plots legitimately omit a y-label. Projects that want
+    every numeric axis titled can promote this check to a gate via
+    `assert_clean(fig, extra_checks=[value_axis_untitled])` or `save(..., extra_checks=...)`.
+    """
+    from ogviz.layout.frame import is_color_scale
+
+    ensure_rendered(fig)
+    out: list[str] = []
+    supx = fig.get_supxlabel().strip()
+    supy = fig.get_supylabel().strip()
+    for ax in fig.axes:
+        if (
+            not ax.get_visible()
+            or not ax.axison
+            or is_color_scale(ax)
+            or _is_tickless_image_panel(ax)
+        ):
+            continue
+        cat_upright = _category_axis_upright(ax)
+        for name, axis, is_x in (("x", ax.xaxis, True), ("y", ax.yaxis, False)):
+            if cat_upright is not None and cat_upright == is_x:
+                continue  # owned by `category_axis_untitled`
+            if axis.label.get_text().strip() or (supx if is_x else supy):
+                continue
+            texts = _visible_tick_texts(axis)
+            if not texts or _looks_categorical(texts):
+                continue
+            if _shared_numeric_neighbor(fig, ax, is_x=is_x):
+                continue
+            out.append(
+                f"{panel_prefix(fig, ax)}the {name} axis carries numeric ticks and no title; "
+                f"set one with `ax.set_{name}label(...)`"
+            )
+    return out
+
+
 INTRUSION_TOLERANCE_PX = 1.0  # rendering rounds to the pixel grid
+PANEL_LETTER_TOLERANCE_PX = 4.0  # sub-pixel and glyph rounding floor for aligned panel letters
+_PANEL_FRAME_GROUP_PX = 6.0  # axes frames within this distance share a grid row or column
+
+
+def _is_bold_weight(weight: object) -> bool:
+    if isinstance(weight, (int, float)):
+        return float(weight) >= 600.0
+    return str(weight).lower() in {
+        "semibold",
+        "demibold",
+        "demi",
+        "bold",
+        "heavy",
+        "extra bold",
+        "black",
+    }
+
+
+def _cluster_by(items: list, key, *, tol: float = _PANEL_FRAME_GROUP_PX) -> list[list]:
+    ordered = sorted(items, key=key)
+    groups: list[list] = []
+    for item in ordered:
+        val = float(key(item))
+        if not groups or abs(val - float(key(groups[-1][0]))) > tol:
+            groups.append([item])
+        else:
+            groups[-1].append(item)
+    return groups
+
+
+def panel_letters_misaligned(
+    fig: Figure,
+    *,
+    tolerance_px: float = PANEL_LETTER_TOLERANCE_PX,
+) -> list[str]:
+    """Panel letters in the same grid row or column whose edges or baselines drift apart.
+
+    Measures tagged (`panel_letters(...)`) and hand-placed bold single-letter identifiers above
+    each panel's top-left corner. Panels sharing a grid row must keep their letters on one
+    horizontal baseline, and panels sharing a grid column must keep their letters on one vertical
+    left edge.
+    """
+    ensure_rendered(fig)
+    renderer = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    entries: list[tuple[str, Axes, float, float, float, float, float]] = []
+    for ax in fig.axes:
+        if not ax.get_visible():
+            continue
+        ax_box = ax.get_window_extent(renderer)
+        for text in ax.texts:
+            if not text.get_visible():
+                continue
+            label = text.get_text().strip()
+            if not label:
+                continue
+            box = text.get_window_extent(renderer)
+            if box.width <= 0 or box.height <= 0:
+                continue
+            is_tagged = marked(text, "panel_letter")
+            if not is_tagged:
+                if not (len(label) == 1 and label.isascii() and label.isalpha()):
+                    continue
+                if not _is_bold_weight(text.get_fontweight()):
+                    continue
+                if box.y0 < ax_box.y1 - 4.0 or box.x0 > ax_box.x0 + ax_box.width * 0.25:
+                    continue
+            _, _, descent = renderer.get_text_width_height_descent(
+                label, text.get_fontproperties(), ismath=False
+            )
+            baseline_y = float(box.y0) + float(descent)
+            entries.append(
+                (
+                    label,
+                    ax,
+                    float(ax_box.x0),
+                    float(ax_box.y1),
+                    float(box.x0),
+                    float(box.y0),
+                    baseline_y,
+                )
+            )
+    if len({id(item[1]) for item in entries}) < 2:
+        return []
+
+    complaints: list[str] = []
+    for row in _cluster_by(entries, lambda item: item[3]):
+        if len({id(item[1]) for item in row}) < 2:
+            continue
+        row_sorted = sorted(row, key=lambda item: item[2])
+        spread_y0 = max(item[5] for item in row_sorted) - min(item[5] for item in row_sorted)
+        spread_base = max(item[6] for item in row_sorted) - min(item[6] for item in row_sorted)
+        drift = min(spread_y0, spread_base)
+        if drift > tolerance_px:
+            names = ", ".join(repr(item[0]) for item in row_sorted)
+            complaints.append(
+                f"panel letters {names} in the same row drift vertically by {drift:.0f} px "
+                f"(tolerance {tolerance_px:g} px); align them on one baseline with `panel_letters`"
+            )
+
+    for col in _cluster_by(entries, lambda item: item[2]):
+        if len({id(item[1]) for item in col}) < 2:
+            continue
+        col_sorted = sorted(col, key=lambda item: -item[3])
+        drift = max(item[4] for item in col_sorted) - min(item[4] for item in col_sorted)
+        if drift > tolerance_px:
+            names = ", ".join(repr(item[0]) for item in col_sorted)
+            complaints.append(
+                f"panel letters {names} in the same column drift horizontally by {drift:.0f} px "
+                f"(tolerance {tolerance_px:g} px); align them on one left edge with `panel_letters`"
+            )
+    return complaints
 
 
 def label_intrudes_neighbor(fig: Figure) -> list[str]:

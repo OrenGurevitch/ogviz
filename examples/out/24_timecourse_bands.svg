@@ -2,6 +2,8 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="684.55598pt" height="384.624352pt" viewBox="0 0 684.55598 384.624352" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Response timecourse with 95% ribbons</title>
+ <desc>Shaded protocol epochs and direct endpoint labels; synthetic curves | Response (units) vs Elapsed time (s)</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>

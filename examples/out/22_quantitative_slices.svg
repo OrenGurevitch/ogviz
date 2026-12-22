@@ -2,6 +2,8 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="959.407866pt" height="396.2304pt" viewBox="0 0 959.407866 396.2304" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Quantitative field maps over a grayscale structural underlay</title>
+ <desc>Joint inversion preserves interior dipolar contrast where sequential filtering attenuates the core and drifts at the boundary | Pure-math synthetic phantom (zero real scans)   |   Contours: gold = deep nuclei, cyan = posterior band, mint dashed = anterior rim | Structural underlay; Ground−truth field; Sequential filter; Joint inversion; Quantitative field shift (ppb)   [blue = negative pole, red = positive pole]</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>

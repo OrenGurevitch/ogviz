@@ -22,6 +22,7 @@ from ogviz.orientation import (
     is_vertical,
     place_many,
     require_linear_value_axis,
+    stamp_orientation,
     violin_orientation_kwarg,
 )
 from ogviz.require import require
@@ -171,6 +172,8 @@ def violin(
     """
     from matplotlib.colors import to_rgba
 
+    stamp_orientation(ax, orientation)
+    mark(ax, "category_axis")
     parts = ax.violinplot(
         [values],
         positions=[position],

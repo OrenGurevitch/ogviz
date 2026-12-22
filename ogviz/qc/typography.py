@@ -11,6 +11,8 @@ import re
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
+from matplotlib.collections import LineCollection
+from matplotlib.colors import to_rgba
 from matplotlib.text import Text
 from matplotlib.ticker import ScalarFormatter
 
@@ -105,6 +107,10 @@ LINES_UP_THE_PAGE = "would stack {count:.0f} times up the figure's short side"
 # by how far the figure is scaled when placed, and the ratio can only stand in for that. Told
 # the width it will be placed at, the question stops being a proxy and becomes the journal's.
 JOURNAL_MINIMUM_PT = 5.0
+# Minimum stroke weight that survives offset printing and PDF viewers at final placed width.
+# Measured 2026-12 across all 25 shipped gallery plates: the thinnest authored stroke is 0.50 pt,
+# leaving 2x margin at 1:1 while catching wide plates whose strokes shrink below 0.25 pt in print.
+HAIRLINE_MINIMUM_PT = 0.25
 
 
 def _smallest_text(fig: Figure) -> tuple[float, float, str] | None:
@@ -210,6 +216,93 @@ def type_too_small(
         "of the canvas rather than the point size that usually does this, so check the aspect "
         "ratio before reaching for larger type. Pass `column_width` to ask the sharper question: "
         "whether it clears the point size a journal requires at final size"
+    ]
+
+
+def _stroke_alpha(color: object) -> float:
+    try:
+        return float(to_rgba(color)[3])  # type: ignore[arg-type]
+    except ValueError:
+        return 0.0
+
+
+def hairline_stroke(
+    fig: Figure,
+    *,
+    column_width: float | None = None,
+    min_pt: float = HAIRLINE_MINIMUM_PT,
+) -> list[str]:
+    """A drawn stroke thinner than the journal print floor once placed at `column_width`.
+
+    Advisory by default and enforced automatically when `save(..., venue=...)` checks a target
+    publication venue. Inspects visible spines, non-backdrop lines, line collections (error bars,
+    contours), and stroked patches.
+    """
+    require(min_pt > 0, f"minimum printed stroke width must be positive, got {min_pt}")
+    if column_width is not None:
+        require(column_width > 0, f"a column width is inches on the page, got {column_width}")
+    ensure_rendered(fig)
+
+    thinnest: tuple[float, str, object] | None = None
+
+    def consider(lw: float, label: str, owner: object) -> None:
+        nonlocal thinnest
+        if lw <= 0.0:
+            return
+        if thinnest is None or lw < thinnest[0]:
+            thinnest = (lw, label, owner)
+
+    for ax in fig.axes:
+        if not ax.get_visible() or not ax.axison:
+            continue
+        for side, spine in ax.spines.items():
+            if not spine.get_visible():
+                continue
+            if spine.get_alpha() == 0 or _stroke_alpha(spine.get_edgecolor()) == 0.0:
+                continue
+            consider(float(spine.get_linewidth()), f"{side} spine", ax)
+        for line in ax.lines:
+            if not line.get_visible() or marked(line, "backdrop"):
+                continue
+            if line.get_linestyle() in ("None", "none", ""):
+                continue
+            if line.get_alpha() == 0 or _stroke_alpha(line.get_color()) == 0.0:
+                continue
+            consider(float(line.get_linewidth()), "line", ax)
+        for collection in ax.collections:
+            if not collection.get_visible() or marked(collection, "backdrop"):
+                continue
+            if not isinstance(collection, LineCollection):
+                continue
+            if collection.get_alpha() == 0 or len(collection.get_segments()) == 0:
+                continue
+            lws = collection.get_linewidth()
+            for lw in (lws,) if isinstance(lws, (int, float)) else lws:
+                consider(float(lw), "line collection", ax)
+        for patch in ax.patches:
+            if not patch.get_visible() or marked(patch, "backdrop"):
+                continue
+            if patch.get_alpha() == 0 or _stroke_alpha(patch.get_edgecolor()) == 0.0:
+                continue
+            consider(float(patch.get_linewidth()), type(patch).__name__, ax)
+
+    if thinnest is None:
+        return []
+    lw, desc, owner = thinnest
+    scale = (column_width / float(fig.get_figwidth())) if column_width is not None else 1.0
+    placed = lw * scale
+    if placed >= min_pt:
+        return []
+    prefix = panel_prefix(fig, owner)  # type: ignore[arg-type]
+    if column_width is not None:
+        return [
+            f"{prefix}the thinnest stroke ({desc}, {lw:g} pt) scales to {placed:.2f} pt when "
+            f"this {fig.get_figwidth():g} in figure is placed at {column_width:g} in, under the "
+            f"{min_pt:g} pt print floor. Thicken the stroke or place the figure wider"
+        ]
+    return [
+        f"{prefix}the thinnest stroke ({desc}, {lw:g} pt) is under the {min_pt:g} pt print "
+        "floor. Thicken the stroke so it stays visible in print and PDF viewers"
     ]
 
 

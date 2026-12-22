@@ -981,6 +981,7 @@ def the_gate() -> None:
         # which stays under the 40% unused-headroom gate while still pulling matplotlib's centred
         # y-axis title visibly above the bars' midpoint.
         ax.set_ylim(0.0, 1.05)
+        ax.set_xlabel("arm", fontsize=12, fontweight="bold")
         ax.set_ylabel("cost per task (USD)", fontsize=13, fontweight="bold")
         # A count as `str()` prints it, and a range typed with a hyphen beside a true minus sign.
         for row, note in enumerate(["n = 12500 tasks", "change -0.04 to \u22120.11"]):

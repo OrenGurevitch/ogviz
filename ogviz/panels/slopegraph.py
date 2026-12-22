@@ -31,6 +31,7 @@ from ogviz.layout.stacking import place_end_labels
 from ogviz.layout.ticks import groups_its_ticks
 from ogviz.orientation import stamp_orientation
 from ogviz.require import require
+from ogviz.tags import mark
 from ogviz.theme import INK
 
 if TYPE_CHECKING:
@@ -158,6 +159,7 @@ def slopegraph(
         )
 
     stamp_orientation(ax, "vertical")
+    mark(ax, "category_axis", False)
     positions = np.arange(len(stages), dtype=float)
     if grid:
         hairline_grid(ax, axis="y")

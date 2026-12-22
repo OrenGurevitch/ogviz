@@ -2,6 +2,8 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1217.44pt" height="610.058734pt" viewBox="0 0 1217.44 610.058734" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Every metric, one panel each</title>
+ <desc>invented scores, 95% intervals; each system keeps its hue and a panel's leader is the saturated bar | Overlap — area agreement; Detection — items found at all; Recall — of what is there; Precision — of what is claimed; Stability — across reruns: System; Agreement — two raters: System; Boundary (mm) — lower better: System; Volume error — lower better: System</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>

@@ -2,6 +2,9 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="866.16pt" height="580.608pt" viewBox="0 0 866.16 580.608" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Benchmark decomposition across five methods</title>
+ <desc>Invented numbers matching the five benchmark arms in plate 19. Shaded cells mark the strongest value in each row — including precision, boundary error, and compute, where other arms outperform the
+highlighted ensemble. An em dash marks an unmeasured quantity rather than a zero.</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
