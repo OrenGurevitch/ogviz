@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ogviz-fast-check
+        name: ruff lint + format check + basedpyright
+        entry: bash -c 'uv run ruff check ogviz examples conftest.py && uv run ruff format --check ogviz examples conftest.py && uv run basedpyright ogviz'
+        language: system
+        pass_filenames: false
+        always_run: true
