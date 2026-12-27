@@ -339,3 +339,47 @@ def test_hairline_stroke_catches_unprintable_lines_and_scales_with_column_width(
     assert shrunk and "scales to 0.20 pt" in shrunk[0], shrunk
     assert hairline_stroke(fig2, column_width=12.0) == []
     plt.close(fig2)
+
+
+def test_figure_number_in_title_is_advisory_and_enforced_on_print_venues(tmp_path) -> None:
+    from ogviz import save, titled, venue_style
+    from ogviz.qc import ADVISORY_CHECKS, CHECKS, figure_number_in_title
+
+    assert figure_number_in_title in ADVISORY_CHECKS
+    assert figure_number_in_title not in CHECKS
+
+    for bad in ("Figure 3: Accuracy across methods", "Fig. 2 - Summary", "Supplementary Fig. S1"):
+        fig, ax = plt.subplots(figsize=(6.0, 4.0))
+        ax.plot([0.0, 1.0], [0.0, 1.0])
+        fig.suptitle(bad)
+        hits = figure_number_in_title(fig)
+        assert hits and "figure number" in hits[0], (bad, hits)
+        plt.close(fig)
+
+    for ok in ("Accuracy across methods", "Figures agree across cohorts"):
+        fig, ax = plt.subplots(figsize=(6.0, 4.0))
+        ax.plot([0.0, 1.0], [0.0, 1.0])
+        fig.suptitle(ok)
+        assert figure_number_in_title(fig) == []
+        plt.close(fig)
+
+    with venue_style("nature_double") as chosen:
+        fig_j, ax_j = plt.subplots(figsize=chosen.figsize())
+        ax_j.plot([0.0, 1.0], [0.0, 1.0])
+        ax_j.set_xlabel("Time (s)")
+        ax_j.set_ylabel("Signal (mV)")
+        titled(fig_j, "Figure 1: Effect size", size=10.0)
+        fig_j.subplots_adjust(left=0.16, bottom=0.20, top=0.80, right=0.96)
+        with pytest.raises(AssertionError, match="figure_number_in_title"):
+            save(fig_j, tmp_path, "journal_bad", venue=chosen, formats=("svg",))
+        plt.close(fig_j)
+
+    with venue_style("slide") as slide_v:
+        fig_s, ax_s = plt.subplots(figsize=slide_v.figsize())
+        ax_s.plot([0.0, 1.0], [0.0, 1.0])
+        ax_s.set_xlabel("Time (s)")
+        ax_s.set_ylabel("Signal (mV)")
+        titled(fig_s, "Figure 1: Effect size", size=20.0)
+        fig_s.subplots_adjust(left=0.12, bottom=0.16, top=0.82, right=0.96)
+        save(fig_s, tmp_path, "slide_ok", venue=slide_v, formats=("svg",))
+        plt.close(fig_s)

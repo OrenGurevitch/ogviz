@@ -50,6 +50,7 @@ Apply these checks to every string rendered on a figure:
 5. **Orthogonal legends and visual hierarchy:**
    - Never mix colour, linestyle, and marker shape in one legend. Put colour in one shared `grouped_legend(fig, groups)` with bold semantic group headers, put binary linestyle toggles (dashed vs. solid) in a frameless neutral `inline_key(ax, ...)` above the panel, colour-code 2 to 3 series inline in the subtitle via `titled(..., highlights={...})` / `finish(..., highlights={...})`, or use direct end-of-line labels (`label_line_ends`, `label_band_ends`, `place_end_labels`) on slides and sparse curves.
    - Keep raw data points and primary curves forward; keep distribution fills quiet (`raincloud_panel()` or `estimation_panel()` for distribution and effect-size panels; `Band(..., inner=...)` for nested 50%/95% ribbons), use `group_brackets()` for white-background bar grouping, or let `mark_leaders()` fade non-leading bars and their error bars together.
+   - **Never silently subsample or drop data** to fix crowded or slow plots: plot every observation provided (use `rasterized=True` or density summaries for very large point clouds), and state any explicitly excluded rows in the bottom note or caption.
    - Keep all caveats, sample sizes, and secondary stats outside the plot box (in `note=` via `finish()`/`caption()` or in the manuscript caption), never in multi-line `ax.text(...)` paragraphs inside the axes. For single focal callouts use `callout_arrow()`.
    - Keep caption/note prose in sync with plotted marks (zero stale descriptions of removed error bars or bands).
 6. **Significance brackets and stars:**
@@ -58,7 +59,7 @@ Apply these checks to every string rendered on a figure:
 
 ## 3. Physical Width, Vector Output, and Mandatory Gate
 
-1. **Author at 1:1 target placement width** whenever possible (never author a 15 in canvas that silently shrinks to 6.5 in). Use `venue_style(...)` (`nature_single/double`, `science_single/2col/double/3col`, `cell_single/double`, `pnas_single/double`, `elife`, `plos_single/double`, `nih_r01`, `biorxiv`, `neurips`, `icml_single/double`, `ieee_single/double`, `word`, `slide`) to set exact width and matched font scale, and pass `venue=` to `save()` to gate both final printed font size (`type_too_small`) and minimum printed stroke width (`hairline_stroke`) automatically:
+1. **Author at 1:1 target placement width** whenever possible (never author a 15 in canvas that silently shrinks to 6.5 in). Use `venue_style(...)` (`nature_single/double`, `science_single/2col/double/3col`, `cell_single/double`, `pnas_single/double`, `elife`, `plos_single/double`, `nih_r01`, `biorxiv`, `neurips`, `icml_single/double`, `ieee_single/double`, `word`, `slide`) to set exact width and matched font scale, and pass `venue=` to `save()` to gate final printed font size (`type_too_small`), minimum stroke width (`hairline_stroke`), and baked-in `"Figure N:"` title leaks (`figure_number_in_title` on print venues) automatically:
    ```python
    with og.venue_style("word") as v:
        fig, ax = plt.subplots(figsize=v.figsize())
@@ -66,4 +67,4 @@ Apply these checks to every string rendered on a figure:
        og.save(fig, out_dir, "fig1", venue=v)
    ```
 2. **Preserve selectable vector text and grounded SVG metadata:** `use_house_style()` sets `svg.fonttype = "none"`, `pdf.fonttype = 42`, and `ps.fonttype = 42`; `save()` and `render_svg()` automatically inject grounded `<title>` and `<desc>` elements into SVG output.
-3. **Never bypass the gate:** Finalize with `finish()` (or `settle()` when building a paper figure without a baked-in suptitle) and write via `save(fig, out_dir, stem)` so all gating checks (including `non_perceptual_colormap`, `star_overhangs_bracket`, `unspaced_stars`, `undersized_stars`) and `glyphs_must_render()` run before disk output. For scripts not built with `ogviz`, run `OGVIZ_GUARD=1` or `python -m ogviz.qc script.py --json`.
+3. **Never bypass the gate:** Finalize with `finish()` (or `settle()` when building a paper figure without a baked-in suptitle) and write via `save(fig, out_dir, stem)` so all gating checks (including `non_perceptual_colormap`, `shared_colorbar_scale_mismatch`, `star_overhangs_bracket`, `unspaced_stars`, `undersized_stars`, `panel_letters_misaligned`) and `glyphs_must_render()` run before disk output. For scripts not built with `ogviz`, run `OGVIZ_GUARD=1` or `python -m ogviz.qc script.py --json`.

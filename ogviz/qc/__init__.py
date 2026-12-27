@@ -58,6 +58,7 @@ from ogviz.qc.color import (
     non_perceptual_colormap,
     series_confusable_in_greyscale,
     series_confusable_under_cvd,
+    shared_colorbar_scale_mismatch,
 )
 from ogviz.qc.ink import colliding_ink, drawn_but_invisible
 from ogviz.qc.marks import buried_baselines, dots_off_the_marks, truncated_bar_baseline
@@ -82,6 +83,7 @@ from ogviz.qc.significance import (
 )
 from ogviz.qc.typography import (
     duplicate_tick_labels,
+    figure_number_in_title,
     hairline_stroke,
     one_minus_sign,
     type_too_small,
@@ -116,6 +118,7 @@ __all__ = [
     "drawn_but_invisible",
     "duplicate_tick_labels",
     "ensure_rendered",
+    "figure_number_in_title",
     "grid_warnings",
     "hairline_stroke",
     "header_crowds_the_panels",
@@ -139,6 +142,7 @@ __all__ = [
     "rows_outside_their_panel",
     "series_confusable_in_greyscale",
     "series_confusable_under_cvd",
+    "shared_colorbar_scale_mismatch",
     "significance_gaps",
     "skipped_names",
     "stack_spacing",
@@ -170,6 +174,7 @@ CHECKS = (
     series_confusable_under_cvd,
     ambiguous_legend,
     non_perceptual_colormap,
+    shared_colorbar_scale_mismatch,
     rows_outside_their_panel,
     mean_rows_unaligned,
     ticks_in_the_headroom,
@@ -205,6 +210,7 @@ ADVISORY_CHECKS = (
     dead_space,
     type_too_small,
     hairline_stroke,
+    figure_number_in_title,
     header_crowds_the_panels,
     low_text_contrast,
     series_confusable_in_greyscale,

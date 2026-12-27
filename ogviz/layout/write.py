@@ -230,7 +230,7 @@ def _inject_svg_accessibility(svg_bytes: bytes, fig: Figure) -> bytes:
 def _venue_checks(venue: str | Venue | None) -> tuple[Callable[..., list[str]], ...]:
     if venue is None:
         return ()
-    from ogviz.qc.typography import hairline_stroke, type_too_small
+    from ogviz.qc.typography import figure_number_in_title, hairline_stroke, type_too_small
     from ogviz.theme.venues import venue as resolve_venue
 
     chosen = resolve_venue(venue)
@@ -243,7 +243,10 @@ def _venue_checks(venue: str | Venue | None) -> tuple[Callable[..., list[str]], 
 
     _check_venue_type.__name__ = "type_too_small"
     _check_venue_stroke.__name__ = "hairline_stroke"
-    return (_check_venue_type, _check_venue_stroke)
+    checks: list[Callable[..., list[str]]] = [_check_venue_type, _check_venue_stroke]
+    if chosen.forbid_figure_number:
+        checks.append(figure_number_in_title)
+    return tuple(checks)
 
 
 def render_bytes(

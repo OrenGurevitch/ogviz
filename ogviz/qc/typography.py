@@ -306,6 +306,48 @@ def hairline_stroke(
     ]
 
 
+_FIGURE_NUMBER_PREFIX = re.compile(
+    r"^\s*(?:supplementary\s+)?fig(?:ure)?\.?\s*s?\d+\b",
+    re.IGNORECASE,
+)
+
+
+def figure_number_in_title(fig: Figure) -> list[str]:
+    """A figure-level header or panel title carrying a baked-in `"Figure N:"` / `"Fig. N"` prefix.
+
+    Journal and manuscript captions supply the figure number outside the image; baking `"Figure 3:"`
+    into the figure pixels causes duplicate numbering or stale numbers when figures are reordered.
+    Advisory by default, and enforced automatically by `save(..., venue=...)` for manuscript and
+    journal venues (exempt on `slide`).
+    """
+    from ogviz.layout.bounds import figure_levels
+    from ogviz.layout.titles import axes_titles
+
+    ensure_rendered(fig)
+    complaints: list[str] = []
+    for level in figure_levels(fig):
+        for text in level.texts:
+            if not text.get_visible():
+                continue
+            content = text.get_text().strip()
+            if content and _FIGURE_NUMBER_PREFIX.match(content):
+                complaints.append(
+                    f"figure text {quoted(content)!r} bakes a figure number into the image; "
+                    "leave 'Figure N' to the manuscript caption"
+                )
+    for ax in fig.axes:
+        if not ax.get_visible():
+            continue
+        for title in axes_titles(ax):
+            content = title.get_text().strip()
+            if content and _FIGURE_NUMBER_PREFIX.match(content):
+                complaints.append(
+                    f"{panel_prefix(fig, ax)}title {quoted(content)!r} bakes a figure number into "
+                    "the image; leave 'Figure N' to the manuscript caption"
+                )
+    return complaints
+
+
 def ungrouped_thousands(fig: Figure) -> list[str]:
     """Numbers of a thousand and up printed without a separator.
 

@@ -32,6 +32,7 @@ class Venue:
     lowercase_panels: bool = False
     canvas: str = PAPER_WHITE
     min_stroke_pt: float = 0.25
+    forbid_figure_number: bool = True
 
     def figsize(self, aspect: float = 0.62) -> tuple[float, float]:
         """`(width_in, height_in)` at `aspect = height / width`."""
@@ -101,6 +102,7 @@ VENUES: dict[str, Venue] = {
         lowercase_panels=False,
         canvas=WARM_CANVAS,
         min_stroke_pt=0.5,
+        forbid_figure_number=False,
     ),
 }
 

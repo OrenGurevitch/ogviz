@@ -108,3 +108,58 @@ def test_cli_json_flag_emits_structured_report(tmp_path, capsys) -> None:
     payload = json.loads(capsys.readouterr().out)
     assert payload["total_complaints"] >= 1
     assert "non_perceptual_colormap" in payload["figures"][0]["checks"]
+
+
+def test_shared_colorbar_scale_mismatch_catches_norm_and_cmap_drift() -> None:
+    from ogviz import assert_clean
+    from ogviz.qc import CHECKS, shared_colorbar_scale_mismatch
+
+    assert shared_colorbar_scale_mismatch in CHECKS
+
+    # Two sibling panels under one colorbar with mismatched vmin/vmax are refused.
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.0, 4.0))
+    im1 = ax1.imshow(np.linspace(0.0, 1.0, 16).reshape(4, 4), cmap="viridis", vmin=0.0, vmax=1.0)
+    im2 = ax2.imshow(np.linspace(0.0, 3.0, 16).reshape(4, 4), cmap="viridis", vmin=0.0, vmax=3.0)
+    fig.colorbar(im1, ax=[ax1, ax2])
+    hits = shared_colorbar_scale_mismatch(fig)
+    assert hits and "[0, 3]" in hits[0] and "[0, 1]" in hits[0], hits
+    with pytest.raises(AssertionError, match="shared_colorbar_scale_mismatch"):
+        assert_clean(fig)
+
+    im2.set_clim(0.0, 1.0)
+    assert shared_colorbar_scale_mismatch(fig) == []
+    plt.close(fig)
+
+    # Grayscale anatomical underlays with distinct windows under a coloured overlay stay quiet.
+    fig_mri, (m1, m2) = plt.subplots(1, 2, figsize=(8.0, 4.0))
+    m1.imshow(np.linspace(0.0, 100.0, 16).reshape(4, 4), cmap="gray", vmin=0.0, vmax=100.0)
+    ov1 = m1.imshow(
+        np.linspace(-40.0, 40.0, 16).reshape(4, 4), cmap="RdBu_r", vmin=-40.0, vmax=40.0
+    )
+    m2.imshow(np.linspace(0.0, 500.0, 16).reshape(4, 4), cmap="gray", vmin=0.0, vmax=500.0)
+    ov2 = m2.imshow(
+        np.linspace(-40.0, 40.0, 16).reshape(4, 4), cmap="RdBu_r", vmin=-40.0, vmax=40.0
+    )
+    fig_mri.colorbar(ov1, ax=[m1, m2])
+    assert shared_colorbar_scale_mismatch(fig_mri) == []
+    ov2.set_clim(-10.0, 10.0)
+    assert shared_colorbar_scale_mismatch(fig_mri), "mismatched quantitative overlay must be caught"
+    plt.close(fig_mri)
+
+    # A second panel using a different non-grayscale colormap under one sole colorbar is caught.
+    fig_cm, (c1, c2) = plt.subplots(1, 2, figsize=(8.0, 4.0))
+    i1 = c1.imshow(np.eye(4), cmap="viridis", vmin=0.0, vmax=1.0)
+    c2.imshow(np.eye(4), cmap="plasma", vmin=0.0, vmax=1.0)
+    fig_cm.colorbar(i1, ax=[c1, c2])
+    hits_cm = shared_colorbar_scale_mismatch(fig_cm)
+    assert hits_cm and "'plasma'" in hits_cm[0] and "'viridis'" in hits_cm[0], hits_cm
+    plt.close(fig_cm)
+
+    # Dedicated colorbars per panel allow independent scales.
+    fig_sep, (s1, s2) = plt.subplots(1, 2, figsize=(8.0, 4.0))
+    a1 = s1.imshow(np.eye(4), cmap="viridis", vmin=0.0, vmax=1.0)
+    a2 = s2.imshow(np.eye(4) * 5.0, cmap="viridis", vmin=0.0, vmax=5.0)
+    fig_sep.colorbar(a1, ax=s1)
+    fig_sep.colorbar(a2, ax=s2)
+    assert shared_colorbar_scale_mismatch(fig_sep) == []
+    plt.close(fig_sep)

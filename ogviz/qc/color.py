@@ -403,3 +403,101 @@ def series_confusable_in_greyscale(
                     "vary lightness, dash pattern, or marker"
                 )
     return complaints
+
+
+_GRAYSCALE_CMAPS = frozenset({"gray", "gray_r", "greys", "greys_r", "gist_gray", "binary"})
+
+
+def _panel_scalar_mappables(ax) -> list:
+    """Visible scalar-mapped artists on `ax` (ignoring pre-coloured RGBA overlays)."""
+    from matplotlib.cm import ScalarMappable
+
+    found = []
+    for image in ax.images:
+        if not image.get_visible():
+            continue
+        arr = image.get_array()
+        if arr is not None and np.asarray(arr).ndim >= 3:
+            continue  # pre-coloured RGB/RGBA image, not scalar-mapped
+        found.append(image)
+    for collection in ax.collections:
+        if not collection.get_visible() or not isinstance(collection, ScalarMappable):
+            continue
+        if collection.get_array() is None:
+            continue
+        found.append(collection)
+    return found
+
+
+def _limits_close(a: tuple[float, float], b: tuple[float, float]) -> bool:
+    span = max(abs(a[1] - a[0]), abs(b[1] - b[0]), 1.0)
+    tol = 1e-6 * span
+    return abs(a[0] - b[0]) <= tol and abs(a[1] - b[1]) <= tol
+
+
+def shared_colorbar_scale_mismatch(fig: Figure) -> list[str]:
+    """Sibling image or heatmap panels sharing one colourbar whose `vmin`/`vmax` or colormap drift.
+
+    When a figure draws a single colourbar for a colormap, every panel using that colormap is read
+    against that colourbar's range. If another panel silently auto-scales to a different `(vmin,
+    vmax)` (or uses a different non-grayscale colormap under a single figure colourbar), the
+    colourbar mislabels the data. Panels with their own dedicated colourbars and grayscale
+    anatomical underlays beneath coloured quantitative overlays are left alone.
+    """
+    from ogviz.layout.frame import is_color_scale
+
+    ensure_rendered(fig)
+    by_cmap: dict[str, list] = {}
+    all_cbs: list = []
+    for ax in fig.axes:
+        if not ax.get_visible() or not is_color_scale(ax):
+            continue
+        cb = getattr(ax, "_colorbar", None)
+        if cb is None or cb.mappable is None:
+            continue
+        cmap_name = str(cb.mappable.get_cmap().name)
+        by_cmap.setdefault(cmap_name, []).append(cb)
+        all_cbs.append(cb)
+    if not all_cbs:
+        return []
+
+    unique_cbs = {name: group[0] for name, group in by_cmap.items() if len(group) == 1}
+    single_cb = all_cbs[0] if len(all_cbs) == 1 else None
+    single_cmap = str(single_cb.mappable.get_cmap().name) if single_cb is not None else None
+
+    complaints: list[str] = []
+    for ax in fig.axes:
+        if not ax.get_visible() or is_color_scale(ax):
+            continue
+        mappables = _panel_scalar_mappables(ax)
+        for mappable in mappables:
+            cmap_name = str(mappable.get_cmap().name)
+            cb = unique_cbs.get(cmap_name)
+            if cb is not None:
+                ref_vmin = cb.mappable.norm.vmin
+                ref_vmax = cb.mappable.norm.vmax
+                vmin = mappable.norm.vmin
+                vmax = mappable.norm.vmax
+                if ref_vmin is None or ref_vmax is None or vmin is None or vmax is None:
+                    continue
+                ref_pair = (float(ref_vmin), float(ref_vmax))
+                own_pair = (float(vmin), float(vmax))
+                if not _limits_close(ref_pair, own_pair):
+                    complaints.append(
+                        f"{panel_prefix(fig, ax)}uses colour scale [{own_pair[0]:g}, "
+                        f"{own_pair[1]:g}] ({cmap_name}) while the shared colourbar shows "
+                        f"[{ref_pair[0]:g}, {ref_pair[1]:g}]; pass shared vmin/vmax or give each "
+                        "panel its own colourbar"
+                    )
+            elif (
+                single_cb is not None
+                and single_cmap is not None
+                and len(mappables) == 1
+                and cmap_name.lower() not in _GRAYSCALE_CMAPS
+                and single_cmap.lower() not in _GRAYSCALE_CMAPS
+            ):
+                complaints.append(
+                    f"{panel_prefix(fig, ax)}uses colormap {cmap_name!r} while the figure's sole "
+                    f"colourbar uses {single_cmap!r}; align colormaps or draw a second colourbar"
+                )
+    return complaints
