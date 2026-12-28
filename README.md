@@ -21,7 +21,7 @@ When an analysis pipeline or coding agent regenerates figures on every run, layo
 
 Asking a vision LLM to inspect a saved JPEG is slow, stochastic, burns API tokens, and routinely misses subtle overlaps or colour-vision failures. Static source linters miss everything decided at render time (font metrics, wrapping, clipping, z-order, and alpha compositing).
 
-`ogviz` takes the opposite approach: deterministic code, perceptual colour math, and rendered-pixel measurement before a file ever reaches disk. It executes with zero LLM calls, runs in milliseconds, and works on any Matplotlib script whether `ogviz` drew the figure or not.
+`ogviz` takes the opposite approach: deterministic code, perceptual colour math, and rendered-pixel measurement before a file ever reaches disk. It executes with zero LLM calls, runs in milliseconds, and works on any Matplotlib script with a single environment variable (`OGVIZ_GUARD=1`) and zero code edits.
 
 ![Side-by-side comparison of a figure rejected by the gate and the repaired version](examples/out/13_the_gate.png)
 
@@ -40,7 +40,7 @@ Asking a vision LLM to inspect a saved JPEG is slow, stochastic, burns API token
 | **Distorted baselines & broken geometry** | Catches zero-grounded bars on a cropped baseline (`truncated_bar_baseline`), spines or reference thresholds hidden behind higher-z-order marks (`buried_baselines`), jittered dots inside central mean/IQR lanes (`dots_off_the_marks`), misaligned panel letters across grid rows or columns (`panel_letters_misaligned`), axis labels centred on padded headroom instead of marks (`value_label_off_its_marks`), and significance stars that touch brackets, lack spacing, shrink below panel type, or overhang bracket spans (`significance_gaps`, `unspaced_stars`, `undersized_stars`, `star_overhangs_bracket`). |
 | **Typography, print scaling & stale numbers** | Flags mixed ASCII hyphens vs. Unicode minus `−` (`one_minus_sign`), ungrouped thousands while sparing years and hyphenated IDs like `sub-1007` (`ungrouped_thousands`), adjacent ticks rounding to identical strings (`duplicate_tick_labels`), and untitled category axes (`category_axis_untitled`). Passing `venue=` with `venue_style()` enforces exact 1:1 journal column widths, printed font and stroke floors (`type_too_small`, `hairline_stroke`), and baked-in `"Figure N:"` title bans (`figure_number_in_title`). `assert_printed()` verifies that formatted numbers from a source table actually rendered on the canvas. |
 
-Run `uv run python -m ogviz.qc --list-checks` to print every gate, `--thorough`, and advisory check along with its exact check ID.
+Run `uv run ogviz-qc --list-checks` (or `uv run python -m ogviz.qc --list-checks`) to print every gate, `--thorough`, and advisory check along with its exact check ID.
 
 ---
 
@@ -48,28 +48,28 @@ Run `uv run python -m ogviz.qc --list-checks` to print every gate, `--thorough`,
 
 ## Drop-in Usage (Any Matplotlib Script)
 
-Audit or repair an existing script without changing a line of plotting code:
+Gate, audit, or repair any plain Matplotlib script with zero code edits and no `import ogviz`:
 
 ```bash
-# Audit any plain Matplotlib script (zero code edits, no ogviz import required)
-uv run python -m ogviz.qc make_figures.py
+# Gate every fig.savefig call via a zero-overhead startup hook (zero edits, no import ogviz)
+OGVIZ_GUARD=1 uv run python make_figures.py
+
+# Audit an existing Matplotlib script via the CLI (or `python -m ogviz.qc`)
+uv run ogviz-qc make_figures.py
 
 # Add per-artist occlusion checks (renders once per candidate mark)
-uv run python -m ogviz.qc make_figures.py --thorough
+uv run ogviz-qc make_figures.py --thorough
 
 # Auto-repair presentation defects into out/ and report what still needs a decision
-uv run python -m ogviz.qc make_figures.py --fix out/
+uv run ogviz-qc make_figures.py --fix out/
 
 # Emit structured JSON keyed by check name for CI pipelines and coding agents
-uv run python -m ogviz.qc make_figures.py --json
-
-# Gate every fig.savefig call automatically in any script that imports ogviz (no savefig rewrites)
-OGVIZ_GUARD=1 uv run python make_figures.py
+uv run ogviz-qc make_figures.py --json
 ```
 
 `--fix` (and `ogviz.qc.repair`) applies only presentation repairs with a single defensible answer (moving free labels off data marks, adding canvas-colour knockouts behind labels crossing gridlines, raising buried spines and thresholds, grouping default thousands ticks, and re-centring axis labels on their marks). It never moves data marks or alters axis limits, and leaves design choices to the author.
 
-`--json` returns structured per-figure diagnostics keyed by check name, pixel overlap counts, and remaining complaints after `--fix`, so CI jobs and coding agents fix regressions from exact geometry errors rather than guessing from screenshots. Run `uv run python -m ogviz.qc --help` for all CLI flags.
+`--json` returns structured per-figure diagnostics keyed by check name, pixel overlap counts, and remaining complaints after `--fix`, so CI jobs and coding agents fix regressions from exact geometry errors rather than guessing from screenshots. Run `uv run ogviz-qc --help` for all CLI flags.
 
 From Python, configure waivers, custom `(fig) -> list[str]` rules, venue print floors, and source-number verification directly:
 
@@ -118,6 +118,7 @@ Every plate below is generated by `examples/` and passes the full gate on CI.
 
 ```bash
 uv add "ogviz @ git+https://github.com/OrenGurevitch/ogviz"
+# or: pip install "git+https://github.com/OrenGurevitch/ogviz"
 ```
 
 Requires Python ≥ 3.12 and matplotlib ≥ 3.10.
