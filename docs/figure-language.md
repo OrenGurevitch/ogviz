@@ -16,7 +16,7 @@ Adapt what lives inside the figure to how the reader encounters it.
 | **Legends vs. direct labels** | Separate channels: shared `grouped_legend()` for colour + frameless `inline_key()` for linestyle | Same orthogonal keys + matching inline colour cues in takeaway bullets | Direct end-of-line labels (`label_line_ends`, `label_band_ends`) or inline `titled(..., highlights=...)` | Direct labels or inline `highlights=` for 4 or fewer series; unboxed legend otherwise |
 | **In-plot text** | Direct data/point labels only; never caveats or prose paragraphs inside axes | Direct data labels + 1 to 2 focal callouts (`callout_arrow()`) | 1 focal callout max (`callout_arrow()`); zero clutter | Direct value labels only; move notes to `note=` below |
 | **Bottom note / caption** | Outside image in manuscript text: bold finding sentence first, then operational details | 2 to 3 concise takeaway bullets below figure | No paper caption on screen; move details to speaker notes | Muted `note=` via `finish()` / `caption()`: source, `n`, error bars, caveats |
-| **`ogviz` scale preset** | `venue_style("nature_double" \| "neurips" \| "word")` or `use_house_style(PAPER_WHITE, scale="paper")` | Uniform scaling at target print width | `venue_style("slide")` or `use_house_style(scale="slide")` | `use_house_style(scale="plate")` |
+| **`ogviz` scale preset** | `venue_style("nature_double" \| "neurips" \| "word")` (see `ogviz.VENUES` for all 22 presets) or `use_house_style(PAPER_WHITE, scale="paper")` | Uniform scaling at target print width | `venue_style("slide")` or `use_house_style(scale="slide")` | `use_house_style(scale="plate")` |
 
 ## 2. Titles, Subtitles, and Panel Headers
 
@@ -30,7 +30,7 @@ Adapt what lives inside the figure to how the reader encounters it.
 
 - **Use plain, reader-facing `Quantity (unit)` phrasing.** State what was measured and its unit (`"Heart rate (bpm)"`, `"Reaction time (ms)"`, `"Cumulative operations"`). Keep internal pipeline slugs, script names, version tags, and run identifiers (`"v3_final"`, `"model_a_opt"`, `"run04_raw"`) out of axis titles, tick labels, and legends; record internal identifiers in code or captions only if needed for traceability.
 - **Never double-encode units.** If every tick carries `%` or `×`, do not repeat `(%)` or `(×)` in the axis title unless needed to resolve ambiguity. Conversely, when ticks are bare numbers (`0, 50, 100`), put the unit in the axis title (`"Accuracy (%)"`).
-- **Always title category axes.** Every bar, violin, or grouped categorical plot needs a plain category-axis title (`"Method"`, `"Condition"`, `"Region"`, or a figure-level `supxlabel`) on the bottom row. `category_axis_untitled` enforces this across high-level panels, low-level `ogviz.marks.violin()`, and plain Matplotlib bar or categorical panels; `value_axis_untitled` advises on untitled numeric axes (and can be promoted to a gate via `extra_checks=[value_axis_untitled]`).
+- **Always title category axes.** Every bar, violin, or grouped categorical plot needs a plain category-axis title (`"Method"`, `"Condition"`, `"Region"`, or a figure-level `supxlabel`) on the bottom row. `category_axis_untitled` enforces this across high-level panels, low-level `ogviz.marks.violin()`, and plain Matplotlib bar or categorical panels; `ogviz.qc.value_axis_untitled` advises on untitled numeric axes (and can be promoted to a gate via `extra_checks=[ogviz.qc.value_axis_untitled]`).
 - **Keep math notation synced with prose.** Use the exact symbol spelling and case that appear in the surrounding text (for example, italic math symbols via matplotlib mathtext such as `r"Timestep $t$"`), and write exponents with mathtext (`r"$\mathregular{s^{-1}}$"`) rather than Unicode superscripts that display fonts may lack (`glyphs_must_render` catches missing glyphs).
 - **Adapt colorbars to layout.** Use `color_scale(..., orientation="horizontal")` beneath multi-panel image plates when vertical colorbars would invert or crowd pole labels. Always typeset negative bounds with U+2212 and keep zero unsigned (`0`, never `+0`).
 
@@ -39,7 +39,7 @@ Adapt what lives inside the figure to how the reader encounters it.
 - **Pick 3 to 5 round ticks.** Use `value_ticks()`, `scale_ticks()`, or `ceiling_ticks()` so adjacent panels share round steps and identical tick counts (`panels_disagree_about_ticks` catches drift across a row).
 - **Replace raw scientific notation and four-digit prefixes with compact suffixes:**
   - Large counts and budgets: `si_ticks(ax, axis="x")` (`0`, `50k`, `200G`, `1T`, `10T`, never `10000G` or `1e12`).
-  - Proportions and log-scale fractions: `percent_ticks(ax, axis="y", fraction=True)` (`0.1%`, `1%`, `10%`, `100%`, never `1e-3`..`1e0`).
+  - Proportions and log-scale fractions: `percent_ticks(ax, axis="y", fraction=True)` (`0.1%`, `1%`, `10%`, `100%`, never `1e-3` to `1e0`).
   - Ratios and speedups: `multiplier_ticks(ax, axis="y")` (`1×`, `5×`, `10×` with real multiplication sign `U+00D7`).
 - **Keep numeric typography consistent across the entire figure:**
   - True Unicode minus (`−`, U+2212) everywhere via `format_value()` and `typeset()` (`one_minus_sign` enforces consistency across axes, titles, subtitles, annotations, and legends).
@@ -58,13 +58,13 @@ Adapt what lives inside the figure to how the reader encounters it.
   - Plot individual data points and primary summary curves at full contrast (`raincloud_panel()` and `estimation_panel()` separate raw points, density slabs, and uncertainty intervals; `Band(..., inner=...)` layers inner quantiles inside outer ribbons).
   - Use `group_brackets()` for white-background bar grouping beneath the x-axis, or let `mark_leaders()` fade non-leading bars and their error bars together so secondary intervals do not out-shout the leader.
   - Use perceptually uniform colormaps (`non_perceptual_colormap` rejects `jet`, `rainbow`, and `hsv`).
-- **Keep significance stars legible.** Format multi-star marks with `spaced_stars()` at `STAR_SIZE` inside brackets wider than the rendered star ink (`unspaced_stars`, `undersized_stars`, and `star_overhangs_bracket` enforce all three).
+- **Keep significance stars legible.** Format multi-star marks with `spaced_stars()` at `ogviz.significance.STAR_SIZE` inside brackets wider than the rendered star ink (`unspaced_stars`, `undersized_stars`, and `star_overhangs_bracket` enforce all three).
 - **Maintain cross-figure consistency.** Use one mark grammar, colour mapping, and condition order across every figure in a document unless the data type forces a different chart form. Favour balanced multi-panel grids (`2 x 3`, `2 x 2`, `1 x 3`) over ragged orphan-cell layouts (`2, 2, 1`).
 
 ## 6. Physical Scaling and Print Legibility
 
 - **Author at 1:1 target placement width.** Decide final printed width before picking font sizes so a figure authored at 15 inches is never silently shrunk to 6.5 inches (turning 10 pt text into 4.3 pt).
-  - Use `venue_style("nature_double" | "nature_single" | "neurips" | "ieee_double" | "word" | "slide")` to set exact column width and matched typography scale, and pass `venue=` to `save()` / `render_svg()` to check `type_too_small(fig, column_width=..., min_pt=...)` automatically.
+  - Use `venue_style(...)` (22 built-in presets in `ogviz.VENUES`, including `"nature_double"`, `"nature_single"`, `"neurips"`, `"ieee_double"`, `"word"`, and `"slide"`) to set exact column width and matched typography scale, and pass `venue=` to `save()`, `render_svg()`, or `render_bytes()` to check `ogviz.qc.type_too_small(fig, column_width=..., min_pt=...)`, `hairline_stroke`, and (on print venues) `figure_number_in_title` automatically.
   - Large standalone plates: default `scale="plate"`.
 - **Export selectable vector text and grounded SVG metadata.** `use_reproducible_svg()` sets `svg.fonttype = "none"`, `pdf.fonttype = 42`, and `ps.fonttype = 42`, keeping text selectable in SVG, PDF, and EPS outputs; `save()` and `render_svg()` inject grounded `<title>` and `<desc>` elements into SVGs automatically.
 

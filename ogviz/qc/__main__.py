@@ -184,8 +184,11 @@ def _report_one(
     # is WRITTEN under comes in from `_unique_filenames`, which is the only place that can see
     # whether another figure claimed it first.
     label = str(figure.get_label() or f"figure_{index + 1}")
-    print(f"{label}:")
     found = audit(figure, thorough=thorough, skip=skip)
+    if not found and destination is None:
+        print(f"{label}: ok")
+        return 0
+    print(f"{label}:")
     for line in group_by_subject(found):
         print(f"  - {line}")
 
@@ -356,7 +359,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         for index, (figure, name) in enumerate(zip(figures, names, strict=True))
     )
     tail = "outstanding" if destination is not None else ""
-    print(f"\n{len(figures)} figure(s), {outstanding} complaint(s) {tail}".rstrip())
+    prefix = "\n" if outstanding or destination is not None else ""
+    print(f"{prefix}{len(figures)} figure(s), {outstanding} complaint(s) {tail}".rstrip())
     return 1 if outstanding else 0
 
 

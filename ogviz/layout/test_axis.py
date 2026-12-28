@@ -257,10 +257,10 @@ def test_bar_panel_label_centres_on_visible_tick_scale_not_tallest_bar() -> None
     from ogviz import Series, bar_panel
 
     fig, ax = plt.subplots(figsize=(4.5, 4.5))
-    bar_panel(ax, [Series("Prevalence", [44.0, 29.0], ["#6E8EA8", "#D47A53"])], ["A", "B"])
+    bar_panel(ax, [Series("Rate", [44.0, 29.0], ["#6E8EA8", "#D47A53"])], ["A", "B"])
     ax.set_ylim(0.0, 62.0)
     ax.set_yticks([0.0, 20.0, 40.0, 60.0])
-    ax.set_ylabel("Pooled Long COVID prevalence (%)")
+    ax.set_ylabel("Pooled response rate (%)")
     settle_axis_labels(fig)
     fig.canvas.draw()
 
@@ -282,7 +282,7 @@ def test_shared_zero_scatter_and_upper_line_panel_stay_centred_on_ticks() -> Non
     ax_high.plot([0.0, 5.0], [4.4, 9.6])
     ax_high.set_ylim(0.0, 11.2)
     ax_high.set_yticks([0.0, 2.0, 4.0, 6.0, 8.0, 10.0])
-    ax_high.set_ylabel("Residual SD (ppb)")
+    ax_high.set_ylabel("Residual SD (units)")
 
     settle_axis_labels(fig)
     fig.canvas.draw()
