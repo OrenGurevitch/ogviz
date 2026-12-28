@@ -7,14 +7,26 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Oren Gurevitch" }]
 requires-python = ">=3.12"
+keywords = [
+    "matplotlib",
+    "visualization",
+    "scientific-figures",
+    "quality-control",
+    "typography",
+    "colorblind-safe",
+    "data-visualization",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Framework :: Matplotlib",
     "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
     # Omit `License :: OSI Approved :: ...` because PyPI rejects packages that declare both an
     # SPDX `license` expression and a legacy license classifier.
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering :: Visualization",
+    "Typing :: Typed",
 ]
 
 dependencies = [
@@ -27,7 +39,12 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/OrenGurevitch/ogviz"
 Source = "https://github.com/OrenGurevitch/ogviz"
+Documentation = "https://github.com/OrenGurevitch/ogviz/blob/main/docs/figure-language.md"
+Gallery = "https://github.com/OrenGurevitch/ogviz/blob/main/examples/README.md"
 Issues = "https://github.com/OrenGurevitch/ogviz/issues"
+
+[project.scripts]
+ogviz-qc = "ogviz.qc.__main__:main"
 
 [project.optional-dependencies]
 dev = ["basedpyright>=1.31", "pytest>=8", "ruff>=0.6", "rust-just>=1.36"]
@@ -40,6 +57,11 @@ build-backend = "hatchling.build"
 packages = ["ogviz"]
 # Keep tests out of the wheel (enforced against `python_files` by `ogviz/test_packaging.py`).
 exclude = ["**/test_*.py"]
+
+[tool.hatch.build.targets.wheel.force-include]
+# Installed at site-packages root so `OGVIZ_GUARD=1` activates the savefig gate on any script
+# without requiring `import ogviz`; zero import cost when `OGVIZ_GUARD` is unset.
+"ogviz/ogviz_guard.pth" = "ogviz_guard.pth"
 
 [tool.ruff]
 line-length = 100

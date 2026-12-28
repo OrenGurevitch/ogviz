@@ -12,8 +12,10 @@ helper that saves for you.
     import ogviz
     ogviz.guard()          # from here on, every savefig is audited
 
-or, with no code change at all, set `OGVIZ_GUARD=1` in the environment and importing ogviz turns it
-on. That is the form for CI and for a paper build, where the point is that nobody has to remember.
+or, with no code change at all (and no `import ogviz`), set `OGVIZ_GUARD=1` in the environment:
+the installed `ogviz_guard.pth` startup hook loads `ogviz` and turns the guard on before the script
+runs, while leaving interpreter startup untouched when `OGVIZ_GUARD` is unset. That is the form for
+CI and for a paper build, where the point is that nobody has to remember.
 
 WHY IT IS NOT ON FOR A BARE IMPORT. A library that silently changes matplotlib's behaviour the
 moment it is imported is a bad neighbour: it would fail saves in code that never asked for it, break

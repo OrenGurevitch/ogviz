@@ -342,3 +342,14 @@ def test_a_target_that_produces_no_figures_says_so_and_exits_nonzero(tmp_path, c
         sys.path.remove(str(tmp_path))
         plt.close("all")
     assert "produced no figures" in capsys.readouterr().out
+
+
+def test_passing_script_output_has_no_stray_blank_line(tmp_path, capsys) -> None:
+    """A passing script prints `<label>: ok` followed directly by the summary count."""
+    script = _script(tmp_path, "if __name__ == '__main__':\n    draw()\n")
+    try:
+        assert main([str(script)]) == 0
+    finally:
+        _cleanup_script_run()
+    out = capsys.readouterr().out
+    assert out == "figure_1: ok\n1 figure(s), 0 complaint(s)\n", repr(out)

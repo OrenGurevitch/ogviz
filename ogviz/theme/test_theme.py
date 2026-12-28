@@ -166,8 +166,8 @@ def test_the_halves_do_not_overlap() -> None:
     Measured from MATPLOTLIB'S DEFAULTS, not from the rcParams in force. The autouse `house_style`
     fixture has already applied both halves before this test runs, so a snapshot taken then already
     holds every house value and a key a half re-writes to the same value never registers as
-    changed. Under that harness the test passed while the halves overlapped on two keys — the exact
-    trap CLAUDE.md records — and it could not have caught a third.
+    changed. Under that harness the test passed while the halves overlapped on two keys (the
+    autouse-fixture trap) and it could not have caught a third.
 
     The two keys they DO share are `use_reproducible_svg`'s, which both halves call on purpose (its
     docstring says why). So the invariant is not "no overlap" but "the overlap is exactly that

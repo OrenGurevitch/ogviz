@@ -279,3 +279,51 @@ def test_a_wrapper_installed_after_import_is_kept_under_the_guard(tmp_path) -> N
         assert Figure.savefig is wrapper, "unguard put back something other than what it found"
     finally:
         Figure.savefig = theirs  # type: ignore[method-assign]
+
+
+def test_pth_hook_does_not_import_ogviz_when_unset_or_disabled() -> None:
+    """When `OGVIZ_GUARD` is unset or off, the startup `.pth` hook adds zero import cost."""
+    import subprocess
+    import sys
+
+    for value in (None, "", "0", "off", "false", "no"):
+        env = {k: v for k, v in os.environ.items() if k != ENV_VAR}
+        if value is not None:
+            env[ENV_VAR] = value
+        run = subprocess.run(
+            [sys.executable, "-c", "import sys; assert 'ogviz' not in sys.modules"],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        assert run.returncode == 0, f"OGVIZ_GUARD={value!r}: {run.stderr}"
+
+
+def test_pth_hook_gates_plain_matplotlib_script_without_importing_ogviz(tmp_path) -> None:
+    """With `OGVIZ_GUARD=1`, a plain Matplotlib script with zero `import ogviz` is gated."""
+    import subprocess
+    import sys
+
+    script = tmp_path / "plain_mpl.py"
+    target = tmp_path / "rejected.png"
+    script.write_text(
+        "import matplotlib\n"
+        "matplotlib.use('Agg')\n"
+        "import matplotlib.pyplot as plt\n"
+        "fig, ax = plt.subplots(figsize=(4.0, 3.0))\n"
+        "ax.plot([0.0, 1.0], [0.0, 1.0])\n"
+        "ax.text(1.0, 0.9, 'a label that runs past the right edge of the figure', ha='left')\n"
+        f"fig.savefig({str(target)!r})\n"
+    )
+    env = {**os.environ, ENV_VAR: "1"}
+    run = subprocess.run(
+        [sys.executable, str(script)],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert run.returncode != 0, (
+        "expected plain Matplotlib script to be rejected under OGVIZ_GUARD=1"
+    )
+    assert "FigureRejectedError" in run.stderr, run.stderr
+    assert not target.exists(), "a rejected figure must not reach disk"

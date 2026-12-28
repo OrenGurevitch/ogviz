@@ -1,0 +1,1 @@
+import os; os.environ.get("OGVIZ_GUARD", "").strip().lower() not in ("", "0", "false", "off", "no") and __import__("ogviz")

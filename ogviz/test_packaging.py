@@ -97,3 +97,10 @@ def test_the_python_floor_is_stated_where_a_reader_will_look(config: dict) -> No
     floor = config["project"]["requires-python"].lstrip(">=")
     readme = (Path(__file__).resolve().parent.parent / "README.md").read_text()
     assert f"Python ≥ {floor}" in readme, f"README.md should state Python ≥ {floor}"
+
+
+def test_guard_pth_hook_is_force_included_at_site_packages_root(config: dict) -> None:
+    """`ogviz_guard.pth` lands at site-packages root so `OGVIZ_GUARD=1` needs no import."""
+    force_include = config["tool"]["hatch"]["build"]["targets"]["wheel"].get("force-include", {})
+    assert force_include.get("ogviz/ogviz_guard.pth") == "ogviz_guard.pth"
+    assert (Path(__file__).resolve().parent / "ogviz_guard.pth").exists()

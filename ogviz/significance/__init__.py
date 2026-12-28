@@ -278,9 +278,9 @@ def settle_bracket_labels(fig: Figure) -> list[str]:
     of air" means anything. Anything that rescales the value axis afterwards — `ax.margins`,
     a `tight_layout`, a shared scale applied across a grid — moves the bracket through the data
     transform while the ink offset, measured in points, stays put. The gap therefore changes, and it
-    changes by DIFFERENT amounts for labels set at different sizes: on a real figure whose builder
-    called `ax.margins(y=0.36)` after drawing, the asterisks ended 7.5 px above their brackets and
-    the smaller `n.s.` 0.9 px above its own — touching.
+    changes by DIFFERENT amounts for labels set at different sizes: when a builder expands axis
+    margins after drawing, larger star labels drift well above their brackets while smaller `n.s.`
+    labels collapse onto the bracket line.
 
     Re-settling at save time makes the placement independent of what a caller does next — the same
     argument that moved the caption out of `panel_row` and into `settle_caption`.

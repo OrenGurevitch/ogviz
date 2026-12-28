@@ -61,7 +61,7 @@ def test_a_short_column_is_not_told_to_tighten_the_shared_scale() -> None:
     column reads as an axis half empty above everything drawn and `unused_value_headroom` reports
     it — advice that, taken, would break the only thing the figure is for.
     """
-    rows = ("Pooled", "Long COVID", "Control")
+    rows = ("Pooled", "Treated", "Control")
     legs = (
         _leg(*(Estimate(row, -0.30, (-0.64, -0.02), "#000000") for row in rows)),
         _leg(*(Estimate(row, 0.05, (-0.10, 0.20), "#000000") for row in rows)),
