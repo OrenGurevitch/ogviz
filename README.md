@@ -2,18 +2,92 @@
 
 # ogviz
 
-**Matplotlib figure primitives paired with a rendered-pixel and geometry gate that refuses to write a defective file.**
+**Deterministic rendered-pixel, colour-math, and artist-geometry QC for Matplotlib, paired with statistical and imaging figure primitives.**
+
+*No vision LLM. No screenshot prompts. Renders in memory and refuses to write a defective figure to disk.*
 
 [![check](https://github.com/OrenGurevitch/ogviz/actions/workflows/check.yml/badge.svg)](https://github.com/OrenGurevitch/ogviz/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Showcase](#showcase) · [The Gate](#the-gate) · [Quickstart](#quickstart) · [Primitives](#primitives) · [Figure Language](docs/figure-language.md) · [Gallery](examples/README.md)
+[Why ogviz](#why-ogviz) · [The Gate](#the-gate) · [Drop-in Usage](#drop-in-usage) · [Showcase](#showcase) · [Quickstart](#quickstart) · [Primitives](#primitives) · [Figure Language](docs/figure-language.md) · [Gallery](examples/README.md)
 
 </div>
 
 ---
 
+## Why ogviz
+
+When an analysis pipeline or coding agent regenerates figures on every run, layout regressions pass without raising an error: tick labels collide, a reference threshold disappears behind bars, a cropped bar axis distorts length ratios, or two series merge under colour-vision deficiency.
+
+Asking a vision LLM to inspect a saved JPEG is slow, stochastic, burns API tokens, and routinely misses subtle overlaps or colour-vision failures. Static source linters miss everything decided at render time (font metrics, wrapping, clipping, z-order, and alpha compositing).
+
+`ogviz` takes the opposite approach: deterministic code, perceptual colour math, and rendered-pixel measurement before a file ever reaches disk. It executes with zero LLM calls, runs in milliseconds, and works on any Matplotlib script whether `ogviz` drew the figure or not.
+
+![Side-by-side comparison of a figure rejected by the gate and the repaired version](examples/out/13_the_gate.png)
+
+---
+
+<a id="the-gate"></a>
+
+## What the Gate Catches Deterministically
+
+`ogviz` renders the figure on an Agg canvas in memory, inspects the pixel buffer and live Matplotlib artists, and raises a structured refusal naming every failing check before writing a byte to disk.
+
+| What breaks in real figures | How `ogviz` catches it in code and pixels |
+|---|---|
+| **Overlapping ink & hidden marks** | Bounding boxes filter candidate pairs; each candidate is rendered alone against the bare Agg frame (`buffer_rgba`) to count actual intersecting ink pixels (`colliding_ink`). Missing font glyphs ("tofu boxes") are caught on first render (`glyphs_must_render`), and `--thorough` checks per-artist RGB colour contribution to flag marks covered by other artists (`drawn_but_invisible`). |
+| **Colour-vision, contrast & scale drift** | Linearises sRGB into LMS cone space (Viénot, Brettel & Mollon matrices) to flag legend pairs that separate for normal vision yet collapse under deuteranopia, protanopia, or tritanopia (`series_confusable_under_cvd`). Also checks duplicate or indistinguishable legend swatches (`ambiguous_legend`), WCAG 3 APCA text contrast `Lc` (`low_text_contrast`), Rec. 709 greyscale luminance (`series_confusable_in_greyscale`), rainbow colormaps (`non_perceptual_colormap`), and mismatched `vmin`/`vmax` across panels sharing a colourbar (`shared_colorbar_scale_mismatch`). |
+| **Distorted baselines & broken geometry** | Catches zero-grounded bars on a cropped baseline (`truncated_bar_baseline`), spines or reference thresholds hidden behind higher-z-order marks (`buried_baselines`), jittered dots inside central mean/IQR lanes (`dots_off_the_marks`), misaligned panel letters across grid rows or columns (`panel_letters_misaligned`), axis labels centred on padded headroom instead of marks (`value_label_off_its_marks`), and significance stars that touch brackets, lack spacing, shrink below panel type, or overhang bracket spans (`significance_gaps`, `unspaced_stars`, `undersized_stars`, `star_overhangs_bracket`). |
+| **Typography, print scaling & stale numbers** | Flags mixed ASCII hyphens vs. Unicode minus `−` (`one_minus_sign`), ungrouped thousands while sparing years and hyphenated IDs like `sub-1007` (`ungrouped_thousands`), adjacent ticks rounding to identical strings (`duplicate_tick_labels`), and untitled category axes (`category_axis_untitled`). Passing `venue=` with `venue_style()` enforces exact 1:1 journal column widths, printed font and stroke floors (`type_too_small`, `hairline_stroke`), and baked-in `"Figure N:"` title bans (`figure_number_in_title`). `assert_printed()` verifies that formatted numbers from a source table actually rendered on the canvas. |
+
+Run `uv run python -m ogviz.qc --list-checks` to print every gate, `--thorough`, and advisory check along with its exact check ID.
+
+---
+
+<a id="drop-in-usage"></a>
+
+## Drop-in Usage (Any Matplotlib Script)
+
+Audit or repair an existing script without changing a line of plotting code:
+
+```bash
+# Audit any plain Matplotlib script (zero code edits, no ogviz import required)
+uv run python -m ogviz.qc make_figures.py
+
+# Add per-artist occlusion checks (renders once per candidate mark)
+uv run python -m ogviz.qc make_figures.py --thorough
+
+# Auto-repair presentation defects into out/ and report what still needs a decision
+uv run python -m ogviz.qc make_figures.py --fix out/
+
+# Emit structured JSON keyed by check name for CI pipelines and coding agents
+uv run python -m ogviz.qc make_figures.py --json
+
+# Gate every fig.savefig call automatically in any script that imports ogviz (no savefig rewrites)
+OGVIZ_GUARD=1 uv run python make_figures.py
+```
+
+`--fix` (and `ogviz.qc.repair`) applies only presentation repairs with a single defensible answer (moving free labels off data marks, adding canvas-colour knockouts behind labels crossing gridlines, raising buried spines and thresholds, grouping default thousands ticks, and re-centring axis labels on their marks). It never moves data marks or alters axis limits, and leaves design choices to the author.
+
+`--json` returns structured per-figure diagnostics keyed by check name, pixel overlap counts, and remaining complaints after `--fix`, so CI jobs and coding agents fix regressions from exact geometry errors rather than guessing from screenshots. Run `uv run python -m ogviz.qc --help` for all CLI flags.
+
+From Python, configure waivers, custom `(fig) -> list[str]` rules, venue print floors, and source-number verification directly:
+
+```python
+import ogviz as og
+
+og.guard(skip="ungrouped_thousands", extra_checks=[my_rule])  # my_rule(fig) -> list[str]
+og.save(fig, out_dir, "panel", venue="nature_double", skip="text_overlaps")
+og.assert_printed(fig, ["64.2", "85.9"])  # confirm source-table values are drawn
+```
+
+---
+
 <a id="showcase"></a>
+
+## Showcase
+
+Every plate below is generated by `examples/` and passes the full gate on CI.
 
 ![Four-method bar template with highlighted leaders and interval whiskers](examples/out/19_bar_template.png)
 
@@ -37,33 +111,6 @@
 </p>
 
 <p align="right"><a href="examples/README.md"><b>Browse the full gallery in <code>examples/</code> →</b></a></p>
-
----
-
-## The Gate
-
-When a pipeline regenerates figures on every run, data drift can break layout without raising an error: tick labels collide, a reference threshold disappears behind bars, stars drift off their brackets, a cropped bar axis distorts length ratios, or two series merge under colour-vision deficiency. `ogviz` renders each figure in memory, checks its rendered pixels and artist geometry against its gate rules, and raises before a defective file reaches disk.
-
-![Side-by-side comparison of a figure rejected by the gate and the repaired version](examples/out/13_the_gate.png)
-
-Because the gate inspects rendered artists and pixel rasters, it runs on any `matplotlib` figure, whether `ogviz` drew it or not:
-
-```bash
-OGVIZ_GUARD=1 uv run python make_figures.py            # gate every fig.savefig with no code edits
-uv run python -m ogviz.qc make_figures.py --fix out/   # audit or auto-repair an existing script
-uv run python -m ogviz.qc --list-checks                # list every gate, thorough, and advisory check
-```
-
-Run `uv run python -m ogviz.qc --help` for the full CLI options. From Python:
-
-```python
-import ogviz as og
-
-og.guard(
-    skip="ungrouped_thousands", extra_checks=[my_rule]
-)  # process-wide waivers and custom rules
-og.save(fig, out_dir, "panel", skip="text_overlaps")  # single-figure waiver
-```
 
 ---
 
@@ -117,15 +164,15 @@ og.save(fig, "figures", "accuracy")
 
 | Surface | Top-level imports |
 |---|---|
-| **Bars & benchmarks** | `featured_grid()`, `benchmark_panel()`, `bar_panel()`, `mark_leaders()`, `stripe_bars()`, `group_bands()`, `group_brackets()` |
-| **Imaging & slices** | `slice_panel()`, `Contour()`, `draw_contour()`, `segmentation_overlay()`, `intensity_window()`, `crop_bounds()`, `color_scale()`, `dark_style()` |
+| **Bars & benchmarks** | `featured_grid()`, `benchmark_panel()`, `bar_panel()`, `Series()`, `mark_leaders()`, `stripe_bars()`, `group_bands()`, `group_brackets()`, `bracket_stack()`, `significance_row()`, `spaced_stars()`, `multiplicity_ladder()` |
+| **Imaging & slices** | `slice_panel()`, `Contour()`, `draw_contour()`, `segmentation_overlay()`, `intensity_window()`, `crop_bounds()`, `color_scale()`, `dark_style()`, `use_dark_style()` |
 | **Violins & distributions** | `group_violins()`, `split_violins()`, `raincloud_panel()`, `estimation_panel()`, `violin_cells()`, `share_value_limits()`, `identity_colors()` |
 | **Relationships & change** | `coupling_panels()`, `scatter_panel()`, `estimate_strip()`, `line_panel()`, `band_panel()`, `label_line_ends()`, `label_band_ends()`, `slopegraph()` |
 | **Tables, matrices & spectra** | `table_panel()`, `effect_heatmap()`, `spectrogram()`, `reference_line()`, `reference_band()` |
-| **Layout, scales & type** | `finish()`, `settle()`, `titled()`, `venue_style()`, `fit_under_header()`, `fit_titles()`, `grid_headers()`, `panel_letters()`, `inline_key()`, `grouped_legend()`, `callout_arrow()`, `scale_ticks()`, `ceiling_ticks()`, `si_ticks()`, `percent_ticks()`, `multiplier_ticks()`, `bound_value_spines()`, `format_value()`, `format_si()`, `knockout_bbox()` |
-| **Gate & verification** | `save()`, `render_svg()`, `render_bytes()`, `guard()`, `audit()`, `assert_clean()`, `complaints_by_check()`, `assert_printed()`, `apca_contrast()` |
+| **Layout, scales & type** | `use_house_style()`, `use_venue_style()`, `venue_style()`, `use_reproducible_svg()`, `finish()`, `settle()`, `titled()`, `style_axis_text()`, `fit_under_header()`, `fit_titles()`, `grid_headers()`, `panel_letters()`, `inline_key()`, `grouped_legend()`, `callout_arrow()`, `value_ticks()`, `scale_ticks()`, `ceiling_ticks()`, `grouped_ticks()`, `settle_corner_tick()`, `si_ticks()`, `percent_ticks()`, `multiplier_ticks()`, `bound_value_spines()`, `format_value()`, `format_si()`, `knockout_bbox()` |
+| **Gate & verification** | `save()`, `render_svg()`, `render_bytes()`, `guard()`, `audit()`, `assert_clean()`, `complaints_by_check()`, `assert_printed()`, `glyphs_must_render()`, `apca_contrast()` |
 
-For wording, title polarity, axis/tick language, orthogonal legends, and print-size discipline beside the mechanical gate, see [docs/figure-language.md](docs/figure-language.md) (or install the agent skill at [skills/ogviz/SKILL.md](skills/ogviz/SKILL.md)).
+For the editorial choices that sit beside the mechanical gate (title polarity, plain axis and tick language, orthogonal legends, and 1:1 print scaling), see [docs/figure-language.md](docs/figure-language.md). To give coding agents both the figure-language rules and the deterministic QC loop, install the skill at [skills/ogviz/SKILL.md](skills/ogviz/SKILL.md).
 
 ## Development
 
