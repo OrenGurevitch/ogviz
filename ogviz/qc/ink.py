@@ -50,8 +50,8 @@ def drawn_but_invisible(fig: Figure) -> list[str]:
             # "a Line2D is drawn and almost entirely covered", which on a panel carrying thirty
             # lines names nothing a reader can go and look at.
             complaints.append(
-                f"{artist_name(artists[index])} is drawn and almost entirely covered — "
-                "either it is redundant or something is on top of it"
+                f"{artist_name(artists[index])} is drawn and almost entirely covered. "
+                "Remove it or raise its zorder above overlapping marks."
             )
     return complaints
 
@@ -112,7 +112,8 @@ def colliding_ink(fig: Figure) -> list[str]:
             subject, other = (first, second) if first in label_index else (second, first)
             complaints.append(
                 f"{artist_name(artists[subject])} shares {shared} px of ink "
-                f"with {artist_name(artists[other])}"
+                f"with {artist_name(artists[other])}. Move the label clear or mask behind it "
+                "with `knockout_bbox()`."
             )
 
     # Figure-level furniture (suptitle, subtitle, caption, figure legends) against panel artists
@@ -138,6 +139,7 @@ def colliding_ink(fig: Figure) -> list[str]:
         ):
             complaints.append(
                 f"{artist_name(combined[first])} shares {shared} px of ink "
-                f"with {artist_name(combined[second])}"
+                f"with {artist_name(combined[second])}. Move the label clear or mask behind it "
+                "with `knockout_bbox()`."
             )
     return complaints

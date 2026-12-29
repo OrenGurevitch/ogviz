@@ -126,7 +126,10 @@ def text_overlaps(fig: Figure, *, min_gap: float = DEFAULT_MIN_GAP) -> list[str]
             gap = _horizontal_gap(first_box, second_box)
             if gap is not None and gap < min_gap:
                 verb = "touches" if gap >= 0 else "runs into"
-                hits.append(f"{first_label!r} {verb} {second_label!r} ({gap:.1f} px apart)")
+                hits.append(
+                    f"{first_label!r} {verb} {second_label!r} ({gap:.1f} px apart). "
+                    "Shorten, wrap, rotate, or widen the figure."
+                )
     return hits
 
 

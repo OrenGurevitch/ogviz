@@ -10,20 +10,18 @@ og.bar_panel(
         og.Series(
             "Accuracy",
             [64.2, 71.8, 76.5, 85.9],
-            ["#C9C6BB", "#8FA9C9", "#5C82B5", "#2E7CE0"],
+            ["#9BA3AE", "#7B9BC4", "#4E7EBC", "#2E7CE0"],
             errors=[3.8, 3.5, 3.1, 2.7],
         )
     ],
     ["Baseline", "Variant A", "Variant B", "Combined"],
     rounded=True,
     emphasis=3,
-    reference=(75.0, "target"),
-    reference_side="right",
 )
 ax.set_yticks(og.scale_ticks(100))
 ax.set_ylim(0.0, 114.0)
 og.bracket_stack(ax, [(0, 3, 0.0004)], start=105.0, span=100.0)
 ax.set_ylabel("Accuracy (%)")
-og.style_axis_text(ax, "Method")
+og.style_axis_text(ax, "Method", text=og.LARGE_AXIS_TEXT)
 og.finish(fig, "Accuracy by method", subtitle="mean and 95% interval across 120 cases")
 og.save(fig, "figures", "accuracy")

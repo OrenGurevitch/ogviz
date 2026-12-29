@@ -579,7 +579,7 @@ def test_a_complaint_names_the_fix_that_matches_what_the_label_sits_on() -> None
     (band,) = sits_on("band")
     assert "backdrop" in band, band
     (line,) = sits_on("line")
-    assert "has to move" in line and "backdrop" not in line, line
+    assert "Move it clear" in line and "backdrop" not in line, line
 
 
 def test_a_covered_spine_names_what_covered_it() -> None:
@@ -830,7 +830,7 @@ def test_zero_grounded_bars_with_zero_cropped_off_the_value_axis_are_refused() -
     fig.canvas.draw()
     found = truncated_bar_baseline(fig)
     assert len(found) == 2
-    assert all("stand on zero" in item and "include 0" in item for item in found), found
+    assert all("stand on zero" in item and "include 0" in item.lower() for item in found), found
     plt.close(fig)
 
 
@@ -856,6 +856,44 @@ def test_ambiguous_legend_catches_duplicate_labels_and_identical_handles() -> No
     assert len(found) == 2, found
     assert any("repeats 'Control'" in item for item in found), found
     assert any("'Series A' and 'Series B'" in item for item in found), found
+    plt.close(fig)
+
+
+def test_ambiguous_legend_catches_similar_colors_including_patch_and_scatter_handles() -> None:
+    """Pairs in the 0.02..0.18 gap (and `Patch(color=...)` whose edgecolor follows facecolor)
+    used to evade both `ambiguous_legend` and `series_confusable_under_cvd`."""
+    from matplotlib.patches import Patch
+
+    from ogviz.color import CONFUSABLE_DISTANCE, separation
+    from ogviz.qc.color import ambiguous_legend, series_confusable_under_cvd
+
+    a, b = "#2E7CE0", "#4D8FE3"
+    assert 0.02 < separation(a, b) < CONFUSABLE_DISTANCE, "premise: sits in the old dead zone"
+
+    fig, (patches, hatched, outlined, scatter) = plt.subplots(1, 4, figsize=(16.0, 4.0))
+    patches.legend(handles=[Patch(color=a, label="Blue A"), Patch(color=b, label="Blue B")])
+    hatched.legend(
+        handles=[
+            Patch(color=a, label="Plain"),
+            Patch(color=b, hatch="//", label="Hatched"),
+        ]
+    )
+    outlined.legend(
+        handles=[
+            Patch(facecolor="white", edgecolor="#2E7CE0", label="Blue box"),
+            Patch(facecolor="white", edgecolor="#EFA607", label="Amber box"),
+        ]
+    )
+    scatter.scatter([0], [1], color=a, label="Dots A")
+    scatter.scatter([1], [0], color=b, label="Dots B")
+    scatter.legend()
+    fig.canvas.draw()
+
+    assert series_confusable_under_cvd(fig) == [], "premise: CVD check skips already-close pairs"
+    found = ambiguous_legend(fig)
+    assert len(found) == 2, found
+    assert any("'Blue A' and 'Blue B'" in item and "too close in colour" in item for item in found)
+    assert any("'Dots A' and 'Dots B'" in item and "too close in colour" in item for item in found)
     plt.close(fig)
 
 

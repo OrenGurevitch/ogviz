@@ -367,8 +367,9 @@ def indistinguishable_series(
                 apart = separation(colors[first], colors[second], deficiency)  # type: ignore[arg-type]
                 if apart < threshold:
                     complaints.append(
-                        f"{first!r} and {second!r} are distinct now and {apart:.2f} apart under "
-                        f"{deficiency} — tell them apart by marker or dash as well as colour"
+                        f"{first!r} and {second!r} drop to {apart:.2f} separation under "
+                        f"{deficiency} (threshold {threshold:.2f}). Use `separated_from()` or "
+                        "add a marker, dash, or hatch."
                     )
                     break
     return complaints

@@ -348,6 +348,101 @@ def figure_number_in_title(fig: Figure) -> list[str]:
     return complaints
 
 
+def _top_figure_title(fig: Figure) -> Text | None:
+    """Return the main figure-level title (`fig.suptitle` or topmost header text), or None."""
+    from ogviz.layout.bounds import figure_levels
+
+    suptitle = getattr(fig, "_suptitle", None)
+    if suptitle is not None and suptitle.get_visible() and suptitle.get_text().strip():
+        return suptitle
+    candidates: list[tuple[float, float, Text]] = []
+    for level in figure_levels(fig):
+        for text in level.texts:
+            if (
+                not text.get_visible()
+                or marked(text, "panel_letter")
+                or marked(text, "caption_row")
+            ):
+                continue
+            content = text.get_text().strip()
+            if not content:
+                continue
+            _x, y = text.get_position()
+            if float(y) >= 0.85:
+                candidates.append((round(float(y), 3), float(text.get_fontsize()), text))
+    if not candidates:
+        return None
+    top_y = max(item[0] for item in candidates)
+    top_row = [item for item in candidates if abs(item[0] - top_y) <= 0.015]
+    return max(top_row, key=lambda item: item[1])[2]
+
+
+def undersized_title(fig: Figure) -> list[str]:
+    """A panel title or figure title set smaller than the axis titles or ticks beneath it.
+
+    A title anchors the visual hierarchy of a panel or figure; setting a panel title smaller than
+    its own x/y axis titles or tick labels (or a figure suptitle smaller than its panel or axis
+    titles) inverts that hierarchy so the heading reads as secondary text.
+    """
+    from ogviz.layout.frame import is_color_scale
+    from ogviz.layout.titles import axes_titles
+
+    ensure_rendered(fig)
+    complaints: list[str] = []
+    all_axis_floors: list[tuple[float, str]] = []
+    all_panel_titles: list[tuple[float, str]] = []
+
+    for ax in fig.axes:
+        if not ax.get_visible() or not ax.axison or is_color_scale(ax):
+            continue
+        ref_sizes: list[tuple[float, str]] = []
+        for axis_name, label in (
+            ("x-axis title", ax.xaxis.label),
+            ("y-axis title", ax.yaxis.label),
+        ):
+            if label.get_visible() and label.get_text().strip():
+                ref_sizes.append((float(label.get_fontsize()), axis_name))
+        tick_sizes = [
+            float(tick.get_fontsize())
+            for tick in (*ax.get_xticklabels(), *ax.get_yticklabels())
+            if tick.get_visible() and tick.get_text().strip()
+        ]
+        if tick_sizes:
+            ref_sizes.append((max(tick_sizes), "tick labels"))
+        all_axis_floors.extend(ref_sizes)
+
+        titles = [title for title in axes_titles(ax) if title.get_text().strip()]
+        panel_loc = "" if len(fig.axes) == 1 else f"panel {fig.axes.index(ax)} of {len(fig.axes)}: "
+        for title in titles:
+            tsz = float(title.get_fontsize())
+            all_panel_titles.append((tsz, title.get_text().strip()))
+            if not ref_sizes:
+                continue
+            floor_size, floor_kind = max(ref_sizes, key=lambda item: item[0])
+            if tsz < floor_size - 0.1:
+                complaints.append(
+                    f"{panel_loc}title {quoted(title.get_text().strip())!r} is {tsz:g} pt, "
+                    f"smaller than the panel's {floor_kind} ({floor_size:g} pt). Set the title at "
+                    "least as large as its axis titles and ticks."
+                )
+
+    fig_title = _top_figure_title(fig)
+    if fig_title is not None:
+        ft_size = float(fig_title.get_fontsize())
+        fig_refs: list[tuple[float, str]] = list(all_axis_floors)
+        if all_panel_titles:
+            fig_refs.append((max(sz for sz, _ in all_panel_titles), "panel titles"))
+        if fig_refs:
+            floor_size, floor_kind = max(fig_refs, key=lambda item: item[0])
+            if ft_size < floor_size - 0.1:
+                complaints.append(
+                    f"figure title {quoted(fig_title.get_text().strip())!r} is {ft_size:g} pt, "
+                    f"smaller than the {floor_kind} ({floor_size:g} pt). Set the figure title at "
+                    "least as large as its panel and axis titles."
+                )
+    return complaints
+
+
 def ungrouped_thousands(fig: Figure) -> list[str]:
     """Numbers of a thousand and up printed without a separator.
 

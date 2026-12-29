@@ -39,10 +39,10 @@ class AxisText:
     category_title: float
 
 
-TEMPLATE_AXIS_TEXT = AxisText(category_tick=14.0, value_tick=13.0, category_title=14.0)
-LARGE_AXIS_TEXT = AxisText(category_tick=17.0, value_tick=16.0, category_title=17.0)
+TEMPLATE_AXIS_TEXT = AxisText(category_tick=14.5, value_tick=15.0, category_title=14.5)
+LARGE_AXIS_TEXT = AxisText(category_tick=17.0, value_tick=17.0, category_title=18.5)
 # A grid's small cells.
-SMALL_AXIS_TEXT = AxisText(category_tick=10.0, value_tick=9.5, category_title=10.5)
+SMALL_AXIS_TEXT = AxisText(category_tick=11.0, value_tick=11.0, category_title=12.0)
 
 
 def style_axis_text(

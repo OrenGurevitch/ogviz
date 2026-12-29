@@ -33,9 +33,9 @@ if TYPE_CHECKING:
 
 
 def _looks_like_stars(text: str) -> bool:
-    """A row of asterisks, however `spaced_stars` spaced them. For figures with no tag to read."""
-    stripped = text.strip()
-    return bool(stripped) and set(stripped.split()) == {"*"}
+    """A row of asterisks, spaced or unspaced. For figures with no tag to read."""
+    inked = "".join(ch for ch in text if not ch.isspace())
+    return bool(inked) and set(inked) == {"*"}
 
 
 def _stars(ax: Axes) -> list[Text]:
@@ -78,6 +78,7 @@ def significance_gaps(fig: Figure) -> list[str]:
         if not ax.get_visible():
             continue
         tops = bracket_tops_px(ax)
+        spans = bracket_spans_px(ax)
         gaps: list[tuple[str, float]] = []
         for star in _stars(ax):
             axis = 1 if orientation_of(ax) == "vertical" else 0
@@ -87,20 +88,40 @@ def significance_gaps(fig: Figure) -> list[str]:
             # offsets this whole check by the difference — on a rule whose job is to notice a
             # difference of a pixel. `bracket_stack` takes `fontweight` as an argument, and
             # `settle_bracket_labels` has read it back correctly since it was written; this did not.
-            ink_low, _ = ink_extents_points(
+            ink_low, ink_high = ink_extents_points(
                 star.get_text(), float(size), axis=axis, weight=str(star.get_fontweight())
             )
-            baseline_px = float(ax.transData.transform(star.get_position())[axis])
+            star_px = ax.transData.transform(star.get_position())
+            baseline_px = float(star_px[axis])
+            cat_px = float(star_px[1 - axis])
             ink_bottom_px = baseline_px + ink_low * px_per_point
+            ink_top_px = baseline_px + ink_high * px_per_point
             below = [t for t in tops if t <= ink_bottom_px + GAP_TOLERANCE_PX]
             if not below:
                 complaints.append(f"the star {quoted(star.get_text())!r} has no bracket under it")
                 continue
-            gaps.append((star.get_text(), ink_bottom_px - max(below)))
+            own_bracket = max(below)
+            gap_below = ink_bottom_px - own_bracket
+            gaps.append((star.get_text(), gap_below))
+            above = [
+                top
+                for top, near, far in spans
+                if near - GAP_TOLERANCE_PX <= cat_px <= far + GAP_TOLERANCE_PX
+                and top > own_bracket + GAP_TOLERANCE_PX
+            ]
+            if above:
+                gap_above = min(above) - ink_top_px
+                if gap_above <= gap_below:
+                    complaints.append(
+                        f"{panel_prefix(fig, ax)}the star {quoted(star.get_text())!r} sits closer "
+                        f"to the bracket above ({gap_above:.1f} px) than to its own "
+                        f"({gap_below:.1f} px). Anchor stars by glyph ink with `bracket_stack()`."
+                    )
         for label, gap in gaps:
             if gap < MIN_STAR_GAP_PX:
                 complaints.append(
-                    f"the star {quoted(label)!r} is {gap:.1f} px from its bracket — touching"
+                    f"{panel_prefix(fig, ax)}the star {quoted(label)!r} is {gap:.1f} px from its "
+                    "bracket (touching). Anchor stars by glyph ink with `bracket_stack()`."
                 )
         if len(gaps) > 1:
             spread = max(g for _l, g in gaps) - min(g for _l, g in gaps)
@@ -245,8 +266,8 @@ def star_overhangs_bracket(fig: Figure) -> list[str]:
             if ink_pt > span_pt + 0.5:
                 complaints.append(
                     f"{panel_prefix(fig, ax)}the bracket label {quoted(label)!r} is "
-                    f"{ink_pt:.1f} pt wide on a {span_pt:.1f} pt bracket — widen the bracket "
-                    "span or category spacing"
+                    f"{ink_pt:.1f} pt wide on a {span_pt:.1f} pt bracket. Widen the bracket "
+                    "span or category spacing."
                 )
     return complaints
 
@@ -269,8 +290,8 @@ def unspaced_stars(fig: Figure) -> list[str]:
             text = star.get_text().strip()
             if "**" in text:
                 complaints.append(
-                    f"{panel_prefix(fig, ax)}the star {quoted(text)!r} has unspaced asterisks — "
-                    "format with `spaced_stars(p)` so multi-star marks stay legible"
+                    f"{panel_prefix(fig, ax)}the star {quoted(text)!r} has unspaced asterisks. "
+                    "Format it with `spaced_stars()`."
                 )
     return complaints
 
@@ -314,8 +335,8 @@ def undersized_stars(fig: Figure) -> list[str]:
             size = float(star.get_fontsize())
             if size < floor - 1e-6:
                 complaints.append(
-                    f"{panel_prefix(fig, ax)}the star {quoted(text)!r} is set at {size:g} pt, "
-                    f"smaller than the panel's own labels ({max(peers):g} pt) — keep `STAR_SIZE` "
-                    "or scale uniformly with the figure"
+                    f"{panel_prefix(fig, ax)}the star {quoted(text)!r} is {size:g} pt, "
+                    f"smaller than the panel's labels ({max(peers):g} pt). Keep `STAR_SIZE` "
+                    "or scale uniformly with the figure."
                 )
     return complaints

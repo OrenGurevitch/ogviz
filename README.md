@@ -9,7 +9,7 @@
 [![check](https://github.com/OrenGurevitch/ogviz/actions/workflows/check.yml/badge.svg)](https://github.com/OrenGurevitch/ogviz/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Why ogviz](#why-ogviz) · [The Gate](#the-gate) · [Drop-in Usage](#drop-in-usage) · [Showcase](#showcase) · [Quickstart](#quickstart) · [Primitives](#primitives) · [Figure Language](docs/figure-language.md) · [Gallery](examples/README.md)
+[Why ogviz](#why-ogviz) · [The Gate](#the-gate) · [Drop-in Usage](#drop-in-usage) · [Coding Agents](#coding-agents) · [Showcase](#showcase) · [Quickstart](#quickstart) · [Primitives](#primitives) · [Figure Language](docs/figure-language.md) · [Gallery](examples/README.md)
 
 </div>
 
@@ -36,9 +36,9 @@ Asking a vision LLM to inspect a saved JPEG is slow, stochastic, burns API token
 | What breaks in real figures | How `ogviz` catches it in code and pixels |
 |---|---|
 | **Overlapping ink & hidden marks** | Bounding boxes filter candidate pairs; each candidate is rendered alone against the bare Agg frame (`buffer_rgba`) to count actual intersecting ink pixels (`colliding_ink`). Missing font glyphs ("tofu boxes") are caught on first render (`glyphs_must_render`), and `--thorough` checks per-artist RGB colour contribution to flag marks covered by other artists (`drawn_but_invisible`). |
-| **Colour-vision, contrast & scale drift** | Linearises sRGB into LMS cone space (Viénot, Brettel & Mollon matrices) to flag legend pairs that separate for normal vision yet collapse under deuteranopia, protanopia, or tritanopia (`series_confusable_under_cvd`), alongside duplicate or indistinguishable legend swatches (`ambiguous_legend`), rainbow colormaps (`non_perceptual_colormap`), and mismatched `vmin`/`vmax` across panels sharing a colourbar (`shared_colorbar_scale_mismatch`). Advisory checks add WCAG 3 APCA text contrast `Lc` (`low_text_contrast`) and Rec. 709 greyscale luminance (`series_confusable_in_greyscale`) via `--json` or `guard(advise=True)`. |
-| **Distorted baselines & broken geometry** | Catches zero-grounded bars on a cropped baseline (`truncated_bar_baseline`), spines or reference thresholds hidden behind higher-z-order marks (`buried_baselines`), jittered dots inside central mean/IQR lanes (`dots_off_the_marks`), misaligned panel letters across grid rows or columns (`panel_letters_misaligned`), axis labels centred on padded headroom instead of marks (`value_label_off_its_marks`), and significance stars that touch brackets, lack spacing, shrink below panel type, or overhang bracket spans (`significance_gaps`, `unspaced_stars`, `undersized_stars`, `star_overhangs_bracket`). |
-| **Typography, print scaling & stale numbers** | Flags mixed ASCII hyphens vs. Unicode minus `−` (`one_minus_sign`), ungrouped thousands while sparing years and hyphenated IDs like `sub-1007` (`ungrouped_thousands`), adjacent ticks rounding to identical strings (`duplicate_tick_labels`), and untitled category axes (`category_axis_untitled`). Passing `venue=` with `venue_style()` enforces exact 1:1 journal column widths, printed font and stroke floors (`type_too_small`, `hairline_stroke`), and baked-in `"Figure N:"` title bans (`figure_number_in_title`). `assert_printed()` verifies that formatted numbers from a source table actually rendered on the canvas. |
+| **Colour-vision, contrast & scale drift** | Linearises sRGB into LMS cone space (Viénot, Brettel & Mollon matrices) to flag legend pairs that separate for normal vision yet collapse under deuteranopia, protanopia, or tritanopia (`series_confusable_under_cvd`), alongside duplicate, indistinguishable, or too-similar legend colours (`< 0.18` perceptual separation with matching non-colour style, `ambiguous_legend`), rainbow colormaps (`non_perceptual_colormap`), and mismatched `vmin`/`vmax` across panels sharing a colourbar (`shared_colorbar_scale_mismatch`). Advisory checks add WCAG 3 APCA text contrast `Lc` (`low_text_contrast`) and Rec. 709 greyscale luminance (`series_confusable_in_greyscale`) via `--json` or `guard(advise=True)`. |
+| **Distorted baselines & broken geometry** | Catches zero-grounded bars on a cropped baseline (`truncated_bar_baseline`), spines or reference thresholds hidden behind higher-z-order marks (`buried_baselines`), jittered dots inside central mean/IQR lanes (`dots_off_the_marks`), misaligned panel letters across grid rows or columns (`panel_letters_misaligned`), axis labels centred on padded headroom instead of marks (`value_label_off_its_marks`), and significance stars that touch brackets, sit closer to the upper bracket in a stack than to their own, lack spacing, shrink below panel type, or overhang bracket spans (`significance_gaps`, `unspaced_stars`, `undersized_stars`, `star_overhangs_bracket`). |
+| **Typography, print scaling & stale numbers** | Flags mixed ASCII hyphens vs. Unicode minus `−` (`one_minus_sign`), ungrouped thousands while sparing years and hyphenated IDs like `sub-1007` (`ungrouped_thousands`), adjacent ticks rounding to identical strings (`duplicate_tick_labels`), panel or figure titles smaller than their axis titles or ticks (`undersized_title`), and untitled category axes (`category_axis_untitled`). Passing `venue=` with `venue_style()` enforces exact 1:1 journal column widths, printed font and stroke floors (`type_too_small`, `hairline_stroke`), and baked-in `"Figure N:"` title bans (`figure_number_in_title`). `assert_printed()` verifies that formatted numbers from a source table actually rendered on the canvas. |
 
 Run `uv run ogviz-qc --list-checks` (or `uv run python -m ogviz.qc --list-checks`) to print every gate, `--thorough`, and advisory check along with its exact check ID.
 
@@ -81,6 +81,20 @@ og.save(fig, out_dir, "panel", venue="nature_double", skip="text_overlaps")
 og.assert_printed(fig, ["64.2", "85.9"])  # confirm source-table values are drawn
 ```
 
+<a id="coding-agents"></a>
+
+### Use with Coding Agents
+
+Works with **Claude Code**, **Antigravity**, **Codex**, **Cursor**, and **Gemini CLI**. Copy [skills/ogviz/SKILL.md](skills/ogviz/SKILL.md) into your agent's skills directory (for example `~/.claude/skills/ogviz/SKILL.md`, `~/.gemini/config/skills/ogviz/SKILL.md`, `~/.codex/skills/ogviz/SKILL.md`, or `~/.cursor/skills/ogviz/SKILL.md`):
+
+```bash
+mkdir -p ~/.claude/skills/ogviz
+curl -fsSL https://raw.githubusercontent.com/OrenGurevitch/ogviz/main/skills/ogviz/SKILL.md \
+  -o ~/.claude/skills/ogviz/SKILL.md
+```
+
+Then let the agent run your plotting script under `OGVIZ_GUARD=1` or `ogviz-qc make_figures.py --json`. Every failing check returns the exact check name, offending artist or pixel overlap count, and concrete fix so the agent repairs layout regressions directly in code instead of looping on screenshots.
+
 ---
 
 <a id="showcase"></a>
@@ -88,6 +102,8 @@ og.assert_printed(fig, ["64.2", "85.9"])  # confirm source-table values are draw
 ## Showcase
 
 Every plate below is generated by `examples/` and passes the full gate on CI.
+
+![Asymmetric 2+3 Nature double-column plate built with FigureCanvas](examples/out/25_magazine_canvas.png)
 
 ![Four-method bar template with highlighted leaders and interval whiskers](examples/out/19_bar_template.png)
 
@@ -136,21 +152,19 @@ og.bar_panel(
         og.Series(
             "Accuracy",
             [64.2, 71.8, 76.5, 85.9],
-            ["#C9C6BB", "#8FA9C9", "#5C82B5", "#2E7CE0"],
+            ["#9BA3AE", "#7B9BC4", "#4E7EBC", "#2E7CE0"],
             errors=[3.8, 3.5, 3.1, 2.7],
         )
     ],
     ["Baseline", "Variant A", "Variant B", "Combined"],
     rounded=True,
     emphasis=3,
-    reference=(75.0, "target"),
-    reference_side="right",
 )
 ax.set_yticks(og.scale_ticks(100))
 ax.set_ylim(0.0, 114.0)
 og.bracket_stack(ax, [(0, 3, 0.0004)], start=105.0, span=100.0)
 ax.set_ylabel("Accuracy (%)")
-og.style_axis_text(ax, "Method")
+og.style_axis_text(ax, "Method", text=og.LARGE_AXIS_TEXT)
 og.finish(fig, "Accuracy by method", subtitle="mean and 95% interval across 120 cases")
 og.save(fig, "figures", "accuracy")
 ```
@@ -170,8 +184,8 @@ og.save(fig, "figures", "accuracy")
 | **Violins & distributions** | `group_violins()`, `split_violins()`, `raincloud_panel()`, `estimation_panel()`, `violin_cells()`, `share_value_limits()`, `identity_colors()` |
 | **Relationships & change** | `coupling_panels()`, `scatter_panel()`, `estimate_strip()`, `line_panel()`, `band_panel()`, `label_line_ends()`, `label_band_ends()`, `slopegraph()` |
 | **Tables, matrices & spectra** | `table_panel()`, `effect_heatmap()`, `spectrogram()`, `reference_line()`, `reference_band()` |
-| **Layout, scales & type** | `use_house_style()`, `use_venue_style()`, `venue_style()`, `use_reproducible_svg()`, `finish()`, `settle()`, `titled()`, `style_axis_text()`, `fit_under_header()`, `fit_titles()`, `grid_headers()`, `panel_letters()`, `inline_key()`, `grouped_legend()`, `callout_arrow()`, `value_ticks()`, `scale_ticks()`, `ceiling_ticks()`, `grouped_ticks()`, `settle_corner_tick()`, `si_ticks()`, `percent_ticks()`, `multiplier_ticks()`, `bound_value_spines()`, `format_value()`, `format_si()`, `knockout_bbox()` |
-| **Gate & verification** | `save()`, `render_svg()`, `render_bytes()`, `guard()`, `audit()`, `assert_clean()`, `complaints_by_check()`, `assert_printed()`, `glyphs_must_render()`, `apca_contrast()` |
+| **Layout, scales & type** | `FigureCanvas()`, `use_house_style()`, `use_venue_style()`, `venue_style()`, `use_reproducible_svg()`, `finish()`, `settle()`, `titled()`, `style_axis_text()`, `fit_under_header()`, `fit_titles()`, `grid_headers()`, `panel_letters()`, `inline_key()`, `grouped_legend()`, `callout_arrow()`, `value_ticks()`, `scale_ticks()`, `ceiling_ticks()`, `grouped_ticks()`, `settle_corner_tick()`, `si_ticks()`, `percent_ticks()`, `multiplier_ticks()`, `bound_value_spines()`, `format_value()`, `format_si()`, `knockout_bbox()` |
+| **Gate, colour & verification** | `save()`, `render_svg()`, `render_bytes()`, `guard()`, `audit()`, `assert_clean()`, `complaints_by_check()`, `assert_printed()`, `glyphs_must_render()`, `indistinguishable_series()`, `separated_from()`, `worst_separation()`, `apca_contrast()`, `luminance()` |
 
 For the editorial choices that sit beside the mechanical gate (title polarity, plain axis and tick language, orthogonal legends, and 1:1 print scaling), see [docs/figure-language.md](docs/figure-language.md). To give coding agents both the figure-language rules and the deterministic QC loop, install the skill at [skills/ogviz/SKILL.md](skills/ogviz/SKILL.md).
 

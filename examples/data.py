@@ -149,7 +149,7 @@ def paired_sensors(seed: int = 6) -> tuple[list[np.ndarray], list[np.ndarray]]:
 
 
 BLOCKS = ("B1", "B2", "B3", "B4", "B5", "B6")
-ARM_LABELS = ("baseline", "variant A", "variant B", "variant C")
+ARM_LABELS = ("Baseline", "Variant A", "Variant B", "Combined")
 
 
 def coupled_variables(seed: int = 8) -> dict[str, dict[str, np.ndarray]]:

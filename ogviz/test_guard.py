@@ -186,7 +186,7 @@ def _with_a_missing_glyph(char: str) -> plt.Figure:
     U+0E01 all warn; U+1F600 and Hebrew U+05D0 do not. This module takes `pinned_font` for the same
     reason — which font resolves decides the answer, and it differs by machine.
     """
-    fig, ax = plt.subplots(figsize=(4.0, 3.0))
+    fig, ax = plt.subplots(figsize=(5.5, 3.5))
     ax.plot([0.0, 1.0], [0.0, 1.0])
     ax.set_title(f"no glyph for this: {char}")
     return fig

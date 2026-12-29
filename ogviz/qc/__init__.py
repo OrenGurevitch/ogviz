@@ -87,6 +87,7 @@ from ogviz.qc.typography import (
     hairline_stroke,
     one_minus_sign,
     type_too_small,
+    undersized_title,
     ungrouped_thousands,
 )
 from ogviz.require import require
@@ -156,6 +157,7 @@ __all__ = [
     "truncated_bar_baseline",
     "type_too_small",
     "undersized_stars",
+    "undersized_title",
     "ungrouped_thousands",
     "unprinted",
     "unspaced_stars",
@@ -197,6 +199,7 @@ CHECKS = (
     one_minus_sign,
     ungrouped_thousands,
     duplicate_tick_labels,
+    undersized_title,
     grid_warnings,
     category_axis_untitled,
     panel_letters_misaligned,
@@ -361,16 +364,19 @@ def assert_clean(
 
 
 def refusal(found: dict[str, list[str]]) -> str:
-    """The gate's message for `complaints_by_check`'s answer: every complaint, then who raised them.
+    """The gate's message for `complaints_by_check`'s answer: every complaint, tagged by check.
 
-    Shared by `assert_clean` and the guard so the two refusals read the same. The complaint lines
-    keep the shape they have always had; the names come after them, on one line.
+    Shared by `assert_clean` and the guard so the two refusals read the same. Each line carries
+    its `[check_name]` tag inline so a human or coding agent sees which rule raised each defect
+    without cross-referencing the summary footer.
     """
-    complaints = [complaint for group in found.values() for complaint in group]
+    lines = [
+        f"[{check_name}] {complaint}" for check_name, group in found.items() for complaint in group
+    ]
     names = ", ".join(found)
     return (
         "figure QC:\n  - "
-        + "\n  - ".join(complaints)
+        + "\n  - ".join(lines)
         + f"\n  raised by: {names}\n"
         + f"  fix the figure, or waive a check for it by name: skip={next(iter(found))!r}"
     )

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1143.695953pt" height="587.088pt" viewBox="0 0 1143.695953 587.088" xmlns="http://www.w3.org/2000/svg" version="1.1">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1143.558153pt" height="587.088pt" viewBox="0 0 1143.558153 587.088" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <title>Does one marker stand in for the others?</title>
  <desc>Three made-up variables, taken two at a time, pooled and within each group | Rank correlation (dot) with bootstrap 95% CI (bar) | Mass index vs Marker (ppb); Burden score (z) vs Mass index; Burden score (z) vs Marker (ppb)</desc>
  <metadata>
@@ -23,8 +23,8 @@
  <g id="figure_1">
   <g id="patch_1">
    <path d="M 0 587.088 
-L 1143.695953 587.088 
-L 1143.695953 0 
+L 1143.558153 587.088 
+L 1143.558153 0 
 L 0 0 
 z
 " style="fill: #fcfcfa"/>
@@ -493,13 +493,13 @@ z
     </g>
    </g>
    <g id="text_20">
-    <text style="font-weight: 700; font-size: 12.4px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #ac7805" x="358.191953" y="507.047399" transform="rotate(-0 358.191953 507.047399)">n.s.</text>
+    <text style="font-weight: 700; font-size: 12.32px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #ac7805" x="358.191953" y="507.026696" transform="rotate(-0 358.191953 507.026696)">n.s.</text>
    </g>
    <g id="text_21">
-    <text style="font-weight: 700; font-size: 12.4px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #0e7a59" x="358.191953" y="478.542277" transform="rotate(-0 358.191953 478.542277)">**</text>
+    <text style="font-weight: 700; font-size: 12.32px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #0e7a59" x="358.191953" y="478.521574" transform="rotate(-0 358.191953 478.521574)">**</text>
    </g>
    <g id="text_22">
-    <text style="font-weight: 700; font-size: 12.4px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="358.191953" y="450.037155" transform="rotate(-0 358.191953 450.037155)">***</text>
+    <text style="font-weight: 700; font-size: 12.32px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="358.191953" y="450.016452" transform="rotate(-0 358.191953 450.016452)">***</text>
    </g>
   </g>
   <g id="axes_3">
@@ -872,13 +872,13 @@ L 716.06731 446.82817
     </g>
    </g>
    <g id="text_38">
-    <text style="font-weight: 700; font-size: 12.4px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #ac7805" x="736.664453" y="507.047399" transform="rotate(-0 736.664453 507.047399)">n.s.</text>
+    <text style="font-weight: 700; font-size: 12.32px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #ac7805" x="736.664453" y="507.026696" transform="rotate(-0 736.664453 507.026696)">n.s.</text>
    </g>
    <g id="text_39">
-    <text style="font-weight: 700; font-size: 12.4px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #0e7a59" x="736.664453" y="478.542277" transform="rotate(-0 736.664453 478.542277)">*</text>
+    <text style="font-weight: 700; font-size: 12.32px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #0e7a59" x="736.664453" y="478.521574" transform="rotate(-0 736.664453 478.521574)">*</text>
    </g>
    <g id="text_40">
-    <text style="font-weight: 700; font-size: 12.4px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="736.664453" y="450.037155" transform="rotate(-0 736.664453 450.037155)">***</text>
+    <text style="font-weight: 700; font-size: 12.32px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="736.664453" y="450.016452" transform="rotate(-0 736.664453 450.016452)">***</text>
    </g>
   </g>
   <g id="axes_5">
@@ -1251,13 +1251,13 @@ L 1089.815461 446.82817
     </g>
    </g>
    <g id="text_56">
-    <text style="font-weight: 700; font-size: 12.4px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #ac7805" x="1115.136953" y="507.047399" transform="rotate(-0 1115.136953 507.047399)">n.s.</text>
+    <text style="font-weight: 700; font-size: 12.32px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #ac7805" x="1115.136953" y="507.026696" transform="rotate(-0 1115.136953 507.026696)">n.s.</text>
    </g>
    <g id="text_57">
-    <text style="font-weight: 700; font-size: 12.4px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #0e7a59" x="1115.136953" y="478.542277" transform="rotate(-0 1115.136953 478.542277)">n.s.</text>
+    <text style="font-weight: 700; font-size: 12.32px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #0e7a59" x="1115.136953" y="478.521574" transform="rotate(-0 1115.136953 478.521574)">n.s.</text>
    </g>
    <g id="text_58">
-    <text style="font-weight: 700; font-size: 12.4px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="1115.136953" y="450.037155" transform="rotate(-0 1115.136953 450.037155)">***</text>
+    <text style="font-weight: 700; font-size: 12.32px; font-family: 'Arial', 'Verdana', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #141413" x="1115.136953" y="450.016452" transform="rotate(-0 1115.136953 450.016452)">***</text>
    </g>
   </g>
   <g id="text_59">

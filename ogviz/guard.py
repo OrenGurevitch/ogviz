@@ -83,12 +83,13 @@ def _complaints(
     skip: frozenset[str],
     extra_checks: tuple[Callable[..., list[str]], ...] = (),
 ) -> list[str]:
-    from ogviz.qc import audit
+    from ogviz.qc import complaints_by_check
     from ogviz.qc.repair import repair
 
     if mode == "repair":
         repair(fig)
-    found = audit(fig, min_gap=min_gap, skip=skip, extra_checks=extra_checks)
+    by_check = complaints_by_check(fig, min_gap=min_gap, skip=skip, extra_checks=extra_checks)
+    found = [f"[{name}] {note}" for name, notes in by_check.items() for note in notes]
     if advise:
         from ogviz.qc import ADVISORY_CHECKS
 
@@ -100,9 +101,12 @@ def _complaints(
         # the figure it was written for and the densest figure this package ships are 1.3x apart on
         # the measurement, which is not a margin to fail a build on. See its own note.
         notes = [
-            note for check in ADVISORY_CHECKS if check.__name__ not in skip for note in check(fig)
+            f"(advisory) [{check.__name__}] {note}"
+            for check in ADVISORY_CHECKS
+            if check.__name__ not in skip
+            for note in check(fig)
         ]
-        found = found + [f"(advisory) {note}" for note in notes]
+        found = found + notes
     return found
 
 

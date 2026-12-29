@@ -14,7 +14,13 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from ogviz.color import apca_contrast, indistinguishable_series, luminance, separation
+from ogviz.color import (
+    CONFUSABLE_DISTANCE,
+    apca_contrast,
+    indistinguishable_series,
+    luminance,
+    separation,
+)
 from ogviz.layout.bounds import figure_levels, figure_text, panel_prefix
 from ogviz.layout.collision import _behind, _haloed, quoted
 from ogviz.layout.frame import is_color_scale
@@ -172,34 +178,62 @@ def _color_token(handle, attr: str) -> str:
     return str(value)
 
 
-def _handle_signature(handle) -> tuple[str, tuple[object, ...]] | None:
-    """`(primary_hex, non_colour_style)` for a painted legend handle, or None if invisible."""
+def _is_hex(token: str) -> bool:
+    return token.startswith("#") and len(token) == 7
+
+
+def _secondary_colors_separate(
+    primary_a: str,
+    sec_a: tuple[str, str, str],
+    primary_b: str,
+    sec_b: tuple[str, str, str],
+    threshold: float,
+) -> bool:
+    """Whether edge or marker colours distinguish two handles whose primary colours are close."""
+    for token_a, token_b in zip(sec_a, sec_b, strict=True):
+        hex_a, hex_b = _is_hex(token_a), _is_hex(token_b)
+        if hex_a and hex_b:
+            if separation(token_a, token_b) >= threshold:
+                return True
+        elif (hex_a and separation(token_a, primary_a) >= threshold) or (
+            hex_b and separation(token_b, primary_b) >= threshold
+        ):
+            return True
+    return False
+
+
+def _handle_signature(
+    handle,
+) -> tuple[str, tuple[object, ...], tuple[str, str, str]] | None:
+    """`(primary_hex, geometry_style, secondary_colors)` for a painted handle, or None."""
     primary = _handle_color(handle)
     if primary is None or not handle.get_visible():
         return None
     alpha = handle.get_alpha()
-    style = (
+    geometry = (
         type(handle).__name__,
         round(float(1.0 if alpha is None else alpha), 2),
         str(getattr(handle, "get_linestyle", lambda: "")()),
         str(getattr(handle, "get_marker", lambda: "")()),
         str(getattr(handle, "get_hatch", lambda: "")() or ""),
         bool(getattr(handle, "get_fill", lambda: True)()),
+    )
+    secondary = (
         _color_token(handle, "get_edgecolor"),
         _color_token(handle, "get_markerfacecolor"),
         _color_token(handle, "get_markeredgecolor"),
     )
-    return primary, style
+    return primary, geometry, secondary
 
 
 def ambiguous_legend(fig: Figure) -> list[str]:
     """Legend entries a reader with normal vision cannot map uniquely back to the plot.
 
     Closes the gap `series_confusable_under_cvd` deliberately leaves open:
-    `indistinguishable_series` only reports pairs that separate on screen and merge under
-    colour-vision deficiency, so two series handed the EXACT SAME colour and style (for instance by
-    a wrapped palette) — or a loop that adds `"Control"` to a legend once per fold — passed the
-    gate in silence.
+    `indistinguishable_series` only reports pairs that separate on screen (>= `CONFUSABLE_DISTANCE`,
+    0.18) and merge under colour-vision deficiency. Two series handed the same or near-identical
+    colour (< 0.18, e.g. `#2E7CE0` vs `#4D8FE3` at 0.14; shipped palettes stay >= 0.287) with the
+    same non-colour style, or a loop repeating a label, previously passed the gate in silence.
     """
     ensure_rendered(fig)
     complaints: list[str] = []
@@ -215,20 +249,35 @@ def ambiguous_legend(fig: Figure) -> list[str]:
         for name, count in counts.items():
             if count > 1:
                 complaints.append(
-                    f"a legend repeats {quoted(name)!r} {count} times — label one artist per "
-                    "series, or deduplicate the handles"
+                    f"a legend repeats {quoted(name)!r} {count} times. Label one artist per "
+                    "series or deduplicate the handles."
                 )
         signed = [
-            (name, sig[0], sig[1])
+            (name, sig[0], sig[1], sig[2])
             for name, handle in pairs
             if counts[name] == 1 and (sig := _handle_signature(handle)) is not None
         ]
-        for (name_a, color_a, style_a), (name_b, color_b, style_b) in combinations(signed, 2):
-            if style_a == style_b and separation(color_a, color_b) < 0.02:
+        for (name_a, color_a, geom_a, sec_a), (name_b, color_b, geom_b, sec_b) in combinations(
+            signed, 2
+        ):
+            if geom_a != geom_b:
+                continue
+            apart = separation(color_a, color_b)
+            if apart >= CONFUSABLE_DISTANCE:
+                continue
+            if _secondary_colors_separate(color_a, sec_a, color_b, sec_b, CONFUSABLE_DISTANCE):
+                continue
+            if apart < 0.02:
                 complaints.append(
                     f"legend entries {quoted(name_a)!r} and {quoted(name_b)!r} share an "
-                    f"indistinguishable swatch ({color_a}) and style — give one a distinct "
-                    "colour, marker, dash or hatch"
+                    f"indistinguishable swatch ({color_a}) and style. Give one a distinct "
+                    "colour, marker, dash, or hatch."
+                )
+            else:
+                complaints.append(
+                    f"legend entries {quoted(name_a)!r} and {quoted(name_b)!r} are too close "
+                    f"in colour ({color_a} vs {color_b}, {apart:.2f} < "
+                    f"{CONFUSABLE_DISTANCE:.2f}). Widen the gap or add a marker, dash, or hatch."
                 )
     return complaints
 
@@ -388,9 +437,7 @@ def series_confusable_in_greyscale(
                 continue
             sig = _handle_signature(handle)
             if sig is not None:
-                # Strip edge/marker colour tokens so only non-colour geometry decides equality.
-                color_hex, full_style = sig
-                non_color_style = full_style[:6]
+                color_hex, non_color_style, _secondary = sig
                 signed.append((name, color_hex, non_color_style))
         for (name_a, color_a, style_a), (name_b, color_b, style_b) in combinations(signed, 2):
             if style_a != style_b:

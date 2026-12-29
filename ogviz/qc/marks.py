@@ -142,14 +142,13 @@ def buried_baselines(fig: Figure) -> list[str]:
                     for patch in buried
                 )
                 remedy = (
-                    "a full-width band belongs under the frame"
+                    "A full-width band belongs under the frame."
                     if full_span
-                    else "raise the spine above its marks"
+                    else "Raise the spine zorder above its marks."
                 )
                 complaints.append(
                     f"{panel_prefix(fig, ax)}the {side} spine is covered by {len(buried)} "
-                    f"mark(s) drawn over it "
-                    f"({which} at zorder {highest:g}, spine at {spine_z:g}) — {remedy}"
+                    f"mark(s) ({which} at zorder {highest:g}, spine at {spine_z:g}). {remedy}"
                 )
         for line in _reference_lines(ax):
             # A threshold is there to be compared against the bars. Behind them it survives only in
@@ -167,8 +166,8 @@ def buried_baselines(fig: Figure) -> list[str]:
                 which = ", ".join(sorted({type(artist).__name__ for artist in over}))
                 complaints.append(
                     f"{panel_prefix(fig, ax)}the reference line at {value:g} is behind "
-                    f"{len(over)} mark(s) ({which}) — "
-                    "a threshold has to stay readable across the panel"
+                    f"{len(over)} mark(s) ({which}). Raise its zorder above the marks or draw it "
+                    "with `reference_line()`."
                 )
     return complaints
 
@@ -266,7 +265,7 @@ def truncated_bar_baseline(fig: Figure) -> list[str]:
         if truncated:
             complaints.append(
                 f"{panel_prefix(fig, ax)}{len(truncated)} bar(s) stand on zero while the value "
-                f"axis runs {low:g} to {high:g} — cropping a bar's baseline distorts length "
-                "ratios; include 0 in the limits, or plot points and intervals instead of bars"
+                f"axis runs {low:g} to {high:g}. Include 0 in the limits or plot points and "
+                "intervals instead of bars."
             )
     return complaints

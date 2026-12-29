@@ -84,6 +84,7 @@ from ogviz import (
     INK,
     LARGE_AXIS_TEXT,
     MUTED_INK,
+    REFERENCE,
     SEG_FALSE_ALARM,
     SEG_FOUND,
     SEG_MISSED,
@@ -96,6 +97,7 @@ from ogviz import (
     Cloud,
     Contour,
     Estimate,
+    FigureCanvas,
     Leg,
     Line,
     Phase,
@@ -137,6 +139,7 @@ from ogviz import (
     reproducible_metadata,
     save,
     scale_ticks,
+    scatter_panel,
     segmentation_overlay,
     series_colors,
     share_value_limits,
@@ -152,6 +155,7 @@ from ogviz import (
     use_house_style,
     value_floor,
     value_ticks,
+    venue_style,
     wrap_to_panel,
     zero_baseline,
 )
@@ -484,7 +488,7 @@ def bars_with_reference() -> None:
     fig, ax = plt.subplots(figsize=(9.0, 6.0))
     bar_panel(
         ax,
-        [Series("xG", means, ["#C9C6BB", "#8FA9C9", "#5C82B5", "#2E7CE0"], errors)],
+        [Series("xG", means, [REFERENCE, "#7B9BC4", "#4E7EBC", "#2E7CE0"], errors)],
         list(FORMATIONS),
         reference=(LEAGUE_AVERAGE_XG, "league average"),
         reference_side="right",
@@ -668,11 +672,12 @@ def metric_grid_figure() -> None:
             ax.spines[side].set_color(INK)
             ax.spines[side].set_linewidth(0.9)
         zero_baseline(ax)
+        ax.tick_params(axis="y", labelsize=12.0)
         ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _position: format_value(value)))
     # One title per column, on the bottom row: under the top row it would run into the panel titles
     # below. The tick labels keep the size `_size_that_fits` measured for them.
     for ax in axes[-1]:
-        style_axis_text(ax, "System", ticks=False)
+        style_axis_text(ax, "System", ticks=False, text=SMALL_AXIS_TEXT)
     header_bottom = titled(
         fig,
         "Every metric, one panel each",
@@ -914,11 +919,12 @@ def the_gate() -> None:
     loses its card and its pin, and a check that fires without a pin fails the build, so the plate
     cannot claim a defect the gate did not find or hide one it did.
 
-    WHAT THE LEFT PANEL EXHIBITS, one defect per kind of check: tick labels run together; an axis
-    title centred on the box, which on a panel with headroom names room no bar reaches; a red and
-    green pair in a legend, the one defect an author cannot see by looking; value labels standing
-    on the marks; a threshold drawn UNDER the bars it is read against; a count with no thousands
-    separator; and two different minus signs in one figure.
+    WHAT THE LEFT PANEL EXHIBITS, one defect per kind of check on the same 0-100% scale as the
+    accepted panel: tick labels run together; a red/green legend pair that collapses under
+    deuteranopia; two blues in the same legend that sit too close even under normal vision; value
+    labels sharing ink pixels with bars and whiskers; a target threshold drawn behind the bars;
+    two stacked brackets whose naive `va="bottom"` stars float closer to the bracket above than
+    their own line, jammed and undersized; and an untitled category axis.
 
     THE LEFT PANEL IS SUPPOSED TO FAIL, which is why this writes with `fig.savefig` where every
     other example uses `save`. `save` would refuse, correctly, and would also settle the axis
@@ -930,41 +936,50 @@ def the_gate() -> None:
     """
     from matplotlib.patches import Patch
 
-    from ogviz import bound_value_spines, settle_axis_labels, wrap_to_width
+    from ogviz import (
+        bound_value_spines,
+        bracket_stack,
+        scale_ticks,
+        settle_axis_labels,
+        wrap_to_width,
+    )
+    from ogviz.layout.axis_text import AxisText
     from ogviz.qc import audit
-    from ogviz.theme import BAD, GRID, REFERENCE, glyphs_must_render, page_color
+    from ogviz.theme import BAD, GRID, glyphs_must_render
 
-    values = np.array([0.341, 0.478, 0.559, 0.612, 0.646])
-    threshold = 0.52
-    names = [*ARM_LABELS, "variant D"]
-    kinds = ["no tuning", "retrained", "retrained", "distilled", "distilled"]
+    gate_axis_text = AxisText(category_tick=15.0, value_tick=17.0, category_title=18.5)
+    values = np.array([54.2, 62.8, 78.4, 88.6])
+    errors = np.array([3.6, 3.1, 2.8, 2.4])
+    threshold = 75.0
+    names = list(ARM_LABELS)
+    kinds = ["raw", "filtered", "tuned", "joint"]
+    comparisons = [(1, 3, 0.004), (0, 3, 0.0004)]
 
-    # The textbook confusable pair, and the reason it is here rather than a nicer one: a reader
-    # with deuteranomaly cannot tell these two apart, and the author cannot see that by looking.
-    baseline_red, variant_green = "#D62728", "#2CA02C"
+    # Left panel mixes two distinct colour defects across four per-bar colours:
+    # - red vs green (#D62728 / #2CA02C): distinct on screen, merges under deuteranopia (0.16)
+    # - two close blues (#2E7CE0 / #4D8FE3): too similar even under normal vision (0.14 < 0.18)
+    bad_colors = ["#D62728", "#2CA02C", "#2E7CE0", "#4D8FE3"]
+    # Right panel: four distinct, colourblind-safe categorical colours (min worst-CVD sep 0.216).
+    good_colors = [SERIES[4], SERIES[1], SERIES[2], SERIES[0]]
 
     def build(ax) -> None:
         ax.bar(
             range(len(values)),
             values,
-            color=[baseline_red, *[variant_green] * (len(values) - 1)],
-            width=0.86,
+            yerr=errors,
+            color=bad_colors,
+            width=0.72,
+            capsize=4,
+            ecolor=INK,
             zorder=3,
         )
-        # THICK, so the breaks the bars cut in it are the thing a reader notices. At 2.4 pt the
-        # defect was real and nearly invisible, which is the wrong way round for an exhibit.
-        # UNDER the bars, which is the defect. Tagged as a reference, the one thing here that is
-        # not plain matplotlib: a bare `axhline` carries no meaning the gate could read, and an
-        # exhibit with a visible defect and no card for it would be claiming less than it shows.
-        mark(ax.axhline(threshold, color=INK, lw=5.0, zorder=1), "reference")
+        # Drawn under the bars (`zorder=1`) so bars slice through the target threshold.
+        mark(ax.axhline(threshold, color=INK, lw=3.8, zorder=1), "reference")
         for index, value in enumerate(values):
             ax.text(
                 index,
-                # INSIDE the bar rather than a hair above it. Placed at `value + 0.012` the label
-                # cleared the fill by a pixel or two: the gate reported it, correctly, and nobody
-                # looking at the figure could see what it was complaining about.
-                value - 0.045,
-                f"{value:.3f} units",
+                value - 5.5,
+                f"{value:.1f}%",
                 ha="center",
                 va="bottom",
                 fontsize=13,
@@ -973,26 +988,53 @@ def the_gate() -> None:
                 zorder=4,
             )
         ax.set_xticks(range(len(values)))
-        # On one line each, so neighbours run into each other: the commonest defect there is.
+        # Long single-line tick labels so neighbouring categories collide horizontally.
         ax.set_xticklabels(
-            [f"{name} ({kind})" for name, kind in zip(names, kinds, strict=True)], fontsize=12
+            [f"{name} ({kind} signal)" for name, kind in zip(names, kinds, strict=True)],
+            fontsize=13.0,
         )
-        # HEADROOM THE DATA NEVER REACHES: the bars stop at 0.646 and the axis runs to 1.05,
-        # which stays under the 40% unused-headroom gate while still pulling matplotlib's centred
-        # y-axis title visibly above the bars' midpoint.
-        ax.set_ylim(0.0, 1.05)
-        ax.set_xlabel("arm", fontsize=12, fontweight="bold")
-        ax.set_ylabel("cost per task (USD)", fontsize=13, fontweight="bold")
-        # A count as `str()` prints it, and a range typed with a hyphen beside a true minus sign.
-        for row, note in enumerate(["n = 12500 tasks", "change -0.04 to \u22120.11"]):
-            ax.text(0.94, 0.90 - 0.08 * row, note, transform=ax.transAxes, ha="right", fontsize=12)
+        ax.set_yticks(scale_ticks(100))
+        ax.set_ylim(0.0, 125.0)
+        ax.set_ylabel("Signal recovery (%)", fontsize=15, fontweight="bold")
+        ax.set_title("Signal recovery by method", fontsize=10.5, pad=6, loc="left")
+        # Two stacked plain-Matplotlib brackets with naive `va="bottom"` tiny jammed stars:
+        # asterisks float high in their layout box so the lower star sits closer to the upper line.
+        for (x_left, x_right, _p), y_bar, text in zip(
+            comparisons, (105.0, 113.0), ("**", "***"), strict=True
+        ):
+            (bline,) = ax.plot(
+                [x_left, x_left, x_right, x_right],
+                [y_bar - 2.2, y_bar, y_bar, y_bar - 2.2],
+                color=MUTED_INK,
+                lw=1.1,
+                zorder=10,
+            )
+            mark(bline, "bracket")
+            star = ax.text(
+                (x_left + x_right) / 2,
+                y_bar + 1.8,
+                text,
+                ha="center",
+                va="bottom",
+                fontsize=10.5,
+                fontweight="bold",
+                color=INK,
+                zorder=10,
+            )
+            mark(star, "bracket_star")
+            mark(star, "anchored")
+            mark(star, "anchor", bline)
         ax.legend(
             handles=[
-                Patch(color=baseline_red, label="baseline"),
-                Patch(color=variant_green, label="variants"),
+                Patch(color=color, label=name)
+                for color, name in zip(bad_colors, names, strict=True)
             ],
             loc="upper left",
-            fontsize=11,
+            bbox_to_anchor=(0.0, 0.785),
+            ncol=2,
+            columnspacing=0.9,
+            handletextpad=0.5,
+            fontsize=11.0,
             frameon=False,
         )
         hairline_grid(ax, axis="y")
@@ -1001,47 +1043,50 @@ def the_gate() -> None:
             ax.spines[side].set_visible(False)
 
     def build_fixed(ax) -> None:
-        """The same five numbers through the package: every pin on the left has an answer here."""
+        """The same four series through ogviz: identical scale, every defect resolved."""
         bar_panel(
             ax,
-            [Series("cost", values, [REFERENCE, *[SERIES[0]] * (len(values) - 1)])],
+            [
+                Series(
+                    "Signal recovery",
+                    values,
+                    good_colors,
+                    errors=errors,
+                )
+            ],
             [f"{name}\n{kind}" for name, kind in zip(names, kinds, strict=True)],
+            rounded=True,
+            emphasis=3,
             reference=(threshold, "target"),
+            reference_side="right",
         )
-        style_axis_text(ax, "Arm")
-        # Below the template size: five two-line names share half a plate. At the template size
-        # they cleared each other by 3 px under matplotlib 3.10, which lays text out a little
-        # wider than 3.11, and the plate's own check refused it there.
-        ax.tick_params(axis="x", labelsize=12.5)
-        ax.set_ylabel("Cost per task (USD)", fontsize=15, fontweight="bold")
-        ax.text(
-            0.02,
-            0.97,
-            typeset("n = 12,500 tasks\nchange -0.04 to -0.11"),
-            transform=ax.transAxes,
-            ha="left",
-            va="top",
-            fontsize=12,
-            color=MUTED_INK,
-            linespacing=1.3,
-            bbox={"facecolor": page_color(), "edgecolor": "none", "pad": 2.0},
+        ax.set_yticks(scale_ticks(100))
+        ax.set_ylim(0.0, 125.0)
+        bracket_stack(ax, comparisons, start=105.0, span=100.0)
+        style_axis_text(ax, "Method", text=gate_axis_text)
+        ax.set_ylabel("Signal recovery (%)", fontsize=18.5, fontweight="bold")
+        ax.set_title(
+            "Signal recovery by method", fontsize=21.0, fontweight="bold", pad=6, loc="left"
         )
 
-    # Where each check's pin goes on the left panel: axes fractions, placed by hand because the
-    # exhibit is hand-built and each defect is where `build` put it.
+    # Pin locations on the rejected panel (axes fraction coordinates).
     pins = {
-        "text_overlaps": (0.275, -0.075),
-        "value_label_off_its_marks": (-0.095, 0.745),
-        "series_confusable_under_cvd": (0.27, 0.915),
-        "colliding_ink": (0.30, 0.365),
-        "text_over_data": (0.70, 0.495),
-        "buried_baselines": (1.0, 0.495),
-        "one_minus_sign": (0.985, 0.835),
-        "ungrouped_thousands": (0.985, 0.915),
+        "text_overlaps": (0.28, -0.075),
+        "value_label_off_its_marks": (-0.115, 0.67),
+        "series_confusable_under_cvd": (0.11, 0.65),
+        "ambiguous_legend": (0.485, 0.73),
+        "colliding_ink": (0.14, 0.35),
+        "text_over_data": (0.38, 0.41),
+        "significance_gaps": (0.68, 0.87),
+        "unspaced_stars": (0.43, 0.945),
+        "undersized_stars": (0.57, 0.945),
+        "buried_baselines": (0.985, 0.60),
+        "undersized_title": (0.39, 1.035),
+        "category_axis_untitled": (0.50, -0.145),
     }
 
-    fig = plt.figure(figsize=(15.0, 12.6))
-    grid = fig.add_gridspec(2, 2, height_ratios=(1.0, 0.80), hspace=0.28, wspace=0.2)
+    fig = plt.figure(figsize=(16.0, 15.8))
+    grid = fig.add_gridspec(2, 2, height_ratios=(1.0, 1.22), hspace=0.26, wspace=0.22)
     panel, fixed = fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[0, 1])
     report = fig.add_subplot(grid[1, :])
     build(panel)
@@ -1071,21 +1116,32 @@ def the_gate() -> None:
             bbox={"boxstyle": "circle,pad=0.28", "facecolor": BAD, "edgecolor": "white", "lw": 1.4},
         )
 
-    panel.set_title("Refused: drawn by hand", fontsize=16, fontweight="bold", pad=12, loc="left")
-    fixed.set_title(
-        "Accepted: the same numbers", fontsize=16, fontweight="bold", pad=12, loc="left"
-    )
+    for ax_head, text_head, color_head in (
+        (panel, "Rejected by ogviz", BAD),
+        (fixed, "Accepted by ogviz", "#0E7A59"),
+    ):
+        lbl = ax_head.text(
+            0.0,
+            1.11,
+            text_head,
+            transform=ax_head.transAxes,
+            ha="left",
+            va="bottom",
+            fontsize=14.5,
+            fontweight="bold",
+            color=color_head,
+            clip_on=False,
+        )
+        mark(lbl, "anchored")
     header_bottom = titled(
         fig,
-        "It refuses to save a bad figure, and says why",
+        "Refused before disk: why the gate stops a figure",
         subtitle=(
-            f"{len(found)} checks failed on the left; each card below is what one of them said"
+            f"{len(found)} checks failed on the left (same data and scale); "
+            "each card below quotes the live gate output"
         ),
     )
-    fit_under_header(fig, header_bottom, bottom=0.0)
-    # What `save` would do for the accepted panel, done by hand because this plate cannot go
-    # through `save`. The refused panel's axis title is put back where matplotlib left it: its
-    # placement is one of the defects on show.
+    fit_under_header(fig, header_bottom - 0.035, bottom=0.0)
     as_drawn = panel.yaxis.label.get_position()
     settle_axis_labels(fig)
     bound_value_spines(fig)
@@ -1107,14 +1163,15 @@ def the_gate() -> None:
     columns = 2
     rows = -(-len(found) // columns)
     column_width = to_points(report.get_window_extent().width, fig=fig) / columns
-    name_size = 12.5
+    name_size = 12.8
+    display_lines = {name: lines[0].replace("`", "") for name, lines in found.items()}
     line_size = next(
         (
             size
-            for size in (11.2, 10.8, 10.4, 10.0)
+            for size in (11.5, 11.0, 10.5, 10.0)
             if all(
-                len(wrap_to_width(lines[0], column_width * 0.93, size)) <= 3
-                for lines in found.values()
+                len(wrap_to_width(text, column_width * 0.93, size)) <= 3
+                for text in display_lines.values()
             )
         ),
         10.0,
@@ -1135,7 +1192,7 @@ def the_gate() -> None:
             color=INK,
             va="center",
         )
-        wrapped = wrap_to_width(lines[0], column_width * 0.93, line_size)
+        wrapped = wrap_to_width(display_lines[name], column_width * 0.93, line_size)
         if len(wrapped) > 3:
             message = f"gate card for {name} wraps onto {len(wrapped)} lines and would crowd"
             raise AssertionError(message)
@@ -1172,11 +1229,10 @@ def the_gate() -> None:
 
     # Held to its own rules: with the refused panel out of the picture, what is left has to pass.
     # REMOVED rather than hidden, because several checks walk the text of an invisible axes, and
-    # done after rendering because a removed axes cannot be put back. The two typography checks
-    # are waived by name: a card that quotes "prints 12500 without a separator" contains 12500,
-    # and that is the card doing its job.
+    # done after rendering because a removed axes cannot be put back. `ungrouped_thousands` is
+    # waived by name because the card quoting "prints 12500 without a separator" contains 12500.
     panel.remove()
-    stray = audit(fig, skip=["ungrouped_thousands", "one_minus_sign"])
+    stray = audit(fig)
     plt.close(fig)
     if stray:
         message = "the gate plate fails the gate outside its refused panel:\n  - " + "\n  - ".join(
@@ -1195,7 +1251,7 @@ def _assert_passes(build) -> None:
     from ogviz.layout.write import settle
     from ogviz.qc import assert_clean
 
-    probe, ax = plt.subplots(figsize=(6.6, 5.4))
+    probe, ax = plt.subplots(figsize=(7.4, 5.8))
     build(ax)
     probe.tight_layout()
     settle(probe)
@@ -1838,6 +1894,140 @@ def timecourse_bands() -> None:
     render(fig, "24_timecourse_bands")
 
 
+def magazine_canvas() -> None:
+    """Asymmetric 2+3 Nature double-column plate (183 mm) built with FigureCanvas."""
+    from examples.data import ROUNDS, scores_by_round
+    from ogviz.layout.axis_text import AxisText
+
+    global _LAST_STEM
+    t, traces, epochs = epoch_timecourse()
+    coupled = coupled_variables()
+    round_scores = scores_by_round()
+    skewed = skewed_groups()
+    print_axis = AxisText(category_tick=7.5, value_tick=7.5, category_title=8.5)
+
+    with venue_style("nature_double") as v:
+        cv = FigureCanvas.for_venue(
+            v,
+            height_mm=118.0,
+            left=13.5,
+            right=5.5,
+            top=10.0,
+            bottom=11.0,
+        )
+        top_l, top_r = cv.row(10.0, 41.0, ratios=(0.56, 0.44), gap=16.0)
+        bot_l, bot_m, bot_r = cv.row(67.0, 38.0, count=3, gap=15.0)
+
+        # Panel a: continuous timecourse with shaded epochs and 95% confidence ribbons.
+        bands = [
+            Band(name, t, mean, low, high, colour)
+            for (name, (mean, low, high)), colour in zip(
+                traces.items(), (SERIES[0], SERIES[3]), strict=True
+            )
+        ]
+        phases = [
+            Phase(start, end, label, color="#F3F2EC" if idx % 2 == 0 else "#EAE6D8")
+            for idx, (start, end, label) in enumerate(epochs)
+        ]
+        band_panel(top_l, bands, phases=phases, legend=False, phase_fontsize=6.5)
+        top_l.set_xticks([0, 45, 90, 115, 150, 180])
+        top_l.set_xlabel("Elapsed time (s)", fontsize=8.5, fontweight="bold")
+        top_l.set_ylabel("Response (units)", fontsize=8.5, fontweight="bold")
+        top_l.tick_params(labelsize=7.5)
+        top_l.legend(
+            loc="lower left",
+            bbox_to_anchor=(0.0, 1.01),
+            ncol=2,
+            frameon=False,
+            fontsize=6.8,
+            handlelength=1.4,
+            columnspacing=1.0,
+        )
+
+        # Panel b: four-method comparison with distinct colourblind-safe per-bar colours.
+        values = np.array([54.2, 62.8, 78.4, 88.6])
+        errors = np.array([3.6, 3.1, 2.8, 2.4])
+        bar_panel(
+            top_r,
+            [Series("Recovery", values, [SERIES[4], SERIES[1], SERIES[2], SERIES[0]], errors)],
+            ["Base", "Var A", "Var B", "Joint"],
+            rounded=True,
+            emphasis=3,
+            error_width=0.9,
+            error_capsize=2.5,
+        )
+        top_r.set_yticks(scale_ticks(100))
+        top_r.set_ylim(0.0, 106.0)
+        for text in top_r.texts:
+            text.set_fontsize(8.0)
+        style_axis_text(top_r, "Method", text=print_axis)
+        top_r.set_ylabel("Recovery (%)", fontsize=8.5, fontweight="bold")
+
+        # Panel c: two-group scatter relationship.
+        scatter_panel(
+            bot_l,
+            Leg(
+                "Marker (z)",
+                "Mass (z)",
+                (
+                    Cloud(
+                        coupled["control"]["marker"],
+                        coupled["control"]["mass"],
+                        CONTROL,
+                        CONTROL_EDGE,
+                        "Control",
+                    ),
+                    Cloud(
+                        coupled["treated"]["marker"],
+                        coupled["treated"]["mass"],
+                        TREATED,
+                        TREATED_EDGE,
+                        "Treated",
+                    ),
+                ),
+            ),
+            point_size=14.0,
+        )
+        for line in bot_l.lines:
+            line.set_linewidth(1.8)
+        bot_l.set_xlabel("Marker (z)", fontsize=8.5, fontweight="bold")
+        bot_l.set_ylabel("Mass (z)", fontsize=8.5, fontweight="bold")
+        bot_l.tick_params(labelsize=7.5)
+        bot_l.legend(loc="upper left", frameon=False, fontsize=6.5, handletextpad=0.3)
+
+        # Panel d: multi-round slopegraph.
+        strands = [
+            Strand(name, vals, SERIES[idx], spread)
+            for idx, (name, (vals, spread)) in enumerate(round_scores.items())
+        ]
+        slopegraph(
+            bot_m, strands, ROUNDS, end_labels=False, legend=False, line_width=1.4, marker_size=4.0
+        )
+        bot_m.set_xlabel("Stage", fontsize=8.5, fontweight="bold")
+        bot_m.set_ylabel("Score", fontsize=8.5, fontweight="bold")
+        bot_m.tick_params(labelsize=7.5)
+        bot_m.legend(loc="upper left", frameon=False, fontsize=6.2, handlelength=1.4)
+
+        # Panel e: two-group skewed violins with compact observations.
+        group_violins(
+            bot_r,
+            _groups(skewed),
+            categories=["Control", "Treated"],
+            category_fontsize=7.5,
+            mean_fontsize=7.0,
+            mean_min_fontsize=6.5,
+            mean_decimals=2,
+            mean_weight="normal",
+            point_kwargs={"size": 10.0, "edge_width": 0.35},
+        )
+        style_axis_text(bot_r, "Group", text=print_axis)
+        bot_r.set_ylabel("Value (units)", fontsize=8.5, fontweight="bold")
+
+        cv.panel_letters(size=10.5)
+        cv.save(OUT, "25_magazine_canvas", dpi=240)
+    _LAST_STEM = "25_magazine_canvas"
+
+
 EXAMPLES = (
     # The README's own first example, so the code a new reader copies is gated like every plate.
     quickstart,
@@ -1875,11 +2065,14 @@ EXAMPLES = (
     segmentation_overlays,
     # Continuous timecourses & ribbons.
     timecourse_bands,
+    # Layout-free millimeter canvas for asymmetric multi-panel journal plates.
+    magazine_canvas,
 )
 
 
 GALLERY_LEAD = (
     bar_template,
+    magazine_canvas,
     quantitative_slices,
     segmentation_overlays,
     timecourse_bands,

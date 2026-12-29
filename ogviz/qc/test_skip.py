@@ -77,7 +77,8 @@ def test_the_refusal_names_the_checks_that_complained() -> None:
     with pytest.raises(AssertionError) as refused:
         assert_clean(_two_faults())
     message = str(refused.value)
-    assert message.startswith("figure QC:\n  - ")
+    assert message.startswith("figure QC:\n  - [")
+    assert "[ungrouped_thousands]" in message
     assert "raised by:" in message and "ungrouped_thousands" in message.split("raised by:")[1]
 
 

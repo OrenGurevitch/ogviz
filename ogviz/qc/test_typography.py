@@ -383,3 +383,38 @@ def test_figure_number_in_title_is_advisory_and_enforced_on_print_venues(tmp_pat
         fig_s.subplots_adjust(left=0.12, bottom=0.16, top=0.82, right=0.96)
         save(fig_s, tmp_path, "slide_ok", venue=slide_v, formats=("svg",))
         plt.close(fig_s)
+
+
+def test_undersized_title_catches_panel_and_figure_titles_smaller_than_axes() -> None:
+    from ogviz.qc import CHECKS, undersized_title
+
+    assert undersized_title in CHECKS
+
+    # Panel title smaller than y-axis title fails; raising it above the axis title passes.
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    ax.plot([0.0, 1.0], [0.0, 1.0])
+    ax.set_ylabel("Signal (%)", fontsize=16)
+    ax.set_xlabel("Method", fontsize=16)
+    ax.set_title("Signal by method", fontsize=11)
+    fig.canvas.draw()
+    hits = undersized_title(fig)
+    assert hits and "11 pt" in hits[0] and "16 pt" in hits[0], hits
+
+    ax.set_title("Signal by method", fontsize=18, fontweight="bold")
+    fig.canvas.draw()
+    assert undersized_title(fig) == []
+    plt.close(fig)
+
+    # Figure suptitle smaller than panel titles fails; raising it passes.
+    fig2, ax2 = plt.subplots(figsize=(6.0, 4.0))
+    ax2.plot([0.0, 1.0], [0.0, 1.0])
+    ax2.set_title("Panel A", fontsize=16, fontweight="bold")
+    fig2.suptitle("Main heading", fontsize=12)
+    fig2.canvas.draw()
+    hits2 = undersized_title(fig2)
+    assert hits2 and "figure title" in hits2[0] and "12 pt" in hits2[0], hits2
+
+    fig2.suptitle("Main heading", fontsize=20, fontweight="bold")
+    fig2.canvas.draw()
+    assert undersized_title(fig2) == []
+    plt.close(fig2)

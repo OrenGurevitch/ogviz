@@ -82,7 +82,7 @@ STAR_COLUMN = 1.015
 # So the ceiling is between 0.75 and 1.00, and 0.62 is one step inside it. The star also has to
 # read as smaller than a bracket star, because a bracket star marks a COMPARISON between two
 # positions and this marks a row; at 0.75 the two are close enough to be mistaken for each other.
-COLUMN_STAR = 0.62
+COLUMN_STAR = 0.56
 STRIP_PAD = 1.12  # the shared estimate scale reaches this far past the widest interval
 SCATTER_TO_STRIP = (3.0, 1.15)  # how the height of one column is split
 

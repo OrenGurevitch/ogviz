@@ -140,7 +140,7 @@ def bracket_stack(
     start: float,
     span: float,
     fontsize: float = STAR_SIZE,
-    linewidth: float = 1.6,
+    linewidth: float = 2.0,
     line_color: str = MUTED_INK,
     text_color: str = INK,
     fontweight: str = "bold",

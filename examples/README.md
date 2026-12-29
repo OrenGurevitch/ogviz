@@ -11,6 +11,12 @@ The benchmark template: two headline metrics large, six small, every method in e
 
 ![bar template](out/19_bar_template.png)
 
+### `magazine_canvas`
+
+Asymmetric 2+3 Nature double-column plate (183 mm) built with FigureCanvas.
+
+![magazine canvas](out/25_magazine_canvas.png)
+
 ### `quantitative_slices`
 
 Dark plate: grayscale structural underlay with signed quantitative maps and contours.

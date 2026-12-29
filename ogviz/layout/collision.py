@@ -742,16 +742,14 @@ def text_over_data(fig: Figure) -> list[str]:
         # on the data rather than about what shows through it. When the thing underneath spans the
         # panel it is almost always a shaded region the label NAMES, and the fix is to say so.
         remedy = (
-            'tag the shaded region with `mark(span, "backdrop")` if the label names it'
+            'Tag the shaded region with `mark(span, "backdrop")` if the label names it.'
             if _spans_the_panel(ax, text_box(text))
-            else "it has to move"
+            else "Move it clear of the data or place it with `annotate_clear()`."
         )
-        complaints.append(
-            f"{quoted(text.get_text().strip())!r} sits on {struck} mark(s) — {remedy}"
-        )
+        complaints.append(f"{quoted(text.get_text().strip())!r} sits on {struck} mark(s). {remedy}")
     complaints += [
-        f"{quoted(text.get_text().strip())!r} crosses a gridline with nothing behind it — "
-        "knock it out"
+        f"{quoted(text.get_text().strip())!r} crosses a gridline with nothing behind it. "
+        "Mask behind it with `knockout_bbox()`."
         for _ax, text in labels_crossing_a_rule(
             fig, on_the_marks={id(text) for _ax, text, _struck in on_the_marks}
         )

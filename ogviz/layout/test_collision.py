@@ -88,7 +88,7 @@ def test_a_label_crossing_a_gridline_wants_a_knockout_not_a_move() -> None:
     bare = ax.text(0.5, height, "crosses a rule", ha="center", va="center")
     fig.canvas.draw()
     complaints = text_over_data(fig)
-    assert complaints and "knock it out" in complaints[0]
+    assert complaints and "knockout_bbox" in complaints[0]
 
     bare.set_bbox({"facecolor": "white", "edgecolor": "none"})
     fig.canvas.draw()

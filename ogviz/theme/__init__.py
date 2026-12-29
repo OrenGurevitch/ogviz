@@ -48,6 +48,7 @@ DISPLAY_FONTS: tuple[str, ...] = ("Arial", "Verdana", "DejaVu Sans")
 SERIF_FONTS: tuple[str, ...] = ("Georgia", "DejaVu Serif")
 
 TITLE_SIZE = 27
+PANEL_TITLE_SIZE = 20
 SUBTITLE_SIZE = 19
 AXIS_LABEL_SIZE = 18
 TICK_SIZE = 16
@@ -55,7 +56,7 @@ VALUE_LABEL_SIZE = 17  # value labels printed against a bar
 # The printed mean under a violin IS the number the panel exists to report, so it is set larger
 # than a label that merely annotates a mark.
 MEAN_LABEL_SIZE = 20
-STAR_SIZE = 20
+STAR_SIZE = 22
 # "n.s." is a WORD where "***" is three glyphs, and a word set at glyph size reads as roughly twice
 # the mark: same point size, several times the ink. Sized down so the two carry equal weight on a
 # panel where some comparisons clear the threshold and some do not.
@@ -70,7 +71,7 @@ KNOCKOUT_PAD = 0.18
 # distinct here and land 0.10 apart under deuteranopia, which is a single colour to a reader.
 # Checked by `ogviz.color.indistinguishable_series`, which found it.
 SERIES: tuple[str, ...] = ("#2E7CE0", "#EFA607", "#14A97C", "#ED6B3B", "#9B3B8F")
-REFERENCE = "#D9D7CE"  # a de-emphasised comparison series
+REFERENCE = "#9BA3AE"  # a de-emphasised cool slate neutral that stays solid on warm paper
 
 
 def identity_colors(
@@ -341,6 +342,10 @@ def use_house_type(*, svg_salt: str = SVG_SALT, scale: float | StyleScale = 1.0)
             "font.serif": list(SERIF_FONTS),
             "axes.labelsize": AXIS_LABEL_SIZE * factor,
             "axes.labelweight": "bold",
+            "axes.titlesize": PANEL_TITLE_SIZE * factor,
+            "axes.titleweight": "bold",
+            "figure.titlesize": TITLE_SIZE * factor,
+            "figure.titleweight": "bold",
             "xtick.labelsize": TICK_SIZE * factor,
             "ytick.labelsize": TICK_SIZE * factor,
             "legend.fontsize": TICK_SIZE * factor,

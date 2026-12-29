@@ -40,8 +40,8 @@ def test_a_crowded_header_is_reported_and_a_comfortable_one_is_not() -> None:
     assert header_crowds_the_panels(roomy) == []
     plt.close(roomy)
 
-    for step in range(40):
-        fig, ax = figure_with(0.86 + step * 0.002)
+    for step in range(80):
+        fig, ax = figure_with(0.74 + step * 0.0025)
         found = gap(fig, ax)
         if 0.0 <= found < CROWDED_HEADER_PX:
             notes = header_crowds_the_panels(fig)
@@ -66,7 +66,7 @@ def test_it_stays_silent_where_it_cannot_judge_rather_than_inventing_a_complaint
     # Text filling the axes to its very top, the shape a table panel has.
     for row in range(6):
         ax.text(0.5, 1.0 - row * 0.16, f"row {row}", ha="center", transform=ax.transAxes)
-    fig.suptitle("A title", y=0.5)  # deliberately BELOW the topmost cell
+    fig.suptitle("A title", y=0.1)  # deliberately BELOW every cell in the panel
     fig.canvas.draw()
     assert header_crowds_the_panels(fig) == []
     plt.close(fig)

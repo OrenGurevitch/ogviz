@@ -400,9 +400,8 @@ def value_label_off_its_marks(fig: Figure, *, floor: float = LABEL_OFF_ITS_MARKS
                 way = "above" if off > 0 else "below"
             complaints.append(
                 f"{panel_prefix(fig, ax)}the {name}-label {quoted(label.get_text())!r} sits "
-                f"{abs(off):.0f} px {way} the middle of the marks it names — it is centred on the "
-                "axes box, which is not where the data is. `settle_axis_labels(fig)` moves it; "
-                "`save` and `repair` already do"
+                f"{abs(off):.0f} px {way} the middle of the marks it names. "
+                "Centre it with `settle_axis_labels(fig)`."
             )
     return complaints
 
@@ -710,7 +709,7 @@ def category_axis_untitled(fig: Figure) -> list[str]:
             continue
         out.append(
             f"{panel_prefix(fig, ax)}the {'x' if upright else 'y'} axis carries category names "
-            'and no title; set one with `style_axis_text(ax, "Method")`'
+            'and no title. Set one with `style_axis_text(ax, "Method")`.'
         )
     return out
 
@@ -749,8 +748,8 @@ def value_axis_untitled(fig: Figure) -> list[str]:
             if _shared_numeric_neighbor(fig, ax, is_x=is_x):
                 continue
             out.append(
-                f"{panel_prefix(fig, ax)}the {name} axis carries numeric ticks and no title; "
-                f"set one with `ax.set_{name}label(...)`"
+                f"{panel_prefix(fig, ax)}the {name} axis carries numeric ticks and no title. "
+                f"Set one with `ax.set_{name}label(...)`."
             )
     return out
 

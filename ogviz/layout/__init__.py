@@ -5,6 +5,7 @@ exists so a caller writes `from ogviz.layout import save` without needing to kno
 hold ten function bodies as well, so a reader had no way to tell what lived here from what was
 passing through.
 
+  canvas      millimeter-accurate layout-free canvas for asymmetric multi-panel plates
   header      the title band, and fitting panels under it
   frame       rules, baselines, the legend pill
   axis        which ticks belong to the data, and how far the marks reach
@@ -33,6 +34,7 @@ from ogviz.layout.axis_text import (
     AxisText,
     style_axis_text,
 )
+from ogviz.layout.canvas import MM_PER_INCH, FigureCanvas
 from ogviz.layout.caption import caption, overflowing_text
 from ogviz.layout.ceilings import ceiling_ticks, scale_ticks
 from ogviz.layout.collision import (
@@ -92,9 +94,11 @@ from ogviz.layout.write import render_bytes, render_svg, reproducible_metadata, 
 __all__ = [
     "INLINE_DASH",
     "LARGE_AXIS_TEXT",
+    "MM_PER_INCH",
     "SMALL_AXIS_TEXT",
     "TEMPLATE_AXIS_TEXT",
     "AxisText",
+    "FigureCanvas",
     "Margins",
     "annotate_clear",
     "assert_no_text_overlap",
