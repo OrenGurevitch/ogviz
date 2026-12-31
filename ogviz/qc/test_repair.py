@@ -197,3 +197,37 @@ def test_a_point_cloud_over_the_spine_is_not_reported() -> None:
     fig.canvas.draw()
     assert buried_baselines(fig) == []
     plt.close(fig)
+
+
+def test_move_labels_off_the_marks_respects_transaxes_and_offset_points() -> None:
+    """Non-`transData` labels and `offset points` annotations stay inside their panel after fix."""
+    from ogviz.qc.repair import move_labels_off_the_marks
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.0, 4.5))
+    x = np.linspace(0.0, 1000.0, 100)
+    ax1.fill_between(x, 0.0, np.linspace(0.0, 100.0, 100), color="#88aacc")
+    ax1.set_xlim(0.0, 1000.0)
+    ax1.set_ylim(0.0, 120.0)
+    lbl = ax1.text(0.5, 0.25, "axes note", transform=ax1.transAxes, ha="center", va="center")
+
+    ax2.plot([0.0, 100.0], [0.0, 100.0], lw=4.0)
+    ax2.set_xlim(0.0, 100.0)
+    ax2.set_ylim(0.0, 120.0)
+    ann = ax2.annotate(
+        "offset note",
+        xy=(50.0, 50.0),
+        xytext=(0.0, 0.0),
+        textcoords="offset points",
+        ha="center",
+        va="center",
+    )
+    fig.canvas.draw()
+
+    move_labels_off_the_marks(fig)
+    fig.canvas.draw()
+    for ax, text in ((ax1, lbl), (ax2, ann)):
+        tbox = text.get_window_extent()
+        abox = ax.get_window_extent()
+        assert abox.x0 - 20.0 <= tbox.x0 and tbox.x1 <= abox.x1 + 20.0, (tbox, abox)
+        assert abox.y0 - 20.0 <= tbox.y0 and tbox.y1 <= abox.y1 + 20.0, (tbox, abox)
+    plt.close(fig)

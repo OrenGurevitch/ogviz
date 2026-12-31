@@ -548,6 +548,7 @@ def panel_letters(
     size: float = LETTER_SIZE,
     letters: str | None = None,
     lowercase: bool = False,
+    color: str | None = None,
 ) -> None:
     """Bold A, B, C (or lowercase a, b, c) in reading order above each panel's top-left corner.
 
@@ -558,6 +559,8 @@ def panel_letters(
     the tick labels and the axis title whatever their width. Call it after the ticks and labels are
     set. The letter is tied to its axes, so a later layout change moves it with the panel.
     """
+    from ogviz.theme import DARK_INK, is_dark_color
+
     chosen = letters if letters is not None else (LETTERS.lower() if lowercase else LETTERS)
     require(len(axes) <= len(chosen), f"{len(axes)} panels but only {len(chosen)} letters")
     if not axes:
@@ -592,6 +595,11 @@ def panel_letters(
             default=own_left,
         )
         left_px = column_left - ax_x0
+        ink = (
+            color
+            if color is not None
+            else (DARK_INK if is_dark_color(fig.get_facecolor()) else INK)
+        )
         ann = ax.annotate(
             letter,
             xy=(0.0, 1.0),
@@ -602,7 +610,7 @@ def panel_letters(
             va="bottom",
             fontsize=size,
             fontweight="bold",
-            color=INK,
+            color=ink,
         )
         mark(ann, "panel_letter")
 

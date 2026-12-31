@@ -1,7 +1,7 @@
 """Significance brackets whose stars belong to the line beneath them.
 
 The problem this module exists for: asterisks float high inside their layout box. Measured at
-18 pt in a sans face (the house `STAR_SIZE` is 20; the proportions hold): the visible ink of
+18 pt in a sans face (the house `STAR_SIZE` is 22; the proportions hold): the visible ink of
 `***` runs roughly 5-13 pt above the baseline while the box also covers a
 descender ~5 pt *below* it. Anchoring with `va="bottom"` therefore parks the glyph ~10 pt above
 its own bracket even when the box is one pixel away, and in a stack of brackets the star reads

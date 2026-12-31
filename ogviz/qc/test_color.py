@@ -134,3 +134,87 @@ def test_a_legend_on_a_subfigure_is_read() -> None:
     assert set(legend_colors(fig)) == {"alpha", "beta"}
     assert series_confusable_under_cvd(fig)
     plt.close(fig)
+
+
+def test_ambiguous_legend_distinguishes_scatter_markers_custom_dashes_and_hollow_markers() -> None:
+    """Distinct scatter shapes, custom dash tuples, and filled vs hollow markers are unambiguous."""
+    from ogviz.qc.color import ambiguous_legend
+
+    fig, (sc, ds, hl) = plt.subplots(1, 3, figsize=(12.0, 4.0))
+    sc.scatter([0, 1], [1, 2], color="#2E7CE0", marker="o", label="Circles")
+    sc.scatter([0, 1], [2, 1], color="#2E7CE0", marker="^", label="Triangles")
+    sc.legend()
+
+    ds.plot([0, 1], [0, 1], color="#2E7CE0", ls=(0, (1, 1)), label="Tight")
+    ds.plot([0, 1], [1, 0], color="#2E7CE0", ls=(0, (6, 2)), label="Wide")
+    ds.legend()
+
+    hl.plot([0, 1], [0, 1], color="#2E7CE0", marker="o", mfc="#2E7CE0", label="Filled")
+    hl.plot([0, 1], [1, 0], color="#2E7CE0", marker="o", mfc="none", label="Hollow")
+    hl.legend()
+
+    fig.canvas.draw()
+    assert ambiguous_legend(fig) == []
+    plt.close(fig)
+
+
+def test_handle_color_reads_marker_and_edge_colours_when_primary_is_none() -> None:
+    """Marker-only `Line2D(color='none', mfc=...)` and hollow `scatter(facecolors='none')`
+    must still be checked for CVD confusion instead of resolving to `#000000` or `None`."""
+    from matplotlib.lines import Line2D
+
+    fig, (markers, hollow) = plt.subplots(1, 2, figsize=(9.0, 4.0))
+    markers.legend(
+        handles=[
+            Line2D([0], [0], color="none", marker="o", mfc="#D62728", label="red"),
+            Line2D([0], [0], color="none", marker="o", mfc="#2CA02C", label="green"),
+        ]
+    )
+    hollow.scatter([0, 1], [1, 2], facecolors="none", edgecolors="#D62728", label="red")
+    hollow.scatter([0, 1], [2, 1], facecolors="none", edgecolors="#2CA02C", label="green")
+    hollow.legend()
+    fig.canvas.draw()
+    found = series_confusable_under_cvd(fig)
+    assert len(found) == 2, found
+    plt.close(fig)
+
+
+def test_shared_colorbar_catches_multilayer_colormap_and_norm_mismatches() -> None:
+    """Multi-layer imaging panels (gray underlay + overlay) and norm type/centre drift."""
+    import numpy as np
+    from matplotlib.colors import LogNorm, TwoSlopeNorm
+
+    from ogviz.qc.color import shared_colorbar_scale_mismatch
+
+    data = np.linspace(1.0, 100.0, 16).reshape(4, 4)
+
+    # Gray underlay + mismatched plasma overlay under sole RdBu_r colorbar.
+    fig1, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.0, 3.5))
+    ax1.imshow(data, cmap="gray")
+    im1 = ax1.imshow(data - 50.0, cmap="RdBu_r", vmin=-50, vmax=50, alpha=0.8)
+    ax2.imshow(data, cmap="gray")
+    ax2.imshow(data - 50.0, cmap="plasma", vmin=-50, vmax=50, alpha=0.8)
+    fig1.colorbar(im1, ax=[ax1, ax2])
+    fig1.canvas.draw()
+    hits1 = shared_colorbar_scale_mismatch(fig1)
+    assert hits1 and "plasma" in hits1[0], hits1
+    plt.close(fig1)
+
+    # LogNorm vs Normalize and shifted TwoSlopeNorm center with matching vmin/vmax.
+    fig2, (b1, b2) = plt.subplots(1, 2, figsize=(8.0, 3.5))
+    im_log = b1.imshow(data, cmap="viridis", norm=LogNorm(vmin=1.0, vmax=100.0))
+    b2.imshow(data, cmap="viridis", vmin=1.0, vmax=100.0)
+    fig2.colorbar(im_log, ax=[b1, b2])
+    fig2.canvas.draw()
+    hits2 = shared_colorbar_scale_mismatch(fig2)
+    assert hits2 and "LogNorm" in hits2[0], hits2
+    plt.close(fig2)
+
+    fig3, (c1, c2) = plt.subplots(1, 2, figsize=(8.0, 3.5))
+    im_c1 = c1.imshow(data - 50.0, cmap="RdBu_r", norm=TwoSlopeNorm(0.0, -50.0, 50.0))
+    c2.imshow(data - 50.0, cmap="RdBu_r", norm=TwoSlopeNorm(15.0, -50.0, 50.0))
+    fig3.colorbar(im_c1, ax=[c1, c2])
+    fig3.canvas.draw()
+    hits3 = shared_colorbar_scale_mismatch(fig3)
+    assert hits3 and "centre 15" in hits3[0], hits3
+    plt.close(fig3)

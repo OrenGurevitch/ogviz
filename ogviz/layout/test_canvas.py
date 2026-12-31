@@ -117,3 +117,35 @@ def test_for_venue_preserves_exact_dimensions_and_passes_gate(tmp_path) -> None:
             assert 'width="518.' in svg_text or 'width="518pt"' in svg_text
         finally:
             cv.close()
+
+
+def test_for_venue_accepts_exact_floor_type_and_stroke_and_dark_panel_letters(tmp_path) -> None:
+    """Exact-floor 5.0 pt text and 0.25 pt strokes pass `for_venue`, and dark letters stay light."""
+    from ogviz import DARK_CANVAS, DARK_INK
+    from ogviz.qc.color import low_text_contrast
+
+    with venue_style("nature_double") as v:
+        cv = FigureCanvas.for_venue(v, height_mm=80.0, left=16.0, right=6.0, top=10.0, bottom=14.0)
+        try:
+            ax = cv.ax(16.0, 10.0, 150.0, 50.0)
+            ax.plot([0.0, 1.0], [0.0, 1.0], lw=v.min_stroke_pt)
+            ax.set_xlabel("Time (s)", fontsize=v.min_pt)
+            ax.set_ylabel("Signal", fontsize=v.min_pt)
+            ax.tick_params(labelsize=v.min_pt)
+            cv.save(tmp_path, "exact_floor", formats=("svg",), close=False)
+        finally:
+            cv.close()
+
+    cv_dark = FigureCanvas(120.0, 70.0, facecolor=DARK_CANVAS)
+    try:
+        ax_d = cv_dark.ax(16.0, 12.0, 90.0, 44.0, facecolor=DARK_CANVAS)
+        ax_d.plot([0, 1], [0, 1], color="#38BDF8")
+        ax_d.tick_params(colors=DARK_INK)
+        for spine in ax_d.spines.values():
+            spine.set_color(DARK_INK)
+        cv_dark.panel_letters()
+        letter = ax_d.texts[0]
+        assert letter.get_color() == DARK_INK
+        assert low_text_contrast(cv_dark.fig) == []
+    finally:
+        cv_dark.close()

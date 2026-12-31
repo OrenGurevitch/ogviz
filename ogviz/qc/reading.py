@@ -242,13 +242,8 @@ def bracket_spans_px(ax: Axes) -> list[tuple[float, float, float]]:
             point = (other, value) if axis == 1 else (value, other)
             return float(ax.transData.transform(point)[axis])
 
-        spans.append(
-            (
-                at(top, value_axis),
-                at(near, category_axis),
-                at(far, category_axis),
-            )
-        )
+        p_near, p_far = at(near, category_axis), at(far, category_axis)
+        spans.append((at(top, value_axis), min(p_near, p_far), max(p_near, p_far)))
     return sorted(spans)
 
 

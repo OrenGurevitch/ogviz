@@ -127,3 +127,56 @@ def test_significance_gaps_catches_star_closer_to_upper_bracket_than_own() -> No
     fig2.canvas.draw()
     assert significance_gaps(fig2) == []
     plt.close(fig2)
+
+
+def test_significance_gaps_handles_side_by_side_columns_hidden_stars_and_va_center() -> None:
+    """Disjoint columns do not misassociate brackets; hidden stars stay quiet; va='center'
+    touching a bracket is caught."""
+    from ogviz import bracket_stack
+    from ogviz.qc.significance import significance_gaps
+
+    # Two side-by-side bracket_stack columns at slightly different heights must pass cleanly.
+    fig, ax = plt.subplots(figsize=(7.0, 5.0))
+    ax.set_xlim(-0.5, 3.5)
+    ax.set_ylim(0.0, 120.0)
+    bracket_stack(ax, [(0, 1, 0.01)], start=60.0, span=100.0)
+    bracket_stack(ax, [(2, 3, 0.01)], start=61.0, span=100.0)
+    fig.canvas.draw()
+    assert significance_gaps(fig) == []
+
+    # Hidden stars are not audited.
+    for text in ax.texts:
+        text.set_visible(False)
+    for line in ax.lines:
+        line.set_visible(False)
+    fig.canvas.draw()
+    assert significance_gaps(fig) == []
+    plt.close(fig)
+
+    # A raw `va='center'` star sitting directly on top of its bracket is caught as touching.
+    fig2, ax2 = plt.subplots(figsize=(6.0, 4.0))
+    ax2.set_xlim(-0.5, 1.5)
+    ax2.set_ylim(0.0, 2.0)
+    ax2.plot([0.0, 0.0, 1.0, 1.0], [0.95, 1.0, 1.0, 0.95], color="#333333", lw=1.5)
+    ax2.text(0.5, 1.0, "***", ha="center", va="center", fontsize=18, fontweight="bold")
+    fig2.canvas.draw()
+    hits = significance_gaps(fig2)
+    assert any("touching" in h or "no bracket" in h for h in hits), hits
+    plt.close(fig2)
+
+
+def test_inverted_horizontal_category_axis_still_gates_stack_spacing() -> None:
+    """`bracket_spans_px` sorts pixel endpoints so `invert_yaxis()` never disables stack checks."""
+    from ogviz.qc.significance import stack_spacing
+
+    fig, ax = plt.subplots(figsize=(6.0, 5.0))
+    ax.barh([0, 1, 2], [40.0, 55.0, 70.0])
+    ax.set_xlim(0.0, 110.0)
+    ax.invert_yaxis()
+    # Two overlapping vertical brackets separated by only 4 px horizontally.
+    ax.plot([75.0, 77.0, 77.0, 75.0], [0.0, 0.0, 1.0, 1.0], color="#333333", lw=1.5)
+    ax.plot([76.0, 78.0, 78.0, 76.0], [0.0, 0.0, 2.0, 2.0], color="#333333", lw=1.5)
+    fig.canvas.draw()
+    hits = stack_spacing(fig)
+    assert hits and "apart" in hits[0], hits
+    plt.close(fig)

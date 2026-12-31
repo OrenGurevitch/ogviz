@@ -301,7 +301,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("a target is required unless --list-checks is given")
     figures = _load_figures(args.target)
     if not figures:
-        print(f"{args.target} produced no figures")
+        if args.json:
+            import json
+
+            print(
+                json.dumps(
+                    {
+                        "figures": [],
+                        "total_complaints": 0,
+                        "error": f"{args.target} produced no figures",
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            print(f"{args.target} produced no figures")
         return 1
     destination = Path(args.fix) if args.fix else None
     if destination is not None:

@@ -343,6 +343,18 @@ def test_a_target_that_produces_no_figures_says_so_and_exits_nonzero(tmp_path, c
         plt.close("all")
     assert "produced no figures" in capsys.readouterr().out
 
+    # `--json` emits parseable JSON even when zero open figures were produced.
+    import json
+
+    sys.path.insert(0, str(tmp_path))
+    try:
+        assert main([str(source), "--json"]) == 1
+    finally:
+        sys.path.remove(str(tmp_path))
+        plt.close("all")
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["figures"] == [] and "produced no figures" in payload["error"]
+
 
 def test_passing_script_output_has_no_stray_blank_line(tmp_path, capsys) -> None:
     """A passing script prints `<label>: ok` followed directly by the summary count."""

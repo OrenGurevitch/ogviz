@@ -3,10 +3,11 @@
 `audit` says what is wrong. This changes it, for the subset where "what should it be instead" has a
 single defensible answer:
 
-  a label sitting on the marks          move it to the nearest empty spot, arrow anchored
+  a label sitting on the marks          move it to the nearest empty spot (preserving any anchor)
   a label crossing a gridline           knock the line out behind it, rather than moving it
   a spine buried under the marks        raise it above them
   a threshold buried under the marks    raise it above them
+  default ungrouped thousands ticks     add thousands separators (`grouped_ticks`)
   an axis label centred on the box      re-centre it on the marks (`settle_axis_labels`)
 
 Everything else is reported and left alone, on purpose. Two series that merge under colour-vision
@@ -85,11 +86,39 @@ def move_labels_off_the_marks(
         if offset is None or offset == (0.0, 0.0):
             moved.append(f"{quoted(content)!r} sits on the marks and nowhere in the panel is free")
             continue
-        start = ax.transData.transform(text.get_position())
-        shifted = ax.transData.inverted().transform((start[0] + offset[0], start[1] + offset[1]))
-        text.set_position((float(shifted[0]), float(shifted[1])))
+        _shift_text_px(fig, ax, text, offset)
         moved.append(f"moved {quoted(content)!r} clear of the marks")
     return moved
+
+
+def _shift_text_px(fig: Figure, ax: Axes, text: Text, offset: tuple[float, float]) -> None:
+    """Apply a display-pixel shift `(dx, dy)` in `text`'s own coordinate system."""
+    from matplotlib.text import Annotation
+
+    from ogviz.units import px_per_point
+
+    dx, dy = float(offset[0]), float(offset[1])
+    if isinstance(text, Annotation):
+        coords = text.anncoords
+        pos_x, pos_y = text.get_position()
+        if coords == "offset points":
+            scale = px_per_point(fig)
+            text.set_position((float(pos_x) + dx / scale, float(pos_y) + dy / scale))
+            return
+        if coords == "offset pixels":
+            text.set_position((float(pos_x) + dx, float(pos_y) + dy))
+            return
+        if coords == "axes fraction":
+            transform = ax.transAxes
+        elif coords == "figure fraction":
+            transform = fig.transFigure
+        else:
+            transform = ax.transData
+    else:
+        transform = text.get_transform()
+    start = transform.transform(text.get_position())
+    shifted = transform.inverted().transform((float(start[0]) + dx, float(start[1]) + dy))
+    text.set_position((float(shifted[0]), float(shifted[1])))
 
 
 def knock_out_labels_over_rules(fig: Figure, *, on_the_marks: set[int] | None = None) -> list[str]:

@@ -50,7 +50,7 @@ def _handle_color(handle) -> str | None:
     """The one colour a legend handle stands for, or None if it does not stand for one."""
     from matplotlib.colors import to_hex
 
-    for getter in ("get_color", "get_facecolor", "get_markerfacecolor"):
+    for getter in ("get_color", "get_facecolor", "get_markerfacecolor", "get_edgecolor"):
         found = getattr(handle, getter, None)
         if found is None:
             continue
@@ -62,15 +62,20 @@ def _handle_color(handle) -> str | None:
             continue
         value = found()
         flat = np.asarray(value, dtype=object).ravel()
-        # A fully transparent handle paints nothing, so it is not a colour a reader is asked to
-        # tell apart; `to_hex` would have dropped the alpha and compared it as if painted.
+        if flat.size == 0:
+            continue
+        # A fully transparent handle paints nothing, so keep falling through to secondary colours
+        # (e.g. hollow `Patch(facecolor="none", edgecolor=...)` or `scatter(facecolors="none")`).
         if flat.size == 4 and isinstance(flat[3], (int, float)) and float(flat[3]) == 0.0:
-            return None
+            continue
         if flat.size in (3, 4) and all(isinstance(v, (int, float)) for v in flat):
             red, green, blue = (float(flat[index]) for index in range(3))
             return to_hex((red, green, blue))
         if flat.size == 1 and isinstance(flat[0], str):
-            return to_hex(str(flat[0]))
+            text = str(flat[0]).strip()
+            if text.lower() in ("none", ""):
+                continue
+            return to_hex(text)
     return None
 
 
@@ -188,10 +193,16 @@ def _secondary_colors_separate(
     primary_b: str,
     sec_b: tuple[str, str, str],
     threshold: float,
+    *,
+    has_marker: bool = False,
 ) -> bool:
     """Whether edge or marker colours distinguish two handles whose primary colours are close."""
-    for token_a, token_b in zip(sec_a, sec_b, strict=True):
+    for slot, (token_a, token_b) in enumerate(zip(sec_a, sec_b, strict=True)):
         hex_a, hex_b = _is_hex(token_a), _is_hex(token_b)
+        # Filled vs hollow markers (`mfc="#2E7CE0"` vs `mfc="none"`) are visually distinct even
+        # when the filled marker shares the line's primary colour.
+        if slot == 1 and has_marker and hex_a != hex_b:
+            return True
         if hex_a and hex_b:
             if separation(token_a, token_b) >= threshold:
                 return True
@@ -200,6 +211,38 @@ def _secondary_colors_separate(
         ):
             return True
     return False
+
+
+def _linestyle_token(handle) -> object:
+    """Capture both named linestyles and custom dash tuples on `Line2D` handles."""
+    style = str(getattr(handle, "get_linestyle", lambda: "")())
+    dash = getattr(handle, "_dash_pattern", None)
+    if isinstance(dash, tuple) and len(dash) == 2 and dash[1] is not None:
+        offset, seq = dash
+        try:
+            return (style, round(float(offset), 3), tuple(round(float(x), 3) for x in seq))
+        except (TypeError, ValueError):
+            pass
+    return style
+
+
+def _marker_token(handle) -> object:
+    """Capture marker shape for both `Line2D` (`get_marker`) and scatter `PathCollection`."""
+    getter = getattr(handle, "get_marker", None)
+    if callable(getter):
+        return str(getter())
+    get_paths = getattr(handle, "get_paths", None)
+    if callable(get_paths):
+        paths = get_paths()
+        if isinstance(paths, (list, tuple)) and paths:
+            return tuple(
+                (
+                    tuple(np.round(np.asarray(path.vertices, dtype=float).ravel(), 3).tolist()),
+                    None if path.codes is None else tuple(int(c) for c in path.codes),
+                )
+                for path in paths
+            )
+    return ""
 
 
 def _handle_signature(
@@ -213,8 +256,8 @@ def _handle_signature(
     geometry = (
         type(handle).__name__,
         round(float(1.0 if alpha is None else alpha), 2),
-        str(getattr(handle, "get_linestyle", lambda: "")()),
-        str(getattr(handle, "get_marker", lambda: "")()),
+        _linestyle_token(handle),
+        _marker_token(handle),
         str(getattr(handle, "get_hatch", lambda: "")() or ""),
         bool(getattr(handle, "get_fill", lambda: True)()),
     )
@@ -265,7 +308,14 @@ def ambiguous_legend(fig: Figure) -> list[str]:
             apart = separation(color_a, color_b)
             if apart >= CONFUSABLE_DISTANCE:
                 continue
-            if _secondary_colors_separate(color_a, sec_a, color_b, sec_b, CONFUSABLE_DISTANCE):
+            if _secondary_colors_separate(
+                color_a,
+                sec_a,
+                color_b,
+                sec_b,
+                CONFUSABLE_DISTANCE,
+                has_marker=geom_a[3] not in ("", "None", "none", " "),
+            ):
                 continue
             if apart < 0.02:
                 complaints.append(
@@ -472,6 +522,8 @@ def _panel_scalar_mappables(ax) -> list:
             continue
         if collection.get_array() is None:
             continue
+        if getattr(collection, "colors", None) is not None:
+            continue  # fixed-colour contour overlay, not colormap-mapped
         found.append(collection)
     return found
 
@@ -517,14 +569,28 @@ def shared_colorbar_scale_mismatch(fig: Figure) -> list[str]:
         if not ax.get_visible() or is_color_scale(ax):
             continue
         mappables = _panel_scalar_mappables(ax)
+        non_gray = [
+            mappable
+            for mappable in mappables
+            if str(mappable.get_cmap().name).lower() not in _GRAYSCALE_CMAPS
+        ]
         for mappable in mappables:
             cmap_name = str(mappable.get_cmap().name)
             cb = unique_cbs.get(cmap_name)
             if cb is not None:
-                ref_vmin = cb.mappable.norm.vmin
-                ref_vmax = cb.mappable.norm.vmax
-                vmin = mappable.norm.vmin
-                vmax = mappable.norm.vmax
+                ref_norm = cb.mappable.norm
+                own_norm = mappable.norm
+                if type(own_norm) is not type(ref_norm):
+                    complaints.append(
+                        f"{panel_prefix(fig, ax)}uses {type(own_norm).__name__} ({cmap_name}) "
+                        f"while the shared colourbar uses {type(ref_norm).__name__}. "
+                        "Pass a shared norm or give each panel its own colourbar."
+                    )
+                    continue
+                ref_vmin = ref_norm.vmin
+                ref_vmax = ref_norm.vmax
+                vmin = own_norm.vmin
+                vmax = own_norm.vmax
                 if ref_vmin is None or ref_vmax is None or vmin is None or vmax is None:
                     continue
                 ref_pair = (float(ref_vmin), float(ref_vmax))
@@ -533,18 +599,34 @@ def shared_colorbar_scale_mismatch(fig: Figure) -> list[str]:
                     complaints.append(
                         f"{panel_prefix(fig, ax)}uses colour scale [{own_pair[0]:g}, "
                         f"{own_pair[1]:g}] ({cmap_name}) while the shared colourbar shows "
-                        f"[{ref_pair[0]:g}, {ref_pair[1]:g}]; pass shared vmin/vmax or give each "
-                        "panel its own colourbar"
+                        f"[{ref_pair[0]:g}, {ref_pair[1]:g}]. Pass shared vmin/vmax or give each "
+                        "panel its own colourbar."
+                    )
+                    continue
+                ref_center = getattr(ref_norm, "vcenter", None)
+                own_center = getattr(own_norm, "vcenter", None)
+                if (
+                    ref_center is not None
+                    and own_center is not None
+                    and not _limits_close(
+                        (float(ref_center), float(ref_center)),
+                        (float(own_center), float(own_center)),
+                    )
+                ):
+                    complaints.append(
+                        f"{panel_prefix(fig, ax)}uses centre {float(own_center):g} ({cmap_name}) "
+                        f"while the shared colourbar centres on {float(ref_center):g}. "
+                        "Pass a shared norm or give each panel its own colourbar."
                     )
             elif (
                 single_cb is not None
                 and single_cmap is not None
-                and len(mappables) == 1
-                and cmap_name.lower() not in _GRAYSCALE_CMAPS
+                and len(non_gray) == 1
+                and mappable is non_gray[0]
                 and single_cmap.lower() not in _GRAYSCALE_CMAPS
             ):
                 complaints.append(
                     f"{panel_prefix(fig, ax)}uses colormap {cmap_name!r} while the figure's sole "
-                    f"colourbar uses {single_cmap!r}; align colormaps or draw a second colourbar"
+                    f"colourbar uses {single_cmap!r}. Align colormaps or draw a second colourbar."
                 )
     return complaints

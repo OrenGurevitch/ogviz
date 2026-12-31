@@ -418,3 +418,21 @@ def test_undersized_title_catches_panel_and_figure_titles_smaller_than_axes() ->
     fig2.canvas.draw()
     assert undersized_title(fig2) == []
     plt.close(fig2)
+
+
+def test_title_checks_ignore_hidden_titles_corner_badges_and_bottom_captions() -> None:
+    """Hidden titles, top-right corner badges, and bottom notes do not trigger false alarms."""
+    from ogviz import caption
+    from ogviz.qc import figure_number_in_title, undersized_title
+
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    ax.plot([0.0, 1.0], [0.0, 1.0])
+    hidden = ax.set_title("Figure 1: hidden", fontsize=8.0)
+    hidden.set_visible(False)
+    fig.text(0.96, 0.96, "n = 48", fontsize=10.0, ha="right")
+    caption(fig, note="Fig. 2 shows the validation cohort.")
+    fig.canvas.draw()
+
+    assert undersized_title(fig) == []
+    assert figure_number_in_title(fig) == []
+    plt.close(fig)

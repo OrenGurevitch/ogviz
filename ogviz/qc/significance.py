@@ -20,7 +20,6 @@ from ogviz.layout.render import ensure_rendered
 from ogviz.qc.reading import (
     GAP_TOLERANCE_PX,
     bracket_spans_px,
-    bracket_tops_px,
     orientation_of,
 )
 from ogviz.significance import STACK_GAP_PX, ink_extents_points
@@ -50,12 +49,55 @@ def _stars(ax: Axes) -> list[Text]:
     The wording test remains for a figure this package did not draw, where there is no tag.
     A forest strip marks whole rows and flags those, so they are skipped.
     """
-    tagged = [t for t in ax.texts if marked(t, "bracket_star")]
-    candidates = tagged or [t for t in ax.texts if _looks_like_stars(t.get_text())]
+    tagged = [t for t in ax.texts if t.get_visible() and marked(t, "bracket_star")]
+    candidates = tagged or [
+        t for t in ax.texts if t.get_visible() and _looks_like_stars(t.get_text())
+    ]
     return [t for t in candidates if not marked(t, "column_star")]
 
 
 MIN_STAR_GAP_PX = 1.0  # below this the glyph is touching its own bracket
+
+
+def _anchor_top_px(ax: Axes, star: Text, *, axis: int) -> float | None:
+    """Pixel height of `star`'s tagged anchor bracket, or None if unanchored/hidden."""
+    anchor = value_of(star, "anchor")
+    if anchor is None or not getattr(anchor, "get_visible", lambda: True)():
+        return None
+    if hasattr(anchor, "get_xdata") and hasattr(anchor, "get_ydata"):
+        xdata = np.asarray(anchor.get_xdata(), dtype=float)
+        ydata = np.asarray(anchor.get_ydata(), dtype=float)
+        if xdata.size >= 2 and xdata.size == ydata.size:
+            pts = ax.transData.transform(np.column_stack([xdata, ydata]))
+            return float(pts[:, axis].max())
+    return None
+
+
+def _star_ink_bounds_px(
+    fig: Figure, ax: Axes, star: Text, *, axis: int, px_per_point: float
+) -> tuple[float, float, float]:
+    """`(ink_bottom_px, ink_top_px, cat_px)` respecting `star`'s vertical/horizontal alignment."""
+    size = float(star.get_fontsize())
+    ink_low, ink_high = ink_extents_points(
+        star.get_text(), size, axis=axis, weight=str(star.get_fontweight())
+    )
+    star_px = ax.transData.transform(star.get_position())
+    cat_px = float(star_px[1 - axis])
+    if axis == 1 and star.get_verticalalignment() != "baseline":
+        from matplotlib.text import Text as MplText
+
+        renderer = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+        box = star.get_window_extent(renderer)
+        probe = MplText(*star.get_position(), star.get_text())
+        probe.update_from(star)
+        probe.set_verticalalignment("baseline")
+        probe.set_figure(fig)
+        probe.axes = ax
+        probe_box = probe.get_window_extent(renderer)
+        baseline_px = float(star_px[axis]) + (float(box.y0) - float(probe_box.y0))
+    else:
+        baseline_px = float(star_px[axis])
+    return baseline_px + ink_low * px_per_point, baseline_px + ink_high * px_per_point, cat_px
 
 
 def significance_gaps(fig: Figure) -> list[str]:
@@ -77,30 +119,28 @@ def significance_gaps(fig: Figure) -> list[str]:
     for ax in fig.axes:
         if not ax.get_visible():
             continue
-        tops = bracket_tops_px(ax)
         spans = bracket_spans_px(ax)
         gaps: list[tuple[str, float]] = []
         for star in _stars(ax):
             axis = 1 if orientation_of(ax) == "vertical" else 0
-            size = star.get_fontsize()
-            # In the weight it was DRAWN in, not the default. A lighter weight is a different glyph
-            # shape with a different ink bottom, so measuring bold against a star set otherwise
-            # offsets this whole check by the difference — on a rule whose job is to notice a
-            # difference of a pixel. `bracket_stack` takes `fontweight` as an argument, and
-            # `settle_bracket_labels` has read it back correctly since it was written; this did not.
-            ink_low, ink_high = ink_extents_points(
-                star.get_text(), float(size), axis=axis, weight=str(star.get_fontweight())
+            ink_bottom_px, ink_top_px, cat_px = _star_ink_bounds_px(
+                fig, ax, star, axis=axis, px_per_point=px_per_point
             )
-            star_px = ax.transData.transform(star.get_position())
-            baseline_px = float(star_px[axis])
-            cat_px = float(star_px[1 - axis])
-            ink_bottom_px = baseline_px + ink_low * px_per_point
-            ink_top_px = baseline_px + ink_high * px_per_point
-            below = [t for t in tops if t <= ink_bottom_px + GAP_TOLERANCE_PX]
-            if not below:
-                complaints.append(f"the star {quoted(star.get_text())!r} has no bracket under it")
-                continue
-            own_bracket = max(below)
+            own_bracket = _anchor_top_px(ax, star, axis=axis)
+            if own_bracket is None:
+                below = [
+                    top
+                    for top, near, far in spans
+                    if near - GAP_TOLERANCE_PX <= cat_px <= far + GAP_TOLERANCE_PX
+                    and top <= ink_bottom_px + GAP_TOLERANCE_PX
+                ]
+                if not below:
+                    complaints.append(
+                        f"{panel_prefix(fig, ax)}the star {quoted(star.get_text())!r} has no "
+                        "bracket under it"
+                    )
+                    continue
+                own_bracket = max(below)
             gap_below = ink_bottom_px - own_bracket
             gaps.append((star.get_text(), gap_below))
             above = [

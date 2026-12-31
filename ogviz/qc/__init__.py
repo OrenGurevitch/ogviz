@@ -364,11 +364,11 @@ def assert_clean(
 
 
 def refusal(found: dict[str, list[str]]) -> str:
-    """The gate's message for `complaints_by_check`'s answer: every complaint, tagged by check.
+    """Format `complaints_by_check`'s answer for `assert_clean`: every complaint tagged by check.
 
-    Shared by `assert_clean` and the guard so the two refusals read the same. Each line carries
-    its `[check_name]` tag inline so a human or coding agent sees which rule raised each defect
-    without cross-referencing the summary footer.
+    Each line carries its `[check_name]` tag inline so a human or coding agent sees which rule
+    raised each defect without cross-referencing the summary footer. `ogviz.guard` uses the same
+    inline `[check_name]` prefix on its `FigureRejectedError` lines.
     """
     lines = [
         f"[{check_name}] {complaint}" for check_name, group in found.items() for complaint in group

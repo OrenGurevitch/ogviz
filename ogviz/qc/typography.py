@@ -196,7 +196,7 @@ def type_too_small(
         require(column_width > 0, f"a column width is inches on the page, got {column_width}")
         require(min_pt > 0, f"minimum printed type size must be positive, got {min_pt}")
         placed = point_size * (column_width / float(fig.get_figwidth()))
-        if placed >= min_pt:
+        if placed >= min_pt - 1e-4:
             return []
         return [
             f"the smallest type ({quoted(content)!r}, {point_size:g} pt) reads as {placed:.1f} pt "
@@ -291,7 +291,7 @@ def hairline_stroke(
     lw, desc, owner = thinnest
     scale = (column_width / float(fig.get_figwidth())) if column_width is not None else 1.0
     placed = lw * scale
-    if placed >= min_pt:
+    if placed >= min_pt - 1e-4:
         return []
     prefix = panel_prefix(fig, owner)  # type: ignore[arg-type]
     if column_width is not None:
@@ -327,7 +327,10 @@ def figure_number_in_title(fig: Figure) -> list[str]:
     complaints: list[str] = []
     for level in figure_levels(fig):
         for text in level.texts:
-            if not text.get_visible():
+            if not text.get_visible() or marked(text, "caption_row"):
+                continue
+            _x, y = text.get_position()
+            if float(y) < 0.5 and text is not getattr(level, "_suptitle", None):
                 continue
             content = text.get_text().strip()
             if content and _FIGURE_NUMBER_PREFIX.match(content):
@@ -339,6 +342,8 @@ def figure_number_in_title(fig: Figure) -> list[str]:
         if not ax.get_visible():
             continue
         for title in axes_titles(ax):
+            if not title.get_visible():
+                continue
             content = title.get_text().strip()
             if content and _FIGURE_NUMBER_PREFIX.match(content):
                 complaints.append(
@@ -367,8 +372,13 @@ def _top_figure_title(fig: Figure) -> Text | None:
             content = text.get_text().strip()
             if not content:
                 continue
-            _x, y = text.get_position()
-            if float(y) >= 0.85:
+            x, y = text.get_position()
+            # Exclude right-aligned top-corner badges (e.g. `n = 48` at x=0.95) that are not
+            # figure titles unless explicitly tagged as header text.
+            is_header = marked(text, "header_left") or marked(text, "rich_span")
+            if float(y) >= 0.85 and (
+                is_header or (float(x) <= 0.80 and text.get_horizontalalignment() != "right")
+            ):
                 candidates.append((round(float(y), 3), float(text.get_fontsize()), text))
     if not candidates:
         return None
@@ -411,7 +421,9 @@ def undersized_title(fig: Figure) -> list[str]:
             ref_sizes.append((max(tick_sizes), "tick labels"))
         all_axis_floors.extend(ref_sizes)
 
-        titles = [title for title in axes_titles(ax) if title.get_text().strip()]
+        titles = [
+            title for title in axes_titles(ax) if title.get_visible() and title.get_text().strip()
+        ]
         panel_loc = "" if len(fig.axes) == 1 else f"panel {fig.axes.index(ax)} of {len(fig.axes)}: "
         for title in titles:
             tsz = float(title.get_fontsize())

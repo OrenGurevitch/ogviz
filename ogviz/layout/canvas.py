@@ -123,7 +123,7 @@ class FigureCanvas:
                 "pass width_mm and height_mm, or pass venue= to derive the width from a preset",
             )
             assert chosen_venue is not None
-            width_mm = round(chosen_venue.width_in * MM_PER_INCH, 2)
+            width_mm = chosen_venue.width_in * MM_PER_INCH
         if height_mm is None:
             require(aspect > 0.0, f"aspect must be positive, got {aspect}")
             height_mm = round(float(width_mm) * aspect, 2)
